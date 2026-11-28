@@ -58,9 +58,11 @@
   `FieldAt("type", "field", 0xNN)` (`UnboxedFieldAt`, `GenericFieldAt`,
   `ArrayLengthAt`, `ArrayItemsAt`: `src/core/runtime.hpp`), never a bare number.
 - `src/core/contracts.hpp` is generated: after adding, removing or moving a
-  `"name", argc, 0xRVA` literal or a named field offset, run `python tools/generate-contracts.py
-  --contracts <contracts-new.json of the pinned client>` (`--check` before a
-  release). `src/core/compat.cpp` resolves these declarations by name as a
+  method address, an address inside a method or a named field offset, run
+  `python tools/generate-contracts.py --contracts <contracts-new.json of the
+  pinned client> --binary <its saved GameAssembly.dll>` (`--check` before a
+  release). An address inside a method must be a direct call or jump, the only
+  one of its method to the method it reaches: the generator refuses any other. `src/core/compat.cpp` resolves these declarations by name as a
   shadow check only (`COMPAT_SHADOW` in module.log): no hook or call may depend
   on it while the rule above on pinned hashes and guards stands.
 - Do not click, type, focus, inject into, terminate or restart an already open

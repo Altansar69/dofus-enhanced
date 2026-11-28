@@ -1,16 +1,19 @@
 """Generates src/core/contracts.hpp: the managed declaration behind every guarded
-method address the sources use (`"name", argc, 0xRVA`) and behind every field
-offset they name (`FieldAt("type", "field", 0xNN)`, `UnboxedFieldAt`).
+method address the sources use (`"name", argc, 0xRVA`, or the address alone in
+any other form), behind every field offset they name (`FieldAt("type", "field",
+0xNN)`, `UnboxedFieldAt`), and behind every address inside a method: the direct
+call or jump there, the method that contains it and the method it reaches, read
+in a saved copy of the game's binary (`--binary`).
 
 The module resolves these declarations by name at run time (core/compat.cpp) and
 compares the result with the pinned address. Files only: reads the sources and a
 declarations file made offline from a saved copy of the game (the Contracts tool's
 JSON). Never reads a game process.
 
-    python tools/generate-contracts.py --contracts <contracts-new.json>
-    python tools/generate-contracts.py --contracts <contracts-new.json> --check
+    python tools/generate-contracts.py --contracts <contracts-new.json> --binary <GameAssembly.dll>
+    python tools/generate-contracts.py --contracts <contracts-new.json> --binary <GameAssembly.dll> --check
 """
-import argparse, collections, json, re, sys
+import argparse, bisect, collections, json, re, struct, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +22,10 @@ LITERAL = re.compile(r'"([^"\n]+)"\s*,\s*(\d+)\s*,\s*(0x[0-9A-Fa-f]+)')
 # One address shared by more declarations than this is code folded by the linker
 # across unrelated types (trivial constructors, getters): nothing to resolve by name.
 FOLDED = 8
+ADDRESS = re.compile(r'0x[0-9A-Fa-f]{6,7}\b')
+QUOTED = re.compile(r'"([^"\n]+)"')
+# Sources whose long hexadecimal numbers are colours or flags, never addresses.
+NOT_CODE = ('cursor-art.cpp', 'custom-cursor-policy.hpp', 'custom-cursor-player.hpp', 'settings.hpp', 'options-ui.cpp')
 FIELD = re.compile(r'\b(FieldAt|UnboxedFieldAt|GenericFieldAt)\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*(0x[0-9A-Fa-f]+|\d+)\s*\)')
 
 
@@ -76,12 +83,105 @@ def literal(text):
     return '"' + text.replace('\\', '\\\\').replace('"', '\\"') + '"'
 
 
+class Binary:
+    """The saved image, read as the module reads the loaded one (core/compat.cpp):
+    sections by RVA, the exception directory's function table, the named exports."""
+    def __init__(self, path):
+        self.data = path.read_bytes()
+        pe = struct.unpack_from('<I', self.data, 0x3C)[0]
+        count, optional = struct.unpack_from('<H', self.data, pe + 6)[0], struct.unpack_from('<H', self.data, pe + 20)[0]
+        header = pe + 24
+        assert struct.unpack_from('<H', self.data, header)[0] == 0x20B, 'not a 64-bit image'
+        self.sections = [struct.unpack_from('<IIII', self.data, header + optional + 40 * i + 8) for i in range(count)]
+        table, size = struct.unpack_from('<II', self.data, header + 112 + 8 * 3)
+        raw = self.read(table, size)
+        self.functions = [struct.unpack_from('<III', raw, i) for i in range(0, size, 12)]
+        self.begins = [f[0] for f in self.functions]
+        exports = struct.unpack_from('<I', self.data, header + 112)[0]
+        count, functions, names, ordinals = struct.unpack('<IIII', self.read(exports + 24, 16))
+        self.exports = {}
+        for i in range(count):
+            ordinal = struct.unpack('<H', self.read(ordinals + 2 * i, 2))[0]
+            self.exports[self.text(struct.unpack('<I', self.read(names + 4 * i, 4))[0])] = \
+                struct.unpack('<I', self.read(functions + 4 * ordinal, 4))[0]
+
+    def read(self, rva, size):
+        for virtualSize, address, rawSize, raw in self.sections:
+            if address <= rva < address + max(virtualSize, rawSize):
+                return self.data[raw + rva - address: raw + rva - address + size]
+        raise ValueError('address outside the image: 0x%X' % rva)
+
+    def text(self, rva):
+        raw = self.read(rva, 256)
+        return raw[:raw.index(0)].decode('ascii')
+
+    def entry(self, rva):
+        i = bisect.bisect_right(self.begins, rva) - 1
+        return i if i >= 0 and self.functions[i][0] <= rva < self.functions[i][1] else None
+
+    def root(self, i):
+        """The first part of the function part `i` belongs to (chained unwind information)."""
+        for _ in range(8):
+            unwind = self.functions[i][2]
+            head = self.read(unwind, 4)
+            if not (head[0] >> 3) & 4: return i
+            parent = struct.unpack('<I', self.read(unwind + 4 + ((head[2] + 1) & ~1) * 2, 4))[0]
+            i = self.entry(parent)
+            if i is None: return None
+        return None
+
+    def parts(self, start):
+        """The parts of the function that starts at `start`: its entry and the chained ones that follow it."""
+        first = self.entry(start)
+        if first is None or self.functions[first][0] != start or self.root(first) != first: return []
+        out = [first]
+        for i in range(first + 1, min(first + 64, len(self.functions))):
+            if self.root(i) != first: break
+            out.append(i)
+        return [self.functions[i][:2] for i in out]
+
+    def branches(self, start, opcode, target):
+        """Every `opcode rel32` of the function that reaches `target`."""
+        hits = []
+        for begin, end in self.parts(start):
+            raw = self.read(begin, end - begin)
+            for k in range(len(raw) - 4):
+                if raw[k] == opcode and begin + k + 5 + struct.unpack_from('<i', raw, k + 1)[0] == target: hits.append(begin + k)
+        return hits
+
+    def branch(self, rva):
+        raw = self.read(rva, 5)
+        return (raw[0], rva + 5 + struct.unpack_from('<i', raw, 1)[0]) if raw[0] in (0xE8, 0xE9) else (None, None)
+
+
+def probe(binary):
+    """(initialization function, its counter, its lock) from the il2cpp_init export alone,
+    as core/compat.cpp derives them in the loaded image; None for what is not found once."""
+    start = binary.exports.get('il2cpp_init')
+    if start is None: return None, None, None
+    head = binary.read(start, 64)
+    if head[0] == 0xE9: init = start + 5 + struct.unpack_from('<i', head, 1)[0]
+    else:
+        end = head.find(b'\xC3')
+        calls = [k for k in range(max(end - 4, 0)) if head[k] == 0xE8]
+        if end < 0 or not calls: return None, None, None
+        init = start + calls[-1] + 5 + struct.unpack_from('<i', head, calls[-1] + 1)[0]
+    body = binary.read(init, 0x200)
+    def operand(k, size): return init + k + size + struct.unpack_from('<i', body, k + size - 4)[0]
+    locks = [operand(k, 8) for k in range(len(body) - 8) if body[k:k + 4] == b'\xF0\x0F\xB1\x0D']
+    # mov eax, [count]; mov ecx, eax; inc eax; mov [count], eax
+    counters = [operand(k, 6) for k in range(len(body) - 16)
+                if body[k:k + 2] == b'\x8B\x05' and body[k + 6:k + 12] == b'\x8B\xC8\xFF\xC0\x89\x05' and operand(k, 6) == operand(k + 10, 6)]
+    return init, counters[0] if len(counters) == 1 else None, locks[0] if len(locks) == 1 else None
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--contracts', required=True, type=Path)
+    parser.add_argument('--binary', required=True, type=Path, help='saved GameAssembly.dll of the pinned client')
     parser.add_argument('--check', action='store_true', help='fail if the committed header is not the generated one')
     args = parser.parse_args()
-    wanted, named = {}, {}
+    wanted, named, loose = {}, {}, {}
     for path in sorted((ROOT / 'src').rglob('*')):
         if path.suffix not in ('.cpp', '.hpp') or path.name in ('signatures.hpp', 'contracts.hpp', 'runtime.hpp'): continue
         text = path.read_text(encoding='utf-8')
@@ -90,8 +190,13 @@ def main():
             if address >= 0x500000: wanted.setdefault((address, m[1], int(m[2])), path.name)
         for m in FIELD.finditer(text):
             named.setdefault((m[1], m[2], m[3], int(m[4], 0)), path.name)
+        if path.name in NOT_CODE: continue
+        for line in text.splitlines():
+            code = line.split('//', 1)[0]
+            for m in ADDRESS.finditer(code):
+                if int(m[0], 16) >= 0x500000: loose.setdefault(int(m[0], 16), [path.name, set()])[1].update(QUOTED.findall(code))
     addresses = {k[0] for k in wanted}
-    byAddress = collections.defaultdict(list)
+    starts = collections.defaultdict(list)
     types = set()
     fieldNames = {(k[1].split(':', 1)[-1], k[2]) for k in named}
     byField = collections.defaultdict(list)
@@ -99,24 +204,87 @@ def main():
         if row['kind'] == 'type': types.add((row['assembly'], row['type']))
         elif row['kind'] == 'method':
             address = int(row['address'].get('RVA', '0'), 16)
-            if address in addresses: byAddress[address].append(row)
+            if address: starts[address].append(row)
         elif (row['type'], row['name']) in fieldNames: byField[(row['type'], row['name'])].append(row)
-    lines, counts = [], collections.Counter()
+    counts = collections.Counter()
+
+    def entry(row, address):
+        """The MethodContract initializer of one declaration; None when a name is not plain ASCII."""
+        space, chain = declared(row['assembly'], row['type'], types)
+        fields = [literal(row['assembly']), literal(space), literal(chain), literal(row['name']), literal(normalized(row['signature']))]
+        if None in fields: return None
+        return '{0x%X, %s, %s, %s, %s, %d, %s, %s}' % (address, fields[0], fields[1], fields[2], fields[3], arity(row['signature']),
+                                                       fields[4], 'true' if '`' in row['type'] else 'false')
+
+    lines = []
+    def emit(owners, address):
+        for row in sorted(owners, key=lambda r: (r['assembly'], r['type'], r['name'], r['signature'])):
+            line = entry(row, address)
+            if line is None: counts['not ascii'] += 1; continue
+            if '    ' + line + ',' in lines: continue
+            counts['generic' if '`' in row['type'] else 'entries'] += 1
+            lines.append('    ' + line + ',')
     for (address, name, argc), source in sorted(wanted.items()):
-        owners = [r for r in byAddress[address] if r['name'] == name and arity(r['signature']) == argc]
+        owners = [r for r in starts.get(address, []) if r['name'] == name and arity(r['signature']) == argc]
         if not owners: counts['undeclared'] += 1; print('undeclared', hex(address), name, argc, source); continue
         if len(owners) > FOLDED: counts['folded'] += 1; continue
-        for row in sorted(owners, key=lambda r: (r['assembly'], r['type'])):
-            full = row['type']
-            space, chain = declared(row['assembly'], full, types)
-            fields = [literal(row['assembly']), literal(space), literal(chain), literal(name),
-                      literal(normalized(row['signature']))]
-            if None in fields: counts['not ascii'] += 1; continue
-            generic = '`' in full
-            counts['generic' if generic else 'entries'] += 1
-            lines.append('    {0x%X, %s, %s, %s, %s, %d, %s, %s},' % (address, fields[0], fields[1], fields[2], fields[3], argc,
-                                                                   fields[4], 'true' if generic else 'false'))
-    fieldLines, failures = set(), []
+        emit(owners, address)
+    # A method's address written in any other form: the declarations at that address,
+    # those the line names when it names some.
+    for address, (source, quoted) in sorted(loose.items()):
+        if address in addresses or address not in starts: continue
+        owners = [r for r in starts[address] if r['name'] in quoted] or starts[address]
+        if len(owners) > FOLDED: counts['folded'] += 1; continue
+        counts['other forms'] += 1
+        emit(owners, address)
+
+    # Addresses inside a method: a direct call or jump (or the address it returns to).
+    binary = Binary(args.binary)
+    def one(address):
+        """One resolvable declaration of the method at `address`: the one the sources name, when they name one."""
+        owners = sorted(starts[address], key=lambda r: ('`' in r['type'], r['name'] not in spoken[address], r['assembly'], r['type'],
+                                                        r['name'], r['signature']))
+        return next((line for line in (entry(r, address) for r in owners) if line), None)
+    spoken = collections.defaultdict(set)
+    for address, name, _ in wanted: spoken[address].add(name)
+    for address, (_, quoted) in loose.items(): spoken[address] |= quoted
+    sites, failures, unnamed = {}, [], []
+    for address, (source, _) in sorted(loose.items()):
+        if address in starts: continue
+        where = '%s: 0x%X' % (source, address)
+        returned = binary.branch(address - 5) if binary.entry(address - 5) is not None else (None, None)
+        here = binary.branch(address) if binary.entry(address) is not None else (None, None)
+        returned = returned if returned[0] == 0xE8 and returned[1] in starts else None
+        here = here if here[1] in starts else None
+        if not returned and not here: unnamed.append(where); continue
+        if returned and here: failures.append('both a call and the return of one ' + where); continue
+        instruction = address - 5 if returned else address
+        opcode, target = returned or here
+        root = binary.root(binary.entry(instruction))
+        container = binary.functions[root][0] if root is not None else None
+        if container not in starts: failures.append('not inside a declared method ' + where); continue
+        if binary.branches(container, opcode, target) != [instruction]:
+            failures.append('not the only such branch of its method ' + where); continue
+        inside, reached = one(container), one(target)
+        if not inside or not reached: failures.append('undeclarable ' + where); continue
+        sites[instruction] = '    {0x%X, 0x%02X, %s, %s},' % (instruction, opcode, inside, reached)
+
+    # The runtime's initialization counter and lock, and the heap counters' exports.
+    waiting = (ROOT / 'src/core/runtime.cpp').read_text(encoding='utf-8')
+    waiting = waiting[waiting.index('void Api::WaitForInitialization'):]
+    init = int(re.search(r'NativeAt\((0x[0-9A-Fa-f]+)\)', waiting)[1], 16)
+    initCount = int(re.search(r'count = [^;]*gameBase \+ (0x[0-9A-Fa-f]+)\)', waiting)[1], 16)
+    initLock = int(re.search(r'lock = [^;]*gameBase \+ (0x[0-9A-Fa-f]+)\)', waiting)[1], 16)
+    heap = re.search(r'GcUsedExport = (0x[0-9A-Fa-f]+), GcHeapExport = (0x[0-9A-Fa-f]+);',
+                     (ROOT / 'src/ui/perf-overlay.cpp').read_text(encoding='utf-8'))
+    gcUsed, gcHeap = int(heap[1], 16), int(heap[2], 16)
+    if binary.exports.get('il2cpp_gc_get_used_size') != gcUsed or binary.exports.get('il2cpp_gc_get_heap_size') != gcHeap:
+        failures.append('heap counter exports are elsewhere')
+    if probe(binary) != (init, initCount, initLock):
+        failures.append('initialization probe finds %s, the sources wait on %s' % (probe(binary), (init, initCount, initLock)))
+    for where in unnamed: print('unnamed', where)
+    counts['unnamed'] = len(unnamed); counts['sites'] = len(sites)
+    fieldLines = set()
     for (form, owner, field, offset), source in sorted(named.items()):
         assembly, _, type_ = owner.rpartition(':')
         rows = [r for r in byField[(type_, field)] if not assembly or r['assembly'] == assembly]
@@ -147,7 +315,15 @@ def main():
             '// object, as il2cpp_field_get_offset gives it (an unboxed value starts 0x10 later).\n'
             'struct FieldContract { const char* image; const char* space; const char* type; const char* name; size_t offset; };\n'
             'inline constexpr FieldContract FieldContracts[] = {\n' + '\n'.join(sorted(fieldLines)) +
-            '\n    {nullptr, nullptr, nullptr, nullptr, 0}, // end mark: the array is never empty\n};\n')
+            '\n    {nullptr, nullptr, nullptr, nullptr, 0}, // end mark: the array is never empty\n};\n'
+            '// One line per address the sources name inside a method: a direct call (0xE8) or\n'
+            '// jump (0xE9) of the method `inside`, the only one it has to the method `reached`.\n'
+            'struct SiteContract { uintptr_t rva; unsigned char opcode; MethodContract inside; MethodContract reached; };\n'
+            'inline constexpr SiteContract SiteContracts[] = {\n' + '\n'.join(sites[k] for k in sorted(sites)) + '\n};\n'
+            '// What Api::WaitForInitialization waits on (the runtime\'s initialization function,\n'
+            '// its counter and its lock) and the heap counters\' exports of the overlay.\n'
+            'inline constexpr uintptr_t InitRva = 0x%X, InitCountRva = 0x%X, InitLockRva = 0x%X, GcUsedRva = 0x%X, GcHeapRva = 0x%X;\n'
+            % (init, initCount, initLock, gcUsed, gcHeap))
     print(json.dumps(counts))
     if args.check:
         if OUTPUT.read_text(encoding='utf-8') != text: sys.exit('contracts.hpp is not the generated file')

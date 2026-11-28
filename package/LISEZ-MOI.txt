@@ -10,7 +10,13 @@ all game rights belong to Ankama. I do not know whether using this mod is
 allowed by Ankama's terms: a ban cannot be completely ruled out. Use it at
 your own risk; the software is provided "as is", without any warranty.
 
-DOFUS ENHANCED — Dofus Unity 3.7.14.18 — VERSION 1.22.2
+DOFUS ENHANCED — Dofus Unity 3.7.14.18 — VERSION 1.22.3
+
+VERSION 1.22.3 : PRÉPARATION DES MISES À JOUR DE DOFUS (SUITE)
+- Le mod mesure maintenant aussi s’il retrouverait sans adresse fixe les
+  endroits précis du code du jeu qu’il surveille (animations, curseur,
+  transitions de carte) et l’attente du démarrage du moteur (ligne
+  COMPAT_SHADOW de module.log). Simple mesure : rien ne change en jeu.
 
 VERSION 1.22.2 : PRÉPARATION DES MISES À JOUR DE DOFUS (SUITE)
 - Les champs du jeu que le mod lit sont maintenant désignés par leur nom,
