@@ -445,6 +445,8 @@ void FieldContract(Klass klass,const char* name,size_t offset){
 }
 void InstallJobsXp(){
     if(installed)return;
+    // Its rows and buttons are clicked through the soul panel's action hook, which also verified their contracts.
+    if(!soul::PanelReady())throw std::runtime_error("Soul panel unavailable");
     const auto ui=api.Class("Core.dll","Core.UILogic.Job","JobUI");
     const auto handler=api.Class("Core.dll","Core.UILogic.Job","JobCraftAndSkillsHandler");
     FieldContract(ui,"m_jobCraftAndSkillsHandler",0x150);

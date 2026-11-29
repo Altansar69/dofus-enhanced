@@ -3,6 +3,7 @@
 #include "souls/soul-monster.hpp"
 #include "souls/soul-inventory.hpp"
 #include "core/module.hpp"
+#include "appearance/context-display.hpp"
 #include <algorithm>
 #include <memory>
 
@@ -166,6 +167,8 @@ void TickSoulGroupMenu() {
     } catch (const std::exception& e) { Log(std::string("SOUL_GROUP_TICK_ERROR ")+e.what()); RestoreSoulGroupMenu(); }
 }
 void InstallSoulGroupMenu() {
+    // Its row is clicked through context-display's dispatch.
+    if (!ContextMenuCallbacksAvailable()) throw std::runtime_error("Context menu callbacks unavailable");
     captureData.Install();
     const auto verify=[](const char* ns,const char* type,const char* name,int argc,uintptr_t rva) {
         return api.FindVerified(api.Class("Core.dll",ns,type),name,argc,rva);

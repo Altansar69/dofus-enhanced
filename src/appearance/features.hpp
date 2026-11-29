@@ -45,6 +45,9 @@ struct Features {
     int previousLocalTeam = -1;
     bool loggedPendingSize = false;
     SizeMeasurements sizes;
+    // False until Install has completed: Miniatures then shows as the game's own
+    // creature mode, and Refresh, Tick and ReadRoleplayIdentity do nothing.
+    bool installed = false;
     void Install();
     void Tick();
     void Restore(bool clear = true);
@@ -67,5 +70,4 @@ struct Features {
     const RoleplayIdentity& CurrentRoleplayIdentity();
     void TrackRoleplayIdentity();
     MiniatureGroup RoleplayGroup(managed::Obj info, bool player, bool monster);
-    void InstallAnimation();
 };

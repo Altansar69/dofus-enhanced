@@ -161,6 +161,7 @@ void InstallSoulWidget() {
     AddHook(api.Find(toggleClass,"Toggle",0),0x1706A20,reinterpret_cast<void*>(&ToggleHook),reinterpret_cast<void**>(&originalToggle));
     installed=true;
 }
+bool SoulWidgetAvailable(){return installed;}
 void RestoreSoulWidget() {
     removing=true;toolbarReady=false;
     try {

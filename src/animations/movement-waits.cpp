@@ -45,6 +45,7 @@ bool AppearanceReadyHook(Obj entity, Method method) {
 }
 
 void InstallInstantMovementWaits() {
+    if (!FightEntityCheckAvailable()) throw std::runtime_error("Fight entity check unavailable");
     auto monster = api.Class("Core.dll", "", "tn");
     auto animated = api.Class("Ankama.Dofus.Core.Characters.dll", "CoreAnimated", "Animated");
     api.Native(api.Find(monster, "qgp", 1), 0x1F4AB60);

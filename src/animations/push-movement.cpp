@@ -145,6 +145,7 @@ void StartHook(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
 }
 
 void InstallInstantPushMovement() {
+    if (!FightEntityCheckAvailable()) throw std::runtime_error("Fight entity check unavailable");
     pushClass = api.Class("Core.dll", "", "xy");
     routeClass = api.Class("Core.dll", "", "enw");
     auto entityClass = api.Class("Core.dll", "Core.Rendering.Entity.CoreAnimatedEntity", "AnimatedEntity");

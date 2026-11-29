@@ -65,6 +65,13 @@
   one of its method to the method it reaches: the generator refuses any other. `src/core/compat.cpp` resolves these declarations by name as a
   shadow check only (`COMPAT_SHADOW` in module.log): no hook or call may depend
   on it while the rule above on pinned hashes and guards stands.
+- Each feature installs alone: `Worker` (`src/core/module.cpp`) calls it through
+  `InstallFeature("name", ...)`, which removes the hooks a failed installation
+  prepared and logs `FEATURE_DISABLED name reason`. A feature therefore sets its
+  own flag as the last statement of its installation and keeps every other way
+  in (tick, restore, callback, public function) neutral while the flag is
+  false; one that builds on another asks that one's `...Available()` and
+  refuses to install without it.
 - Do not click, type, focus, inject into, terminate or restart an already open
   game without a fresh explicit request. Offline tests and read-only file checks
   are the default. The watcher ignores every game open when it starts.

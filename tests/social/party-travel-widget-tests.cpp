@@ -34,6 +34,7 @@ std::vector<ChatTpTarget> routes;              // StartChatTravel
 std::vector<std::array<int, 4>> autopilots;    // esg.zhy (x, y, world, immediate)
 GCHandle serial = 1;
 bool combat = false, detachFails = false, tooltipDetachFails = false, reenter = false, subAreaFails = false;
+bool soulWidget = true; // SoulWidgetAvailable: the shared Toggle hook that hands the clicks over
 int zidCalls = 0;
 Obj spouseMember{};  // the member ReadPartySpouse claims (the spouse widget's slot)
 Obj lastButton{};
@@ -216,6 +217,8 @@ Module::Module(std::filesystem::path p) : folder(p) {}
 bool Module::InCombat() const { return fake::combat; }
 managed::Obj Module::FindService(const char* name) const { return fake::services[name]; }
 void Log(const std::string& s) { fake::logs.push_back(s); }
+bool SoulWidgetAvailable() { return fake::soulWidget; }
+bool ChatTravelAvailable() { return true; }
 // The spouse widget's own claim: its slot keeps the teleport button.
 bool ReadPartySpouse(managed::Obj member, std::string& distance, bool& online, const char** reason) {
     distance = "12 cases"; online = true;
@@ -230,6 +233,12 @@ void StartChatTravel(ChatTpTarget target) {
 int main() { using namespace fake; try {
     Initialize();
     // Installed natives and checked layout; without them the feature stays off.
+    // Without SoulWidget's Toggle hook a button would never get its click: no button at all.
+    {
+        Fixture f; soulWidget = false; InstallPartyTravelWidget(); soulWidget = true;
+        Check(!installed && Logged("PARTY_TRAVEL_WIDGET_UNAVAILABLE Soul widget unavailable"), "Install refused without the shared Toggle hook");
+        f.Refresh(); Check(f.Buttons() == 0 && !PartyTravelWidgetCleanupPending(), "Not installed: no button");
+    }
     {
         Fixture f; InstallPartyTravelWidget(); Check(installed && !Logged("PARTY_TRAVEL_WIDGET_UNAVAILABLE"), "Install verifies natives and field offsets");
     }

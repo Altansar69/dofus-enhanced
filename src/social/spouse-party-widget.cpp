@@ -1,6 +1,7 @@
 #include "social/spouse-party-widget.hpp"
 #include "social/spouse-party-menu.hpp"
 #include "social/party-slot-layout.hpp"
+#include "souls/soul-widget.hpp"
 #include "core/module.hpp"
 #include <array>
 
@@ -234,6 +235,9 @@ void TickSpousePartyWidget() {
     }
 }
 void InstallSpousePartyWidget() {
+    // The spouse is read and joined by the menu's functions; the button's click comes from SoulWidget's hook.
+    if (!SpousePartyMenuAvailable()) throw std::runtime_error("Spouse party menu unavailable");
+    if (!SoulWidgetAvailable()) throw std::runtime_error("Soul widget unavailable");
     hubClass = api.Class("Core.dll", "", "ghu");
     displayClass = api.Class("Core.dll", "Core.UILogic.Party", "PartyDisplayUi");
     slotClass = api.Class("Core.dll", "Core.UILogic.Party", "PartyMember");

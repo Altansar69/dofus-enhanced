@@ -86,7 +86,7 @@ void GameMode(Obj owner,int mode){
 }
 }
 // The shared native button hook is faked: the test routes clicks to the registered handler.
-namespace nativeClick{bool(*handler)(managed::Obj)=nullptr;void AddHandler(bool(*h)(managed::Obj)){handler=h;}}
+namespace nativeClick{bool(*handler)(managed::Obj)=nullptr;bool Available(){return true;}void AddHandler(bool(*h)(managed::Obj)){handler=h;}}
 namespace fake{
 using namespace managed;
 void NativeToggle(Obj tab,bool value){
@@ -295,6 +295,7 @@ namespace resourceMap {
 constexpr Resource TestCatalog[]{{311,1,1,1,"Eau"},{303,2,1,2,"Frêne"},{312,24,1,3,"Fer"},
     {421,26,1,4,"Ortie"},{289,28,1,5,"Blé"},{1782,36,1,6,"Goujon"}};
 std::span<const Resource> Catalog(){return TestCatalog;}
+bool RenderAvailable(){return true;}
 MiniMapSurface ReadMiniMapSurface(){
     MiniMapSurface result;
     if(fake::miniRoot&&fake::Panel(fake::miniRoot)){

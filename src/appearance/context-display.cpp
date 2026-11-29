@@ -82,6 +82,7 @@ struct State {
     Klass menuClass = nullptr, itemClass = nullptr, viewClass = nullptr, callbackClass = nullptr;
     Method appendRadio = nullptr, appendCheckbox = nullptr;
     bool installed = false, failed = false, busy = false;
+    bool callbacks = false; // InstallContextMenuCallbacks has completed
 } state;
 using CreateFn = Obj(*)(Obj, Method);
 using CallbackFn = void(*)(Obj, Obj, Method);
@@ -427,12 +428,22 @@ void CallbackHook(Obj callback, Obj view, Method method) {
 }
 }
 
+void InstallContextMenuCallbacks() {
+    using namespace context_display_detail;
+    state.itemClass = api.Class("Core.dll", MenuNamespace, "ContextMenuItem");
+    state.callbackClass = api.NestedClass(state.itemClass, "ClickCallbackHandler");
+    AddHook(api.Find(state.callbackClass, "InvokeCallback", 1), 0x16BBFF0,
+        reinterpret_cast<void*>(CallbackHook), reinterpret_cast<void**>(&originalCallback));
+    state.callbacks = true;
+}
+bool ContextMenuCallbacksAvailable() { return context_display_detail::state.callbacks; }
 void InstallContextDisplayMenu() {
     using namespace context_display_detail;
+    // Its rows have null managed actions: without the dispatch they would
+    // replace the native creature row with rows that do nothing.
+    if (!state.callbacks) throw std::runtime_error("Context menu callbacks unavailable");
     state.menuClass = api.Class("Core.dll", MenuNamespace, "DofusContextualMenu");
-    state.itemClass = api.Class("Core.dll", MenuNamespace, "ContextMenuItem");
     state.viewClass = api.NestedClass(state.itemClass, "ContextMenuItemView");
-    state.callbackClass = api.NestedClass(state.itemClass, "ClickCallbackHandler");
     const auto root = api.NestedClass(state.menuClass, "DofusContextualMenuRoot");
     const auto cached = api.Class("Core.dll", "Core.Services.Player.OptionsService", "CachedDataService");
     state.appendRadio = api.Find(state.menuClass, "AppendRadioButtonItem", 12);
@@ -458,8 +469,6 @@ void InstallContextDisplayMenu() {
         reinterpret_cast<void*>(WorldHook), reinterpret_cast<void**>(&originalWorld));
     AddHook(api.Find(api.Class("Core.dll", MakerNamespace, "FightWorldMenuMaker"), "CreateMenu", 0), 0x16CDD50,
         reinterpret_cast<void*>(FightHook), reinterpret_cast<void**>(&originalFight));
-    AddHook(api.Find(state.callbackClass, "InvokeCallback", 1), 0x16BBFF0,
-        reinterpret_cast<void*>(CallbackHook), reinterpret_cast<void**>(&originalCallback));
     state.failed = false;
     state.installed = true;
 }

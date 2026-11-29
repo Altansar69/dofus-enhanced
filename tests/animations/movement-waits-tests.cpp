@@ -38,6 +38,7 @@ Module* module = nullptr;
 Module::Module(std::filesystem::path path) : folder(std::move(path)) {}
 void Log(const std::string&) {}
 bool InstantWaitsEnabled() { return fake::enabled && !module->stopRequested; }
+bool FightEntityCheckAvailable() { return true; }
 bool IsCurrentFightEntity(Obj entity) {
     if (fake::fail) throw std::runtime_error("Registry failure");
     return fake::member && entity == fake::entity;

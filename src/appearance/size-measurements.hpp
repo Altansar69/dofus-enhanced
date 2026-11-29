@@ -14,6 +14,9 @@ struct SizeMeasurements {
     float playerHeight = 0;
     bool changed = false;
     ULONGLONG nextRetry = 0;
+    // False until Install has completed: no height is known, so a reduced
+    // monster keeps the plain reduction without its player-relative floor.
+    bool installed = false;
     void Install();
     std::optional<float> Height(managed::Obj look);
     std::optional<float> Measure(managed::Obj look, bool player, bool defer = true);

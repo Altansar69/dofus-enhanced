@@ -25,7 +25,7 @@ size_t inspected = 0;
 int64_t observed = -1, target = -1;
 int pack = 0;
 ULONGLONG started = 0, nextTick = 0;
-bool faulted = false, reportedReady = false;
+bool installed = false, faulted = false, reportedReady = false;
 size_t loadedAssets = 0, missedSprites = 0;
 const char* scanStop = "pending";
 
@@ -215,8 +215,10 @@ void InstallMapPreload() {
     isDone = api.FindVerified(handleClass, "get_IsDone", 0, 0x5233AB0);
     status = api.FindVerified(handleClass, "get_Status", 0, 0x5233D50);
     result = api.FindVerified(handleClass, "get_Result", 0, 0x5233600);
+    installed = true;
 }
 void TickMapPreload() {
+    if (!installed) return;
     try { TickAt(GetTickCount64()); }
     catch (const std::exception& error) {
         if (!faulted) Log(std::string("MAP_PRELOAD_ERROR ") + error.what());
@@ -225,6 +227,7 @@ void TickMapPreload() {
     }
 }
 void RestoreMapPreload() {
+    if (!installed) return;
     try { ReleaseAssets(); observed = -1; }
     catch (const std::exception& error) { Log(std::string("MAP_PRELOAD_CLEANUP_ERROR ") + error.what()); }
 }

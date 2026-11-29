@@ -3,6 +3,7 @@
 #include "notebook/notebook-native.hpp"
 #include "notebook/notebook-panel.hpp"
 #include "core/module.hpp"
+#include "appearance/context-display.hpp"
 #include <cmath>
 #include <memory>
 #include <set>
@@ -99,11 +100,13 @@ bool Available() {
 // Off, the three travel entries hooked below (WalkHook, AutoHook,
 // MouseDownHook) stay entirely the game's: original handler and arguments, no
 // planner. Checked first, so nothing else is read then. The Havre-Sac zaap rows
-// of the right-click menu (MenuHook) do not depend on it.
-bool Replacing() { return module && module->settings.mapTravelPlanner && Available(); }
+// of the right-click menu (MenuHook) do not depend on it. Without chat travel
+// (its install failed) there is no planner: the entries stay the game's too.
+bool Replacing() { return module && module->settings.mapTravelPlanner && ChatTravelAvailable() && Available(); }
 // « « Ajouter aux positions » au clic droit sur les cartes » (Settings::mapAddPosition,
 // on by default), read at each right-click: off, the menu gets no such row.
-bool AddingPositions() { return module && module->settings.mapAddPosition && Available(); }
+// Its row is clicked through context-display's dispatch, as the zaap rows are.
+bool AddingPositions() { return module && module->settings.mapAddPosition && ContextMenuCallbacksAvailable() && Available(); }
 bool InHavenbag() {
     if (!Available()) return false;
     const auto character=module->FindService("fng");
@@ -324,7 +327,8 @@ void ApplySetting(Menu& owner,const SettingRow& row,Obj view) {
 }
 void MenuHook(Obj owner,Obj menu,Point coordinates,Point mouse,Method method) {
     bool bag=false;
-    try { bag=InHavenbag(); }
+    // The zaap rows travel through chat travel: without it, the game's fragment stays.
+    try { bag=ChatTravelAvailable() && ContextMenuCallbacksAvailable() && InHavenbag(); }
     catch (const std::exception& e) { Log(std::string("MAP_HAVENBAG_MENU_ERROR ")+e.what()); }
     // Outside the Havre-Sac, the game's own direct-zaap fragment; inside, the
     // mod's zaap rows replace it. The parent still builds all its other native
@@ -544,6 +548,7 @@ void InstallMapTravel() {
     // context-display builds too (its click hook routes their handlers here).
     // Optional: without it, the menus keep their other rows.
     try {
+        if (!ContextMenuCallbacksAvailable()) throw std::runtime_error("Context menu callbacks unavailable");
         const auto view=api.Class("Core.dll","","fhw");
         miniMapView=api.Class("Core.dll",ViewSpace,"CartographyBannerView");
         bigMapView=api.Class("Core.dll",ViewSpace,"CartographyMapView");

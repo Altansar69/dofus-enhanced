@@ -431,6 +431,9 @@ void Create(Obj root) {
 }
 
 void InstallStatsWindow() {
+    // Its buttons are clicked through nativeClick; its window gets its header, body and ⋯ menu from toolsUi.
+    if (!nativeClick::Available()) throw std::runtime_error("Native click unavailable");
+    if (!toolsUi::Available()) throw std::runtime_error("Tool panels unavailable");
     // The native parts of the window, checked against the pinned client; the
     // window itself, its header, drag and input contracts are the soul
     // panel's, checked by InstallSoulHelper first.

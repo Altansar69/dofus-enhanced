@@ -338,6 +338,8 @@ Module::Module(std::filesystem::path p) : folder(p) {}
 bool Module::InCombat() const { return fake::combat; }
 managed::Obj Module::FindService(const char* name) const { return fake::services[name]; }
 void Log(const std::string& s) { fake::logs.push_back(s); }
+bool SoulWidgetAvailable() { return true; } // the shared Toggle hook (soul-widget.cpp), not linked here
+bool ContextMenuCallbacksAvailable() { return true; } // the rows' click dispatch (context-display.cpp), not linked here
 void AddHook(managed::Method, uintptr_t rva, void* replacement, void** original) {
     fake::Check(rva == 0x16DE880, "Only PlayerMenuMaker.CreateMenu is hooked");
     fake::createHook = reinterpret_cast<decltype(fake::createHook)>(replacement); *original = reinterpret_cast<void*>(&fake::OriginalCreate);

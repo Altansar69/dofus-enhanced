@@ -551,6 +551,8 @@ bool Clicked(Obj button){
 }
 void InstallUi(){
     if(installed)return;
+    // Its squares and buttons are clicked through nativeClick.
+    if(!nativeClick::Available())throw std::runtime_error("Native click unavailable");
     auto native=api.Class("Core.dll","","fhi");
     checkboxClass=api.Class("Core.dll",Figma,"CheckboxCustom");headerClass=api.Class("Core.dll",Figma,"SectionHeader");
     scrollClass=api.Class(UiAssembly,UiNamespace,"ScrollView");
@@ -640,7 +642,9 @@ void TickUi(){
         if(owned&&!Fresh(*owned)){if(!Detach(owned))return;}
         if(pending.get()){
             if(!CurrentOwner(pending.get()))pending.reset();
-            else if(!owned){Attach(owned,pending.get());if(owned)pending.reset();}
+            // Without the markers' rendering the window stays followed (pending,
+            // for CartographyWindow) but gets no « Ressources » mode.
+            else if(!owned&&RenderAvailable()){Attach(owned,pending.get());if(owned)pending.reset();}
         }
         if(owned){Poll(*owned);Tabs(*owned);ApplyVisibility(*owned);}
     }catch(const std::exception& error){Log(std::string("RESOURCE_MAP_UI_ERROR ")+error.what());pending.reset();Detach(owned);}

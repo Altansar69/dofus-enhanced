@@ -164,6 +164,7 @@ void StartHook(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
 }
 
 void InstallInstantThrowMovement() {
+    if (!FightEntityCheckAvailable()) throw std::runtime_error("Fight entity check unavailable");
     throwClass = api.Class("Core.dll", "", "yd");
     routeClass = api.Class("Core.dll", "", "enw");
     stateClass = api.Class("Core.dll", "", "ye");

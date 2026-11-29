@@ -7,8 +7,11 @@
 #include "loader/autoload.hpp"
 #include "core/version.hpp"
 #include "core/compat.hpp"
+#include "core/feature-install.hpp"
 #include "appearance/display-shortcut.hpp"
 #include "appearance/context-display.hpp"
+#include "appearance/appearance-refresh.hpp"
+#include "animations/instant-combat.hpp"
 #include "souls/soul-helper.hpp"
 #include "souls/soul-widget.hpp"
 #include "glow/monster-glow.hpp"
@@ -55,7 +58,7 @@ Module* module = nullptr;
 static HMODULE selfModule;
 static std::mutex logMutex;
 static std::filesystem::path logPath;
-static std::vector<void*> hookTargets;
+static PreparedHooks prepared;
 using UpdateFn = void(*)(Obj, Method);
 static UpdateFn originalUpdate;
 static ULONGLONG nextPump = 0, nextRestore = 0;
@@ -82,14 +85,20 @@ void AddNativeHook(uintptr_t rva, void* replacement, void** original) {
     auto target = api.NativeAt(rva);
     auto result = MH_CreateHook(target, replacement, original);
     if (result != MH_OK) throw std::runtime_error(std::string("Cannot prepare hook: ") + MH_StatusToString(result));
-    hookTargets.push_back(target);
+    prepared.Add(target, original);
 }
 // A Windows function (not the game's: no guard), enabled and disabled with the
 // game's hooks; its caller checks what it changes (custom-cursor.cpp).
 void AddSystemHook(void* target, void* replacement, void** original) {
     auto result = MH_CreateHook(target, replacement, original);
     if (result != MH_OK) throw std::runtime_error(std::string("Cannot prepare hook: ") + MH_StatusToString(result));
-    hookTargets.push_back(target);
+    prepared.Add(target, original);
+}
+// One feature's installation: whatever it throws disables that feature alone.
+// Its own entry points (ticks, restores, callbacks) stay off behind its flag.
+static void InstallFeature(const char* name, const std::function<void()>& install) {
+    prepared.InstallAlone(install, [](void* target) { MH_RemoveHook(target); },
+        [name](const char* reason) { Log(std::string("FEATURE_DISABLED ") + name + " " + reason); });
 }
 static Obj Service(Obj dictionary, const char* name, bool diagnostic = true) {
     if (diagnostic) Log("DISCOVER_SERVICE lookup=" + std::string(name));
@@ -538,51 +547,77 @@ static DWORD WINAPI Worker(void*) {
             glowFrameHook = true;
             Log("GLOW_FRAME_HOOK RepaintPanels");
         } catch (const std::exception& error) { Log(std::string("GLOW_FRAME_HOOK_UNAVAILABLE ") + error.what()); }
-        module->features->Install();
-        module->ui->Install();
-        InstallFastMapTransitions();
-        InstallMapPreload();
-        InstallDisplayShortcut();
-        InstallContextDisplayMenu();
-        InstallSoulHelper();
-        nativeClick::Install();
-        toolsUi::Install();
-        InstallVerticalGauges(); // never throws: VERTICAL_GAUGES_DISABLED leaves the gauges as the game builds them
-        InstallTreasurePanel();
-        treasure::InstallHunt();
-        InstallNotebookPanel();
-        InstallStatsWindow();
-        InstallTradesWindow(); // never throws: METAMOB_TRADES_WINDOW_DISABLED leaves the chat notices
-        InstallPresetWindows(); // never throws: PRESET_WINDOWS_UNAVAILABLE leaves the game's layouts as they are
-        InstallJobsXp();
-        InstallArchiZones();
-        InstallCalendarKralove();
-        InstallSoulWidget();
-        InstallMonsterGlow();
-        InstallSoulGroupMenu();
-        InstallSpousePartyMenu();
-        InstallSpousePartyWidget();
-        InstallPartyTravelWidget(); // never throws: PARTY_TRAVEL_WIDGET_UNAVAILABLE disables only the members' travel button
-        InstallChatTravel();
-        // Metamob capture sync: optional, the rest of the mod runs without it. Its
-        // chat part reads monsters and the character through capture detection.
-        metamob::InstallSync(module->settingsPath, metamob::SendWinHttp, PostChatNotice, {CaptureDetectMonster, CaptureDetectCharacter});
+        // Each feature installs alone (InstallFeature). The order matters where one
+        // builds on another: a feature refuses to install without what it needs.
+        InstallFeature("miniatures", [] { module->features->Install(); });
+        InstallFeature("size-measurements", [] { module->features->sizes.Install(); });
+        InstallFeature("combat-appearance-refresh", [] { InstallCombatAppearanceRefresh(); });
+        // « Animations »: the fight entity check and the combat cleanup before the parts that need them.
+        InstallFeature("fight-entity-check", [] { InstallFightEntityCheck(); });
+        InstallFeature("spell-effects-read", [] { InstallSpellEffectsRead(); });
+        InstallFeature("combat-cleanup", [] { InstallCombatCleanup(); });
+        InstallFeature("animation-skip", [] { InstallAnimationSkip(); });
+        InstallFeature("movement-dispatch", [] { InstallMovementDispatch(); });
+        InstallFeature("instant-walk", [] { InstallInstantMovement(); });
+        InstallFeature("instant-push", [] { InstallInstantPushMovement(); });
+        InstallFeature("instant-throw", [] { InstallInstantThrowMovement(); });
+        InstallFeature("instant-jump", [] { InstallInstantJumpMovement(); });
+        InstallFeature("movement-waits", [] { InstallInstantMovementWaits(); });
+        InstallFeature("instant-waits", [] { InstallInstantWaits(); });
+        InstallFeature("script-waits", [] { InstallScriptWaits(); });
+        InstallFeature("options", [] { module->ui->Install(); });
+        InstallFeature("map-transitions", [] { InstallFastMapTransitions(); });
+        InstallFeature("map-preload", [] { InstallMapPreload(); });
+        InstallFeature("display-shortcut", [] { InstallDisplayShortcut(); });
+        // The click dispatch of every row the mod adds to a native menu, before those menus.
+        InstallFeature("context-menu-callbacks", [] { InstallContextMenuCallbacks(); });
+        InstallFeature("context-menu", [] { InstallContextDisplayMenu(); });
+        // The soul panel's window contracts and shared hooks, then the clicks and
+        // headers of the mod's windows, then the windows.
+        InstallFeature("soul-helper", [] { InstallSoulHelper(); });
+        InstallFeature("native-click", [] { nativeClick::Install(); });
+        InstallFeature("tool-module-menu", [] { toolsUi::Install(); });
+        InstallFeature("vertical-gauges", [] { InstallVerticalGauges(); });
+        InstallFeature("treasure-panel", [] { InstallTreasurePanel(); });
+        InstallFeature("treasure-hunt", [] { treasure::InstallHunt(); });
+        InstallFeature("notebook-panel", [] { InstallNotebookPanel(); });
+        InstallFeature("stats-window", [] { InstallStatsWindow(); });
+        InstallFeature("trades-window", [] { InstallTradesWindow(); });
+        InstallFeature("preset-windows", [] { InstallPresetWindows(); });
+        InstallFeature("jobs-xp", [] { InstallJobsXp(); });
+        InstallFeature("archi-zones", [] { InstallArchiZones(); });
+        InstallFeature("calendar-kralove", [] { InstallCalendarKralove(); });
+        // The soul widget's hook hands the party widgets their clicks; the spouse
+        // menu reads the spouse for both.
+        InstallFeature("soul-widget", [] { InstallSoulWidget(); });
+        InstallFeature("monster-glow", [] { InstallMonsterGlow(); });
+        InstallFeature("soul-group-menu", [] { InstallSoulGroupMenu(); });
+        InstallFeature("spouse-party-menu", [] { InstallSpousePartyMenu(); });
+        InstallFeature("spouse-party-widget", [] { InstallSpousePartyWidget(); });
+        InstallFeature("party-travel-widget", [] { InstallPartyTravelWidget(); });
+        InstallFeature("chat-travel", [] { InstallChatTravel(); });
+        // Metamob capture sync: its chat part reads monsters and the character
+        // through capture detection.
+        InstallFeature("metamob-sync", [] {
+            metamob::InstallSync(module->settingsPath, metamob::SendWinHttp, PostChatNotice, {CaptureDetectMonster, CaptureDetectCharacter});
+        });
         module->ui->metamob = {metamob::SubmitKey, metamob::ForgetStoredKey, metamob::StoredKeyStatus, metamob::CheckStoredKey, PostChatNotice};
-        InstallCaptureDetect(metamob::EnqueueCapture); // never throws: CAPTURE_DETECT_DISABLED disables only this
-        InstallMapTravel();
-        resourceMap::InstallUi();
-        resourceMap::InstallRender();
-        InstallChatTpLinks(StartChatTravel);
-        InstallMapInfo();
-        InstallPerfOverlay();
-        InstallStats();
-        InstallStatsTravel();
-        InstallStatsEconomy();
-        InstallStatsFights();
-        InstallCustomCursor(); // never throws: CUSTOM_CURSOR_DISABLED leaves the Windows cursor
-        InstallReloginGuard(); // never throws: RELOGIN_GUARD_UNAVAILABLE leaves the game's login as it is
-        for (auto target : hookTargets) {
-            auto result = MH_QueueEnableHook(target);
+        InstallFeature("capture-detect", [] { InstallCaptureDetect(metamob::EnqueueCapture); });
+        InstallFeature("map-travel", [] { InstallMapTravel(); });
+        InstallFeature("resource-map-ui", [] { resourceMap::InstallUi(); });
+        InstallFeature("resource-map-render", [] { resourceMap::InstallRender(); });
+        // No travel: the links get no click action, and coordinates stay text.
+        InstallFeature("chat-links", [] { InstallChatTpLinks(ChatTravelAvailable() ? StartChatTravel : nullptr); });
+        InstallFeature("map-info", [] { InstallMapInfo(); });
+        InstallFeature("perf-overlay", [] { InstallPerfOverlay(); });
+        InstallFeature("stats", [] { InstallStats(); });
+        InstallFeature("stats-travel", [] { InstallStatsTravel(); });
+        InstallFeature("stats-economy", [] { InstallStatsEconomy(); });
+        InstallFeature("stats-fights", [] { InstallStatsFights(); });
+        InstallFeature("custom-cursor", [] { InstallCustomCursor(); });
+        InstallFeature("relogin-guard", [] { InstallReloginGuard(); });
+        for (const auto& hook : prepared.hooks) {
+            auto result = MH_QueueEnableHook(hook.target);
             if (result != MH_OK) throw std::runtime_error(MH_StatusToString(result));
         }
         auto result = MH_ApplyQueued();
@@ -593,13 +628,13 @@ static DWORD WINAPI Worker(void*) {
         api.thread_detach(attached); attached = nullptr;
         // Stop is completed by the main-thread pump before any hooks are disabled.
         while (!module->stopCompleted.load()) Sleep(250);
-        for (auto target : hookTargets)
-            if (!module->ui->KeepResidentHook(target)) MH_QueueDisableHook(target);
+        for (const auto& hook : prepared.hooks)
+            if (!module->ui->KeepResidentHook(hook.target)) MH_QueueDisableHook(hook.target);
         MH_ApplyQueued();
         Log("HOOKS_DISABLED passive treasure-click guard retained if needed; restart game before loading the module again");
     } catch (const std::exception& error) {
         Log(std::string("INIT_ERROR ") + error.what());
-        for (auto target : hookTargets) MH_DisableHook(target);
+        for (const auto& hook : prepared.hooks) MH_DisableHook(hook.target);
         if (attached) api.thread_detach(attached);
         try { WriteStartupStatus(ModulePath(selfModule).parent_path(), GetCurrentProcessId(), "ERROR " + std::string(error.what())); }
         catch (...) { /* The detailed initialization error is already in module.log. */ }

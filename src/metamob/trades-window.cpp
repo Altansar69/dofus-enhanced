@@ -343,8 +343,14 @@ void Ask() {
 
 void InstallTradesWindow() {
     if (installed) return;
-    try { Verify(); }
-    catch (const std::exception& error) { Log(std::string("METAMOB_TRADES_WINDOW_DISABLED ") + error.what()); return; }
+    try {
+        Verify();
+        // The window, header, drag and input contracts Create relies on are the soul panel's.
+        if (!soul::PanelReady()) throw std::runtime_error("Soul panel unavailable");
+        // Its buttons are clicked through nativeClick; its header and body come from toolsUi.
+        if (!nativeClick::Available()) throw std::runtime_error("Native click unavailable");
+        if (!toolsUi::Available()) throw std::runtime_error("Tool panels unavailable");
+    } catch (const std::exception& error) { Log(std::string("METAMOB_TRADES_WINDOW_DISABLED ") + error.what()); return; }
     nativeClick::AddHandler(Action);
     // The top-bar button, after the statistics', while a usable Metamob key is
     // stored; the ⋯ menu's « Masquer le module » closes the window.

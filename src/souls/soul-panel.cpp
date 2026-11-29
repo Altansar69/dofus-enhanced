@@ -509,6 +509,7 @@ void SetAuxiliaryPanelMenus(bool (*populate)(managed::Obj, managed::Obj), bool (
         detail::auxiliaryMenus.push_back(pair);
 }
 bool PanelMenusReady() { return detail::populateHooked; }
+bool PanelReady() { return detail::state.installed; }
 managed::Obj GetUiRoot() {
     using namespace managed;
     const auto klass = managed::api.Class("Core.dll", "", "pq");

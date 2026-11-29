@@ -19,6 +19,7 @@ struct Skipped {
     Skipped(Obj value, ULONGLONG at) : step(value), when(at) {}
 };
 std::deque<Skipped> skipped;
+bool installed = false;
 int VisualStaggerDelay(int delay, uintptr_t caller) {
     // fxz.bfva's per-entity visual stagger only. Other delay steps, including
     // all loading waits and watchdogs, retain their duration and scheduler.
@@ -80,7 +81,8 @@ void WaitStartHook(Obj waiter, Method method) {
 }
 
 void RememberSkippedAnimation(Obj step) {
-    if (!step || !InstantWaitsEnabled() ||
+    // Not installed: no waiter is released, and animationClass may be unknown.
+    if (!installed || !step || !InstantWaitsEnabled() ||
         !api.class_is_assignable_from(animationClass, api.object_get_class(step))) return;
     const auto now = GetTickCount64();
     Expire(now);
@@ -108,4 +110,5 @@ void InstallInstantWaits() {
     api.NativeAt(0x1E470AF); // Exact constructor call in the verified visual path.
     AddNativeHook(0x2070070, reinterpret_cast<void*>(DelayCtorHook),
                   reinterpret_cast<void**>(&originalDelayCtor));
+    installed = true;
 }

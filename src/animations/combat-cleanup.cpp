@@ -19,6 +19,7 @@ struct RecordedAnimation {
     RecordedAnimation(Obj value, bool isDeath) : step(value), death(isDeath) {}
 };
 std::vector<RecordedAnimation> animations;
+bool installed = false;
 
 void RemoveCompletedAnimations() {
     std::erase_if(animations, [](const RecordedAnimation& item) {
@@ -87,4 +88,6 @@ void InstallCombatCleanup() {
     api.Native(api.Find(animationClass, ".ctor", 10), 0x2067830);
     AddNativeHook(0x2067830, reinterpret_cast<void*>(AnimationCtorHook),
                   reinterpret_cast<void**>(&originalAnimationCtor));
+    installed = true;
 }
+bool CombatCleanupAvailable() { return installed; }

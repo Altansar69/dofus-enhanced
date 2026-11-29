@@ -190,6 +190,7 @@ Module::Module(std::filesystem::path path) : folder(std::move(path)) {}
 void Log(const std::string&) {}
 bool InstantMovementEnabled() { return fake::enabled && !module->stopRequested; }
 bool IsCurrentFightEntity(managed::Obj entity) { return fake::member && entity == fake::activeEntity; }
+bool FightEntityCheckAvailable() { return true; }
 bool DeferInstantMovement(std::function<void()> finish) {
     if (!fake::allowDefer) return false;
     if (fake::holdDeferred) fake::deferred.push_back(std::move(finish)); else finish();

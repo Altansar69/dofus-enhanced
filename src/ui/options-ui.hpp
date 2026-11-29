@@ -115,6 +115,9 @@ struct OptionsUi {
     ULONGLONG nextKeyFieldRefresh = 0, nextKeyFieldLog = 0;
     std::string stableSelection;
     unsigned stableTicks = 0;
+    // Install completed. Until then no page is ever captured or attached (its
+    // hooks are the only way in): the mod runs on its saved settings.
+    bool installed = false;
     void Install();
     void CapturePage(managed::Obj page);
     bool Attach(managed::Obj page);

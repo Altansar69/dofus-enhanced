@@ -1141,6 +1141,7 @@ void OptionsUi::Install() {
         setNeedRebuild = nullptr;
         Log(std::string("UI_CURSOR_THEME_REBUILD_UNAVAILABLE ") + error.what());
     }
+    installed = true;
 }
 void OptionsUi::CapturePage(Obj page) {
     pendingPage.reset(page);
@@ -1222,7 +1223,7 @@ bool OptionsUi::Attach(Obj page) {
     return true;
 }
 void OptionsUi::Tick() {
-    if (!module || !module->servicesReady || module->stopped) return;
+    if (!installed || !module || !module->servicesReady || module->stopped) return;
     RefreshKeyFields(*this);
     const auto page = pendingPage.get();
     if (page) {
@@ -1326,11 +1327,12 @@ void OptionsUi::Tick() {
     }
 }
 void OptionsUi::Sync() {
-    if (!module || !ModelsLoaded(*this)) return;
+    if (!installed || !module || !ModelsLoaded(*this)) return;
     // OptionData owns the native updateValue callback for the current row.
     ApplySettings(*this, module->settings, true);
 }
 void OptionsUi::Restore() {
+    if (!installed) return;
     // Owned key controls first: no pooled view may keep one once the hooks stop.
     DropKeyFields(*this);
     confirmForget = false; confirmDeadline = 0; keyStatus = metamob::KeyStatus::None;

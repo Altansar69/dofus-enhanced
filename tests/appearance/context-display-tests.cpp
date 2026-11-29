@@ -171,6 +171,7 @@ struct Fixture {
         Get(maker).refs["m_cachedDataService"] = state.cached.get();
         NewMenu();
         panel = Make("Panel");
+        InstallContextMenuCallbacks();
         InstallContextDisplayMenu();
     }
     ~Fixture() { RestoreContextDisplayMenu(); module = nullptr; }

@@ -73,8 +73,11 @@ Api api{};
 uintptr_t gameBase = 0;
 Klass Api::Class(const char*, const char*, const char* name) const { return fake::Class(name); }
 Method Api::Find(Klass type, const char* name, int count) const {
-    fake::Check(static_cast<fake::Type*>(type)->name == "ebm" && std::string(name) == "vkq" && count == 1,
-                "Unexpected animation method lookup");
+    const auto& owner = static_cast<fake::Type*>(type)->name;
+    // The fight entity check's own copies of the fighter lookup and the flags test.
+    if (owner == "evv" && std::string(name) == "bamm" && count == 2) return &fake::fighter;
+    if (owner == "EntityInfo" && std::string(name) == "bajs" && count == 1) return &fake::flags;
+    fake::Check(owner == "ebm" && std::string(name) == "vkq" && count == 1, "Unexpected animation method lookup");
     return &fake::lookup;
 }
 void* Api::Native(Method method, uintptr_t rva) const {
@@ -115,6 +118,7 @@ void InstallMovementDispatch() {}
 void InstallInstantWaits() {}
 void InstallScriptWaits() {}
 void InstallCombatCleanup() {}
+bool CombatCleanupAvailable() { return true; }
 AnimationStepKind ClassifyAnimationStep(managed::Obj) { return fake::kind; }
 void RememberSkippedAnimation(managed::Obj) { ++fake::remembered; }
 void ClearInstantWaits() {}
@@ -141,7 +145,14 @@ int main() {
         state.features->fighterTryGet = &fighter; state.features->flagsTest = &flags;
         state.features->lookAnimatedEntityClass = Class("AnimatedEntity");
         state.features->lookEntityRegistryClass = Class("evv");
-        state.features->InstallAnimation(); state.ready = true; state.servicesReady = true;
+        // Each part installs alone; the skip refuses to without the fight entity check.
+        bool refused = false;
+        try { InstallAnimationSkip(); } catch (const std::runtime_error&) { refused = true; }
+        Check(refused && !hook && !FightEntityCheckAvailable() && !IsCurrentFightEntity(Make("AnimatedEntity")),
+              "Without the fight entity check, no skip hook and no current fight entity");
+        InstallFightEntityCheck(); InstallSpellEffectsRead(); InstallAnimationSkip();
+        Check(hook && FightEntityCheckAvailable(), "Every animation part installed");
+        state.ready = true; state.servicesReady = true;
         Check(state.features->lookAnimatedEntityClass==Class("AnimatedEntity") &&
               state.features->lookEntityRegistryClass==Class("evv"),
               "Animation installation must not overwrite the appearance registry classes");

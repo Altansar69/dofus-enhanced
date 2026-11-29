@@ -1,5 +1,6 @@
 #include "social/spouse-party-menu.hpp"
 #include "core/module.hpp"
+#include "appearance/context-display.hpp"
 #include <cstdlib>
 #include <memory>
 #include <tuple>
@@ -246,6 +247,8 @@ void TickSpousePartyMenu() {
     } catch (const std::exception& e) { Log(std::string("SPOUSE_PARTY_TICK_ERROR ") + e.what()); RestoreSpousePartyMenu(); }
 }
 void InstallSpousePartyMenu() {
+    // Its row is clicked through context-display's dispatch.
+    if (!ContextMenuCallbacksAvailable()) throw std::runtime_error("Context menu callbacks unavailable");
     partyMaker = api.Class("Core.dll", MakerSpace, "PartyMemberMenuMaker");
     socialClass = api.Class("Core.dll", "", "fvh"); partyClass = api.Class("Core.dll", "", "fti");
     spouseClass = api.Class("Core.dll", "", "io"); memberClass = api.Class("Core.dll", "", "lg");
@@ -277,3 +280,4 @@ void InstallSpousePartyMenu() {
     AddHook(create, 0x16DE880, reinterpret_cast<void*>(&CreateHook), reinterpret_cast<void**>(&originalCreate));
     installed = true;
 }
+bool SpousePartyMenuAvailable() { return installed; }

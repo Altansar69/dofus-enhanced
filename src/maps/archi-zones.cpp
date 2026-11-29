@@ -1979,8 +1979,12 @@ void InstallArchiZones() {
     using namespace archiZones;
     if (installed) return;
     // Optional: a contract mismatch disables only the Ocre zones, never the mod.
-    try { Install(); }
-    catch (const std::exception& e) { Log(std::string("ARCHI_ZONES_DISABLED ") + e.what()); return; }
+    try {
+        Install();
+        // Its square is clicked through nativeClick, its rows through the soul panel's action hook.
+        if (!nativeClick::Available()) throw std::runtime_error("Native click unavailable");
+        if (!soul::PanelReady()) throw std::runtime_error("Soul panel unavailable");
+    } catch (const std::exception& e) { Log(std::string("ARCHI_ZONES_DISABLED ") + e.what()); return; }
     nativeClick::AddHandler(ButtonClick);
     soul::SetAuxiliaryPanelAction(RowClick);
     installed = true;

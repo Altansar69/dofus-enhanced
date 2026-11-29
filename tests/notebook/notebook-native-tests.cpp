@@ -257,6 +257,7 @@ Module::Module(std::filesystem::path path):folder(path){}
 managed::Obj Module::FindService(const char* name)const{return fake::services[name];}
 bool Module::InCombat()const{return fake::combat;}
 void StartChatTravel(ChatTpTarget target){fake::travelled=target;++fake::travels;}
+bool ContextMenuCallbacksAvailable(){return true;}
 void Log(const std::string& line){fake::logs.push_back(line);}
 namespace soul {
 void SetAuxiliaryPanelMenus(bool (*populate)(managed::Obj,managed::Obj),bool (*callback)(managed::Obj,managed::Obj)){fake::populate=populate;fake::menuCallback=callback;}

@@ -130,7 +130,6 @@ void Features::Install() {
     npcIdTryGet = api.FindVerified(info, "baks", 2, 0x193EEE0);
     RequireField(lookAnimatedEntityClass, "dhhm", 0x310);
     RequireField(api.Class("Ankama.Dofus.Core.Characters.dll", "CoreAnimated", "Animated"), "fhtc", 0x1C8);
-    sizes.Install();
     AddHook(api.Find(converter, "bazg", 2), 0x1971160, reinterpret_cast<void*>(ConvertHook), reinterpret_cast<void**>(&originalConvert));
     AddHook(api.Find(lookAnimatedEntityClass, "rez", 0), 0x25DB890, reinterpret_cast<void*>(CreatureLookHook), reinterpret_cast<void**>(&originalCreatureLook));
     // These native predicates suppress attached renderers specifically for the
@@ -139,8 +138,7 @@ void Features::Install() {
     api.Native(api.Find(lookAnimatedEntityClass, "rgx", 0), 0x25DDC60);
     AddHook(api.Find(visibilityPolicy, "rmo", 1), 0x260F010, reinterpret_cast<void*>(CreatureHideHook), reinterpret_cast<void**>(&originalCreatureHide));
     AddHook(api.Find(visibilityPolicy, "rmp", 1), 0x260CBF0, reinterpret_cast<void*>(CreatureForcedHideHook), reinterpret_cast<void**>(&originalCreatureForcedHide));
-    InstallCombatAppearanceRefresh();
-    InstallAnimation();
+    installed = true;
 }
 void Features::InvalidateLookCache() {
     lookCacheStamps.clear();
@@ -321,6 +319,8 @@ Obj Features::RoleplayNpcLook(Obj entity, Obj look) {
     return copy.get();
 }
 void Features::Refresh(bool active) {
+    // Without the conversion, the game's own creature option does all there is to do.
+    if (!installed) return;
     const auto refresh = [this](bool on) {
         // baza emits synchronous callbacks. Clear first so their rez calls cannot
         // observe a cache stamped under the previous size policy or display mode.
@@ -391,6 +391,7 @@ MiniatureGroup Features::Group(Obj info) const {
 }
 Features::RoleplayIdentity Features::ReadRoleplayIdentity() const {
     RoleplayIdentity identity;
+    if (!installed) return identity;
     Ref character(module->FindService("fng"));
     if (character.get() && api.object_get_class(character.get()) == characterClass && Read<Obj>(character.get(), FieldAt("esg", "dpzj", 0x128)))
         identity.self = api.Value<int64_t>(api.Invoke(localIdGet, character.get()));
@@ -446,7 +447,8 @@ MiniatureGroup Features::RoleplayGroup(Obj info, bool player, bool monster) {
 }
 void Features::Tick() {
     const bool combat = module->InCombat();
-    PumpInstantWaits(combat);
+    PumpInstantWaits(combat); // « Animations » installs apart from the conversion
+    if (!installed) return;
     const bool identity = !combat && module->settings.roleplayMode == 2 && RoleplayIdentityMatters(module->settings);
     if (ActiveDisplayMode(module->settings, combat) == 2) {
         if (sizes.Tick()) Refresh(true);

@@ -1,6 +1,7 @@
 #include "social/party-travel-widget.hpp"
 #include "social/party-slot-layout.hpp"
 #include "social/spouse-party-menu.hpp"
+#include "souls/soul-widget.hpp"
 #include "travel/chat-travel.hpp"
 #include "core/module.hpp"
 #include <algorithm>
@@ -223,7 +224,7 @@ void Refresh(Entry& e, size_t index, const Position& here) {
             tip += " (" + std::to_string(distance) + (distance > 1 ? " cases)" : " case)");
         } else if (here.known) tip += " (autre carte du monde)";
     }
-    tip += module->settings.mapTravelPlanner ? "\nTrajet du mod : zaaps, directs ou Havre-Sac, puis l’autopilote du jeu." :
+    tip += module->settings.mapTravelPlanner && ChatTravelAvailable() ? "\nTrajet du mod : zaaps, directs ou Havre-Sac, puis l’autopilote du jeu." :
         "\nAutopilote du jeu jusqu’à cette position.";
     if (why) tip += "\n" + line;
     if (p.known) tip += "\nDernière position connue du jeu ; elle peut avoir changé depuis.";
@@ -329,12 +330,12 @@ bool HandlePartyTravelWidgetToggle(managed::Obj owner) {
             cooldown = now + 1500; // Suppress queued double clicks and synchronous reentry.
             bool enabled = false; api.Call(owner, "SetEnabled", {&enabled});
             const auto where = "x=" + std::to_string(p.x) + " y=" + std::to_string(p.y) + " world=" + std::to_string(p.world);
-            if (module->settings.mapTravelPlanner) {
+            if (module->settings.mapTravelPlanner && ChatTravelAvailable()) {
                 // « Remplacer l’autopilote du jeu » ticked: the mod's route, as a chat [x,y] link.
                 Log("PARTY_TRAVEL_REQUEST route=mod " + where);
                 StartChatTravel({p.x, p.y, p.world});
             } else {
-                // Unticked: the game's own autopilot to a position, the call behind the
+                // Unticked, or no route of the mod: the game's own autopilot to a position, the call behind the
                 // map's « Voyager jusqu’à cette position » (fhw.betn) and /travel.
                 Log("PARTY_TRAVEL_REQUEST route=game native=esg.zhy " + where);
                 int x = p.x, y = p.y, world = p.world; bool immediate = true;
@@ -445,6 +446,7 @@ void InstallPartyTravelWidget() {
         subAreaWorld = api.FindVerified(subAreaClass, "get_worldmapId", 0, 0x7C27C0);
         subAreaName = api.FindVerified(subAreaClass, "get_name", 0, 0x7C26E0);
         // The single shared Toggle hook is installed by SoulWidget, which hands this button's clicks here.
+        if (!SoulWidgetAvailable()) throw std::runtime_error("Soul widget unavailable");
         installed = true;
     } catch (const std::exception& e) { installed = false; Log(std::string("PARTY_TRAVEL_WIDGET_UNAVAILABLE ") + e.what()); }
 }

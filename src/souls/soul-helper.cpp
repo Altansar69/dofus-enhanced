@@ -133,11 +133,13 @@ void EquipClicked() { TryEquip(false); }
 void InstallSoulHelper() {
     using namespace soul_helper_detail;
     try {
+        // First: the mod's other panels use the panel's window contracts and its
+        // shared action and menu hooks, whatever becomes of the fight contracts below.
+        state.panel.Install(EquipClicked, PositionChanged, HideModuleClicked);
         soul::InstallCombat();
         soul::InstallCapture();
         soul::InstallSpell();
         soul::InstallLayout();
-        state.panel.Install(EquipClicked, PositionChanged, HideModuleClicked);
         state.installed = true;
     } catch (const std::exception& e) { Fail(e); }
 }

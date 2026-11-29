@@ -10,7 +10,17 @@ all game rights belong to Ankama. I do not know whether using this mod is
 allowed by Ankama's terms: a ban cannot be completely ruled out. Use it at
 your own risk; the software is provided "as is", without any warranty.
 
-DOFUS ENHANCED — Dofus Unity 3.7.14.18 — VERSION 1.22.3
+DOFUS ENHANCED — Dofus Unity 3.7.14.18 — VERSION 1.23.0
+
+VERSION 1.23.0 : UNE FONCTIONNALITÉ EN PANNE N’ARRÊTE PLUS LES AUTRES
+- Au démarrage, chaque fonctionnalité du mod s’installe maintenant seule.
+  Si l’une ne retrouve pas dans le jeu ce dont elle a besoin, elle reste
+  désactivée (ligne FEATURE_DISABLED de module.log) et les autres démarrent
+  normalement. Avant, une seule suffisait à empêcher tout le mod de démarrer.
+- Une fonctionnalité qui dépend d’une autre restée désactivée se désactive
+  aussi, plutôt que d’afficher des boutons sans effet.
+- Rien ne change tant que tout s’installe, ce qui est le cas avec la version
+  3.7.14.18 du jeu. Le mod reste lié à cette version.
 
 VERSION 1.22.3 : PRÉPARATION DES MISES À JOUR DE DOFUS (SUITE)
 - Le mod mesure maintenant aussi s’il retrouverait sans adresse fixe les

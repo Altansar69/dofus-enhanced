@@ -110,10 +110,11 @@ bool Active() {
         module->servicesReady && !module->stopped && !module->stopRequested.load();
 }
 // « Chat » options of the mod's tab, read live: a disabled part is never
-// appended, and one already shown leaves on the label's next refresh.
+// appended, and one already shown leaves on the label's next refresh. TP also
+// needs its click action (none given: no TP part, coordinates stay text).
 bool Enabled(LinkPart part) {
     const auto& settings = module->settings;
-    return part == LinkPart::Travel ? settings.chatTravelLinks :
+    return part == LinkPart::Travel ? settings.chatTravelLinks && state.clicked :
         part == LinkPart::Inventory ? settings.chatSoulInventory :
         part == LinkPart::Ocre ? settings.chatOcreStatus : settings.chatMetamobStatus;
 }

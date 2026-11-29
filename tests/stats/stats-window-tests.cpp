@@ -435,6 +435,7 @@ void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** or
 namespace soul {
 managed::Obj GetUiRoot() { return fake::hud; }
 managed::Obj PanelWindow() { return nullptr; }
+bool PanelReady() { return true; }
 void SetAuxiliaryPanelMenus(bool (*populate)(managed::Obj, managed::Obj), bool (*callback)(managed::Obj, managed::Obj)) {
     fake::populate = populate; fake::menuCallback = callback;
 }

@@ -291,6 +291,7 @@ bool InstantMovementEnabled() {
     return module && module->settings.instantMovements && fake::inCombat && !module->stopRequested;
 }
 bool IsCurrentFightEntity(managed::Obj target) { return fake::member && target == fake::entity; }
+bool FightEntityCheckAvailable() { return true; }
 bool DeferInstantMovement(std::function<void()> finish) {
     if (!fake::allowDefer) return false;
     if (fake::retainDeferred) { fake::deferred.push_back(std::move(finish)); return true; }

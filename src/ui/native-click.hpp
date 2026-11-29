@@ -10,6 +10,9 @@
 // delegate is created; buttons that no handler owns are left untouched.
 namespace nativeClick {
 void Install();
+// False until Install completed: no handler is ever called, so a feature whose
+// buttons are only clickable through it refuses to install.
+bool Available();
 // Handlers return true for a button they own. Registered once at installation.
 void AddHandler(bool (*handler)(managed::Obj button));
 }

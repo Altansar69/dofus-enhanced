@@ -504,6 +504,7 @@ bool RenderCleanupPending() {
     return false;
 }
 void RestoreRender() { for(auto& v:views)Cleanup(v); nextPump=0; }
+bool RenderAvailable() { return installed; }
 MiniMapSurface ReadMiniMapSurface() {
     MiniMapSurface surface;
     if(!Session())return surface;

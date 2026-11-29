@@ -764,6 +764,9 @@ void Create(Obj root) {
 }
 }
 void InstallNotebookPanel(){
+    // Its buttons are clicked through nativeClick; its window gets its header, body and ⋯ menu from toolsUi.
+    if(!nativeClick::Available())throw std::runtime_error("Native click unavailable");
+    if(!toolsUi::Available())throw std::runtime_error("Tool panels unavailable");
     auto inputClass=api.Class("Core.dll",Figma,"TextInput");
     api.FindVerified(inputClass,"set_isMultiline",1,0x177FD90);
     api.FindVerified(api.Class(Ui,UiSpace,"TextElement"),"set_enableRichText",1,0x56129C0);

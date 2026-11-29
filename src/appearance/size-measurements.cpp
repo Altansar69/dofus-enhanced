@@ -9,6 +9,7 @@ void SizeMeasurements::Install() {
     resolveKey = api.Find(library, "dcdf", 3);
     api.Native(resolveKey, 0x763740);
     idle.reset(api.string_new("AnimStatique"));
+    installed = true;
 }
 std::optional<float> SizeMeasurements::Height(Obj look) {
     // Resolve the ORIGINAL look's idle asset, including breed mapping for bone 1.
@@ -59,6 +60,7 @@ std::optional<float> SizeMeasurements::Height(Obj look) {
     return scaled;
 }
 std::optional<float> SizeMeasurements::Measure(Obj look, bool player, bool defer) {
+    if (!installed) return std::nullopt;
     const auto height = Height(look);
     // The root bone 1 is the unmounted player body. A mount's root is excluded.
     bool referencePlayer = height && player && Read<int>(look, FieldAt("Core.Rendering.Look.EntityLook", "fhyt", 0x1C)) == 1 && playerHeight == 0;

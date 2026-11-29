@@ -32,6 +32,10 @@ void DetachHeader(const char* key);
 // the scroll view fills whatever height the user gives the window.
 managed::Obj ScrollBody(managed::Obj window, managed::Obj root, bool resizable = false);
 void Install();
+// False until Install completed: AttachHeader and ScrollBody throw, so a panel
+// refuses to install without it. The registry (Register, Shortcuts, Visible,
+// Toggle, ChooseLayout, Window) holds no native contract and works either way.
+bool Available();
 void Tick();
 void Restore();
 bool CleanupPending();

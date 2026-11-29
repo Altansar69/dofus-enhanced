@@ -207,6 +207,8 @@ void StartHook(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
 }
 }
 
+// Installs without the fight entity check too: every walk then stays native
+// (IsCurrentFightEntity is false) and NextHook still feeds « Statistiques ».
 void InstallInstantMovement() {
     walkClass = api.Class("Core.dll", "", "xq");
     routeClass = api.Class("Core.dll", "", "enw");

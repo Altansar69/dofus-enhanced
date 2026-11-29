@@ -34,6 +34,10 @@ void SetAuxiliaryPanelMenus(bool (*populate)(managed::Obj, managed::Obj),
 // then do auxiliary menus get their rows (without it a right-click would show
 // an empty menu).
 bool PanelMenusReady();
+// True once Panel::Install completed: the native window, header, drag and input
+// contracts the mod's other windows build on are verified, and the shared
+// ListElement action hook (SetAuxiliaryPanelAction) is installed.
+bool PanelReady();
 class Panel {
 public:
     void Install(void (*equip)(), void (*positionChanged)(int, int, uint64_t), void (*hideModule)());

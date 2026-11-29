@@ -421,8 +421,8 @@ managed::Obj Module::FindService(const char* name) const {
 }
 void Log(const std::string& text) { fake::logs.push_back(text); }
 void AddHook(managed::Method, uintptr_t, void*, void**) { ++fake::hooks; throw std::runtime_error("The Ocre zones must never hook a native method"); }
-namespace nativeClick { void AddHandler(bool (*handler)(managed::Obj)) { fake::buttonHandler = handler; } }
-namespace soul { void SetAuxiliaryPanelAction(bool (*handler)(managed::Obj)) { fake::rowHandler = handler; } }
+namespace nativeClick { bool Available() { return true; } void AddHandler(bool (*handler)(managed::Obj)) { fake::buttonHandler = handler; } }
+namespace soul { bool PanelReady() { return true; } void SetAuxiliaryPanelAction(bool (*handler)(managed::Obj)) { fake::rowHandler = handler; } }
 namespace resourceMap {
 managed::Obj CartographyWindow() { return fake::cartographyWindow; }
 bool ResourceTabOpen() { return fake::resourceTabOpen; }

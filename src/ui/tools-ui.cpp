@@ -193,9 +193,11 @@ std::vector<Shortcut> Shortcuts(){
 }
 bool Visible(const char* key){return Find(key).visible();}
 Obj Window(const char* key){return Find(key).window.get();}
-void ApplyHeaderSizes(){if(!Ready())return;for(size_t i=0;i<std::size(HeaderPanels);++i)ApplySize(PanelWindow(i),Small(i));RefreshChoices();}
+void ApplyHeaderSizes(){if(!installed||!Ready())return;for(size_t i=0;i<std::size(HeaderPanels);++i)ApplySize(PanelWindow(i),Small(i));RefreshChoices();}
 bool Toggle(const char* key){return Ready()&&Find(key).toggle();}
 void Install(){if(installed)return;
+    // The panels' windows are built on the soul panel's contracts; their ⋯ menus get their rows through its menu hook.
+    if(!soul::PanelReady())throw std::runtime_error("Soul panel unavailable");
     auto scroll=api.Class("UnityEngine.UIElementsModule.dll","UnityEngine.UIElements","ScrollView");
     api.FindVerified(scroll,".ctor",0,0x570A3B0);api.FindVerified(scroll,"get_contentContainer",0,0x570A3C0);
     auto klass=api.Class("Core.dll",Menus,"DofusContextualMenu");
@@ -215,7 +217,9 @@ void Install(){if(installed)return;
     AddHook(api.FindVerified(manager,"SetAllHeaderState",1,0x17CFA30),0x17CFA30,reinterpret_cast<void*>(&AllHeadersHook),reinterpret_cast<void**>(&originalAll));
     soul::SetAuxiliaryPanelMenus(Populate,Callback);installed=true;
 }
+bool Available(){return installed;}
 managed::Obj ScrollBody(managed::Obj window,managed::Obj root,bool resizable){
+    if(!installed)throw std::runtime_error("Tool panels unavailable");
     Ref host(api.Call(window,"get_contentContainer")),scroll(api.New(api.Class("UnityEngine.UIElementsModule.dll","UnityEngine.UIElements","ScrollView")));
     Ref resolved(api.Call(root,"get_resolvedStyle"));float height=api.Value<float>(api.Call(resolved.get(),"get_height"));
     float width=api.Value<float>(api.Call(resolved.get(),"get_width"));
@@ -241,10 +245,11 @@ managed::Obj ScrollBody(managed::Obj window,managed::Obj root,bool resizable){
     pixels(window,"left",16);pixels(window,"top",48);
     api.Call(host.get(),"Add",{scroll.get()});return api.Call(scroll.get(),"get_contentContainer");
 }
-void AttachHeader(const char* key,Obj window){auto& e=Find(key);if(e.window.get())DetachHeader(key);e.window.reset(window);e.header.reset(api.Call(window,"get_headerWidget"));e.cached.reset(module->cached.get());e.compositor.reset(module->compositor.get());e.service.reset(module->FindService("fpz"));if(!e.service.get())throw std::runtime_error("Panel menu service unavailable");int more=202,left=0;bool yes=true,no=false;api.Call(window,"set_headerIconRight",{&more});api.Call(e.header.get(),"set_showRightButton",{&yes});e.button.reset(api.Field(e.header.get(),"rightButton"));if(!e.button.get())throw std::runtime_error("Panel header button unavailable");e.manipulator.reset(api.New(api.Class("Core.dll",Menus,"DofusContextualMenuManipulator"),{e.service.get(),nullptr,&left,&no}));api.Invoke(add,nullptr,{e.button.get(),e.manipulator.get()});
+void AttachHeader(const char* key,Obj window){if(!installed)throw std::runtime_error("Tool panels unavailable");auto& e=Find(key);if(e.window.get())DetachHeader(key);e.window.reset(window);e.header.reset(api.Call(window,"get_headerWidget"));e.cached.reset(module->cached.get());e.compositor.reset(module->compositor.get());e.service.reset(module->FindService("fpz"));if(!e.service.get())throw std::runtime_error("Panel menu service unavailable");int more=202,left=0;bool yes=true,no=false;api.Call(window,"set_headerIconRight",{&more});api.Call(e.header.get(),"set_showRightButton",{&yes});e.button.reset(api.Field(e.header.get(),"rightButton"));if(!e.button.get())throw std::runtime_error("Panel header button unavailable");e.manipulator.reset(api.New(api.Class("Core.dll",Menus,"DofusContextualMenuManipulator"),{e.service.get(),nullptr,&left,&no}));api.Invoke(add,nullptr,{e.button.get(),e.manipulator.get()});
     const auto panel=PanelIndex(key);if(panel<std::size(HeaderPanels))ApplySize(window,Small(panel));}
 void DetachHeader(const char* key){auto& e=Find(key);Close(e);if(e.manipulator.get()){api.Invoke(remove,nullptr,{e.button.get(),e.manipulator.get()});e.manipulator.reset();}e.button.reset();e.header.reset();e.window.reset();e.cached.reset();e.compositor.reset();e.service.reset();}
 void Tick(){try{
+    if(!installed)return;
     if(!Ready()){Restore();return;}
     // The soul panel builds its own window; its header follows the setting
     // the frame it appears, before the first render.
@@ -252,8 +257,9 @@ void Tick(){try{
     if(soul!=soulWindow.get()){soulWindow.reset(soul);if(soul)ApplySize(soul,Small(0));}
 }catch(const std::exception& error){Log(std::string("TOOL_PANEL_REFRESH_ERROR ")+error.what());}}
 void Restore(){
+    if(!installed)return;
     DropChoices();soulWindow.reset();
     for(auto& e:entries)if(e.window.get())try{DetachHeader(e.key.c_str());}catch(const std::exception& error){Log(std::string("TOOL_HEADER_CLEANUP_ERROR ")+error.what());}
 }
-bool CleanupPending(){return !choices.empty()||std::any_of(entries.begin(),entries.end(),[](const Entry& e){return e.window.get()!=nullptr;});}
+bool CleanupPending(){return installed&&(!choices.empty()||std::any_of(entries.begin(),entries.end(),[](const Entry& e){return e.window.get()!=nullptr;}));}
 }

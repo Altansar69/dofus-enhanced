@@ -375,6 +375,9 @@ void Create(Obj root) {
 }
 }
 void InstallTreasurePanel() {
+    // Its buttons are clicked through nativeClick; its window gets its header, body and ⋯ menu from toolsUi.
+    if(!nativeClick::Available()) throw std::runtime_error("Native click unavailable");
+    if(!toolsUi::Available()) throw std::runtime_error("Tool panels unavailable");
     auto input=api.Class("Core.dll",Figma,"TextInput");
     api.FindVerified(input,".ctor",0,0x177F8D0);
     api.FindVerified(input,"get_text",0,0x177F9E0);

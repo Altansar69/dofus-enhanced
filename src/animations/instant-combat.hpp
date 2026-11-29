@@ -13,6 +13,17 @@ bool InstantMovementEnabled();
 bool InstantWaitsEnabled();
 bool IsCurrentFightEntity(managed::Obj entity);
 
+// Each part below installs alone. IsCurrentFightEntity is false until the fight
+// entity check is installed: the parts that only act on a current fight entity
+// (the animation skip, the push, throw and jump movements, the movement waits)
+// refuse to install without it. The animation skip also needs the combat
+// cleanup's provenance records, and every instant movement the dispatch.
+void InstallFightEntityCheck();
+bool FightEntityCheckAvailable();
+// « Sans effets des sorts », « Lancers de sorts raccourcis ».
+void InstallSpellEffectsRead();
+// « Sans animations d'attaque et de sort », « Sans animations de mort ».
+void InstallAnimationSkip();
 void InstallInstantMovement();
 void InstallInstantPushMovement();
 void InstallInstantThrowMovement();
@@ -31,6 +42,7 @@ void InstallScriptWaits();
 void PumpScriptWaits(bool inCombat);
 void ClearScriptWaits();
 void InstallCombatCleanup();
+bool CombatCleanupAvailable();
 // The recorded provenance of a gpy step: Death for the dwp.uia call site,
 // Ordinary for any other recorded constructor, Unknown when none was recorded.
 AnimationStepKind ClassifyAnimationStep(managed::Obj step);

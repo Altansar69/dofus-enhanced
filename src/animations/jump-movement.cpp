@@ -168,6 +168,7 @@ void StartHook(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
 }
 
 void InstallInstantJumpMovement() {
+    if (!FightEntityCheckAvailable()) throw std::runtime_error("Fight entity check unavailable");
     jumpClass = api.Class("Core.dll", "", "xu");
     routeClass = api.Class("Core.dll", "", "enw");
     api.Native(api.Find(jumpClass, "rjn", 8), 0x2601AA0);

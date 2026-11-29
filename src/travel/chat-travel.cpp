@@ -517,7 +517,9 @@ void ObservePassage() {
     roublard_passage::Observe(map,ready,now);
 }
 }
+bool ChatTravelAvailable() { return installed; }
 void StartChatTravel(ChatTpTarget target) {
+    if (!installed) throw std::runtime_error("Trajet du mod indisponible avec cette version du jeu.");
     if (dispatching || !Available()) return;
     if (journey.phase!=Phase::Idle) {
         if(!teleportOnly && journey.target==target){Notice("trajet déjà en cours de préparation.");return;}
@@ -643,12 +645,14 @@ void EndJourney() { chat_route::Clear(); journey.Clear(); freshList.reset(); fre
 void RestoreChatTravel() { EndJourney(); watch=Watch{}; roublard_passage::Restore(); }
 void PostChatNotice(const std::string& text) { PostNotice(text); }
 void InstallChatTravel() {
-    chat_route::Install();
     const auto verify=[](const char* type,const char* name,int argc,uintptr_t rva) { return api.FindVerified(api.Class("Core.dll","",type),name,argc,rva); };
+    // First: the chat notices (PostChatNotice) also serve Metamob, the notebook
+    // and the options, whatever becomes of the routes below.
     noticeClass=api.Class("Core.dll","","cwo");chatClass=api.Class("Core.dll","","hal");
     noticeCtor=verify("cwo",".ctor",12,0x2645B30);
     noticeConvert=verify("hay","bncy",1,0x2119B60);
     noticeDisplay=verify("hal","bmyc",1,0x210AE00);
+    chat_route::Install();
     resolve=verify("esg","zid",3,0x18B2F60);
     routeClass=api.Class("Core.dll","","faw"); mapServiceClass=api.Class("Core.dll","","epf");
     mapReady=verify("epf","xkj",0,0x1831020);

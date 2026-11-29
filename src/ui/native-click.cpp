@@ -44,6 +44,7 @@ void Install() {
     AddHook(api.FindVerified(extended, "ProcessUpEvent", 3, 0x171D0D0), 0x171D0D0, reinterpret_cast<void*>(&UpHook), reinterpret_cast<void**>(&originalUp));
     installed = true;
 }
+bool Available() { return installed; }
 void AddHandler(bool (*handler)(Obj)) {
     if (handler && std::find(handlers.begin(), handlers.end(), handler) == handlers.end()) handlers.push_back(handler);
 }

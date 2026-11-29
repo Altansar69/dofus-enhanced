@@ -1,6 +1,8 @@
 #pragma once
 #include "core/runtime.hpp"
 void InstallSpousePartyMenu();
+// True once InstallSpousePartyMenu completed: ReadPartySpouse and TeleportPartySpouse answer.
+bool SpousePartyMenuAvailable();
 void TickSpousePartyMenu();
 void RestoreSpousePartyMenu();
 bool HandleSpousePartyMenuCallback(managed::Obj callback, managed::Obj view);

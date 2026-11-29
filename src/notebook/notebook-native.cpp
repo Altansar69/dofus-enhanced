@@ -1,5 +1,6 @@
 #include "notebook/notebook-native.hpp"
 #include "core/module.hpp"
+#include "appearance/context-display.hpp"
 #include "travel/chat-travel.hpp"
 #include "souls/soul-panel.hpp"
 #include <algorithm>
@@ -12,6 +13,7 @@ using namespace managed;
 Method currentMap{}, mapInfo{}, subarea{}, world{}, inputGetter{}, lengthValid{}, append{}, trySend{}, worldById{}, worldName{};
 Method zoneName{}; // Optional: without it, a position added from a map is titled with its coordinates.
 Klass characterClass{}, windowsClass{}, chatClass{}, inputClass{}, bindingClass{};
+bool nativeReady = false; // InstallNative completed: the contracts above are the pinned client's
 // Map pins: the game's flag messages (ccn adds or moves a flag, cco removes
 // one), handled by its cartography controller fhk (the fkc service) exactly as
 // when the message bus delivers them; fhk.beop gives its map views.
@@ -27,6 +29,7 @@ constexpr int IconTravel = 336, IconShow = 145, IconHide = 137;
 // System.ReadOnlySpan<char>: a managed char pointer and a length, passed by value.
 struct CharSpan { const wchar_t* data; int32_t length; };
 void Ready() {
+    if (!nativeReady) throw std::runtime_error("Carnet indisponible avec cette version du jeu.");
     if (!module || !module->ready || !module->servicesReady || module->stopped || module->stopRequested)
         throw std::runtime_error("Personnage indisponible.");
 }
@@ -62,6 +65,7 @@ void InstallPins() {
 bool PopulateRowMenu(Obj owner, Obj event);
 bool RowMenuCallback(Obj callback, Obj view);
 void InstallRowMenus() {
+    if (!ContextMenuCallbacksAvailable()) throw std::runtime_error("Context menu callbacks unavailable");
     constexpr const char* menus = "Core.UILogic.Components.ContextMenu";
     constexpr const char* ui = "UnityEngine.UIElementsModule.dll";
     constexpr const char* uiSpace = "UnityEngine.UIElements";
@@ -112,6 +116,7 @@ void InstallNative() {
     catch (const std::exception& error) { pinsReady = false; Log(std::string("NOTEBOOK_PIN_UNAVAILABLE ") + error.what()); }
     try { InstallRowMenus(); rowMenusReady = true; }
     catch (const std::exception& error) { rowMenusReady = false; Log(std::string("NOTEBOOK_ROW_MENU_UNAVAILABLE ") + error.what()); }
+    nativeReady = true;
 }
 namespace {
 // The live chat view and its input, as the user sees them; throws otherwise.

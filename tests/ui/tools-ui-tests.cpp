@@ -221,6 +221,7 @@ void SetAuxiliaryPanelMenus(bool(*populate)(managed::Obj,managed::Obj),bool(*cal
     ++fake::menuRegistrations;fake::populate=populate;fake::callback=callback;
 }
 managed::Obj PanelWindow(){return fake::soulWindow;}
+bool PanelReady(){return true;}
 }
 namespace fake {
 struct Fixture {
@@ -498,8 +499,13 @@ int main(){
         bool refused=false;
         try{toolsUi::Register("broken","Sans choix",1,fake::NotebookVisible,fake::ToggleNotebook,{{{"Seule","Une disposition."}}});}catch(const std::runtime_error&){refused=true;}
         fake::Check(refused,"Layouts need their current and choose callbacks");
+        // Before Install completes: no panel attaches, nothing native is touched, the registry answers.
+        bool unavailable=false;
+        try{toolsUi::AttachHeader("notebook",nullptr);}catch(const std::runtime_error&){unavailable=true;}
+        toolsUi::Tick();toolsUi::Restore();toolsUi::ApplyHeaderSizes();
+        fake::Check(!toolsUi::Available()&&unavailable&&!toolsUi::CleanupPending()&&!toolsUi::Shortcuts().empty()&&fake::logs.empty(),"Not installed: panels cannot attach, the registry still answers");
         toolsUi::Install();toolsUi::Install();
-        fake::Check(fake::installs==2&&fake::menuRegistrations==1&&fake::subMenuHook&&fake::allHeadersHook,"Install registers header menus once and hooks the native header sub-menu");
+        fake::Check(toolsUi::Available()&&fake::installs==2&&fake::menuRegistrations==1&&fake::subMenuHook&&fake::allHeadersHook,"Install registers header menus once and hooks the native header sub-menu");
         fake::Check(fake::guards.at("MagneticDragWindow.SetHeaderSize")==0x15A43B0&&fake::guards.at("WidgetManager.CreateHeaderSubMenu")==0x17CB760&&fake::guards.at("WidgetManager.SetAllHeaderState")==0x17CFA30&&fake::guards.at("DofusContextualMenu.AppendCheckboxItem")==0x16C7DC0&&fake::guards.at("DofusContextualMenu.AppendRadioButtonItem")==0x16C8CE0&&
             fake::guards.at("DofusContextualMenu.InsertItem")==0x16CA240&&fake::guards.at("DofusContextualMenu.RemoveItemAt")==0x16CA5E0,"Native header entry points are pinned");
         for(auto test:{fake::ToolbarUsesRegisteredActions,fake::ToolButtonFollowsItsOption,fake::NativeWidgetListKeepsNativeRows,fake::HeaderTitleAndHide,fake::HideHelpNamesTheWayBack,

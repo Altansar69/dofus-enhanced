@@ -338,9 +338,7 @@ void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** or
         *original = reinterpret_cast<void*>(NativeCreatureHide);
     } else throw std::runtime_error("Unexpected feature hook");
 }
-void Features::InstallAnimation() {}
 void PumpInstantWaits(bool) {}
-void InstallCombatAppearanceRefresh() {}
 void RefreshCombatAppearance() {} // Actual native-root refresh has its own production-code test target.
 
 namespace fake {
@@ -351,7 +349,7 @@ struct Fixture {
     Fixture() {
         module = &state; clones = barriers = 0; lastBarrierAddress = nullptr; refreshes.clear();
         assets.clear(); assetCache = Make("Cache"); boneTable = Make("BoneTable"); skinTable = Make("SkinTable");
-        state.features = std::make_unique<Features>(); state.features->Install();
+        state.features = std::make_unique<Features>(); state.features->Install(); state.features->sizes.Install();
         state.servicesReady = true; state.ready.store(true);
         state.settings.mode = 2; state.settings.roleplayMode = 0;
         service = Make("exf"); fight = Make("fxc"); aggregate = Make("fyb"); character = Make("esg");
@@ -777,6 +775,21 @@ void RefreshAndInvalidScale() {
     Check(rejected && displayed == original && barriers == 0, "Invalid scale committed");
     f.state.creatures.reset(); f.F().Refresh(true); Check(refreshes.size() == 2, "Refresh called missing service");
 }
+// Each part fails alone at installation. Without the conversion: no refresh, no
+// tick, no identity read. Without the measurements: the plain reduction, and no
+// look kept waiting for a height.
+void UnavailablePartsStayNeutral() {
+    Fixture f;
+    Features bare;
+    bare.Refresh(true); bare.Tick();
+    Check(refreshes.empty() && bare.ReadRoleplayIdentity() == Features::RoleplayIdentity{} && characterLookups == 0,
+          "A conversion that did not install refreshed or read something");
+    f.F().sizes.installed = false;
+    Obj displayed = SizedLook(21, 25);
+    Check(f.F().Convert(f.service, Info(0x09, 1), &displayed), "Conversion not handled without measurements");
+    Near(Read<float>(displayed, 0x30), 0.6f);
+    Check(f.F().sizes.pending.empty(), "Unavailable measurements kept a look waiting");
+}
 void ProportionalHeightAndReference() {
     Fixture f;
     auto giant = SizedLook(10, 400), tiny = SizedLook(11, 25, 2);
@@ -1105,7 +1118,7 @@ int main() {
         run(fake::RootCacheAllDisplayTransitions); run(fake::PreloadedRootCachePolicyChangesAndStop);
         run(fake::StopWithGameModeOffReleasesModuleLooks);
         run(fake::RootCacheExclusionsAndReentrancy); run(fake::RootCacheBoundedOwnership);
-        run(fake::LocalTeamAndLateArrival); run(fake::RefreshAndInvalidScale);
+        run(fake::LocalTeamAndLateArrival); run(fake::RefreshAndInvalidScale); run(fake::UnavailablePartsStayNeutral);
         run(fake::ProportionalHeightAndReference); run(fake::MinimumAcrossContexts); run(fake::MissingAssetsAndDeferredRefresh);
         run(fake::ProportionalReductionBeforeMeasurements);
         std::cout << "PASS: actual Features conversion, per-category miniatures in combat (64 combinations) and out of combat (32, party, identity and NPC ID reads), NPC looks (bool 9) reduced only with PNJ, mounted child looks, root cache generations/transitions/Stop (module looks released with the game's mode off)/bounds/category changes, classification, reduction and deferred refresh\n";

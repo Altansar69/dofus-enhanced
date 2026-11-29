@@ -297,6 +297,7 @@ void* Api::FieldAddress(Obj self,const char* name)const{return &fake::Get(self).
 }
 Module* module=nullptr;
 bool MapTransitionLoading(){return fake::loadingMap;}
+bool ContextMenuCallbacksAvailable(){return true;} // the rows' click dispatch (context-display.cpp), not linked here
 Module::Module(std::filesystem::path p):folder(p){}
 bool Module::InCombat()const{return fake::combat;}
 void Module::Change(Settings next,bool){++fake::changes;settings=next;} // Saved at once: the fixture counts each save.

@@ -9,6 +9,9 @@ void InstallRender();
 void PumpRender(uint64_t now);
 void RestoreRender();
 bool RenderCleanupPending();
+// False when InstallRender did not complete: no marker can be drawn, so the
+// resource choice (resource-map-ui) is not offered either.
+bool RenderAvailable();
 // Validated native mini-map surface, also available with no resources selected.
 // The picker is a sibling of the transformed map, so native map input and zoom
 // never include its controls. Dimensions are in the stable parent's UI units.
