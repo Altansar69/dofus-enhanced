@@ -100,8 +100,8 @@ bool CheckedLandingOverride(Obj behavior, Obj state) {
 bool LandingAt(int bone, Method method, uintptr_t caller) {
     const auto scope = LandingScope::current;
     if (scope && scope->allowed &&
-        (caller == gameBase + 0x25FCB9C || caller == gameBase + 0x25FD677)) {
-        if (caller == gameBase + 0x25FCB9C) scope->frame->committed = true;
+        (caller == CodeAt(0x25FCB9C) || caller == CodeAt(0x25FD677))) {
+        if (caller == CodeAt(0x25FCB9C)) scope->frame->committed = true;
         return false;
     }
     return originalLanding(bone, method);

@@ -40,7 +40,7 @@ void AnimationCtorAt(Obj step, Obj entity, Obj name, bool idleAfter, bool wait,
         // its rendered-entity disposal; gpa.blyf does not emit Animated+238.
         // Capture every constructor in every mode. A step constructed before
         // hook installation has unknown provenance and must also stay native.
-        const bool death = caller == gameBase + DeathAnimationCtorReturn;
+        const bool death = caller == CodeAt(DeathAnimationCtorReturn);
         RemoveCompletedAnimations();
         for (auto& item : animations) {
             if (item.step.get() == step) { item.death = death; return; }

@@ -435,7 +435,7 @@ Hover ReadHover(bool arrow, bool move) {
 Request Classify(Obj texture, uintptr_t caller) {
     Request request;
     request.textureNull = texture == nullptr;
-    if (caller != gameBase + ApplyCursorReturn) return request;
+    if (caller != CodeAt(ApplyCursorReturn)) return request;
     Obj current = nullptr;
     api.field_static_get_value(n.currentCursor, &current);
     if (!current || api.object_get_class(current) != n.cursor) return request;

@@ -8,7 +8,7 @@ using PredicateFn = bool(*)(Obj, Method);
 PredicateFn originalMonsterAnimation, originalPendingAnimation, originalAppearanceReady;
 
 bool MovementAnimationWait(Obj entity, bool nativeResult, uintptr_t caller, uintptr_t expected) {
-    if (!nativeResult || caller - gameBase != expected) return nativeResult;
+    if (!nativeResult || PinnedRva(caller) != expected) return nativeResult;
     try {
         if (InstantWaitsEnabled() && entity && IsCurrentFightEntity(entity)) return false;
     } catch (const std::exception& error) {
@@ -28,7 +28,7 @@ bool PendingAnimationHook(Obj entity, Method method) {
 }
 
 bool AppearanceReady(Obj entity, bool nativeResult, uintptr_t caller) {
-    if (nativeResult || caller - gameBase != 0x2045C53) return nativeResult;
+    if (nativeResult || PinnedRva(caller) != 0x2045C53) return nativeResult;
     try {
         if (InstantWaitsEnabled() && entity && IsCurrentFightEntity(entity)) return true;
     } catch (const std::exception& error) {

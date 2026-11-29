@@ -650,7 +650,19 @@ std::vector<Obj> Owned(Obj layer) {
 void Tick() { nowMs += 200; TickPerfOverlay(); }
 // One frame of `ticks` (100 ns), then the main compositor's frame call.
 // The game's layout pass came between the last frame and this one (Resolve).
-void Frame(int64_t ticks = FrameTicks) { counter += ticks; Resolve(); PerfOverlayFrame(nowMs); }
+// The scenarios play an overlay's first second and a half over and over: the
+// ring is held to its last FramesHeld stamps, more than the last second at
+// 60 FPS and fewer than the lows need (100 frames), so that their texts and
+// boxes are those without the 10 % low and the 1 % low. LowFigures lets the
+// ring fill (lowsTold) and covers them.
+constexpr size_t FramesHeld = 90;
+bool lowsTold = false;
+void Frame(int64_t ticks = FrameTicks) {
+    counter += ticks;
+    Resolve();
+    PerfOverlayFrame(nowMs);
+    if (!lowsTold && perfOverlay::ring.count > FramesHeld) perfOverlay::ring.count = FramesHeld;
+}
 // Pumps at 60 FPS: 12 frames, the game using 12 % of 8 processors, then the 200 ms pump.
 void Pump(int pumps = 1) {
     for (int p = 0; p < pumps; ++p) {
@@ -753,6 +765,70 @@ void FramesModel() {
     Check(!Frames(frames, Frequency, Frequency).valid, "Newest frame out of order: no figure");
     Check(!Frames(frames, 0, Frequency).valid, "No counter frequency: no figure");
 }
+// The 10 % low and the 1 % low: the rates of the slowest tenth and hundredth
+// of the frames kept, within the last 30 seconds, from 100 frames on.
+void LowsModel() {
+    using namespace perfOverlay;
+    constexpr int64_t Window = Frequency * LowsSeconds;
+    Check(LowsSeconds == 30 && LowsFrames == 100, "The lows: over 30 seconds at most, from 100 frames on");
+    FrameRing frames;
+    Check(!Lows(frames, Frequency, Window).valid, "No frame: no low");
+    // 100 stamps are 99 frames: a hundredth of them is not a whole frame yet.
+    int64_t at = 5000000;
+    for (int i = 0; i < 100; ++i) frames.Push(at += FrameTicks);
+    Check(!Lows(frames, Frequency, Window).valid && Frames(frames, Frequency, Frequency).valid, "99 frames: no low yet, the frame rate already");
+    frames.Push(at += FrameTicks);
+    auto lows = Lows(frames, Frequency, Window);
+    Check(lows.valid && Near(lows.tenth, 60.0, 1e-3) && Near(lows.hundredth, 60.0, 1e-3), "100 frames at a steady 60 FPS: both lows at 60");
+    Check(Rate(lows.tenth) == "60" && Rate(lows.hundredth) == "60", "Shown as the frame rate is");
+    // 200 frames: 180 of 10 ms, 18 of 20 ms and 2 of 50 ms, in any order. The
+    // slowest 20 last 2 x 50 + 18 x 20 = 460 ms (23 ms each), the slowest 2
+    // 50 ms each.
+    frames.Clear();
+    frames.Push(at += FrameTicks);
+    for (int i = 0; i < 200; ++i) frames.Push(at += i == 7 || i == 30 ? 500000 : i % 10 == 3 ? 200000 : 100000);
+    lows = Lows(frames, Frequency, Window);
+    Check(lows.valid && Near(lows.tenth, 1000.0 / 23.0) && Near(lows.hundredth, 20.0), "The average length of the slowest tenth and hundredth");
+    Check(Near(Frames(frames, Frequency, Frequency).worstMs, 20.0), "Slow frames older than a second still count in the lows");
+    // 199 frames: 19 and 1 of them (rounded down), one of 50 ms among 10 ms ones.
+    frames.Clear();
+    frames.Push(at += FrameTicks);
+    for (int i = 0; i < 199; ++i) frames.Push(at += i == 42 ? 500000 : 100000);
+    lows = Lows(frames, Frequency, Window);
+    Check(lows.valid && Near(lows.tenth, 19000.0 / 230.0) && Near(lows.hundredth, 20.0), "199 frames: the slowest 19 and the slowest one");
+    // Frames older than the window are left out: here a second-long frame and
+    // 150 frames before a pause, then 120 frames at 60 FPS.
+    frames.Clear();
+    frames.Push(at += FrameTicks);
+    for (int i = 0; i < 150; ++i) frames.Push(at += i == 5 ? Frequency : 100000);
+    frames.Push(at += 31 * Frequency);
+    for (int i = 0; i < 99; ++i) frames.Push(at += FrameTicks);
+    Check(frames.count == 251 && !Lows(frames, Frequency, Window).valid, "99 frames within 30 seconds, whatever the ring holds: no low");
+    for (int i = 0; i < 21; ++i) frames.Push(at += FrameTicks);
+    lows = Lows(frames, Frequency, Window);
+    Check(lows.valid && Near(lows.tenth, 60.0, 1e-3) && Near(lows.hundredth, 60.0, 1e-3), "Frames older than 30 seconds are ignored");
+    // The window's edge: a frame that started exactly `window` before the newest one counts.
+    Check(Lows(frames, Frequency, 100 * FrameTicks).valid && !Lows(frames, Frequency, 100 * FrameTicks - 1).valid, "A frame counts from its start");
+    // 2000 FPS: the 1023 frames the ring keeps, 102 and 10 of them.
+    frames.Clear();
+    for (int i = 0; i < 3000; ++i) frames.Push(at += i == 2500 ? 50000 : 5000);
+    lows = Lows(frames, Frequency, Window);
+    Check(lows.valid && Near(lows.tenth, 102.0 * Frequency / (101 * 5000 + 50000)) && Near(lows.hundredth, 10.0 * Frequency / (9 * 5000 + 50000)),
+        "Wrapped ring: its 1023 frames");
+    // A stamp out of order (never with a monotonic counter): the newer frames
+    // only, as the frame rate; here 120 at 60 FPS after 50 slow ones.
+    frames.Clear();
+    for (int i = 0; i < 50; ++i) frames.Push(at += 500000);
+    frames.Push(at -= 2000000);
+    for (int i = 0; i < 120; ++i) frames.Push(at += FrameTicks);
+    lows = Lows(frames, Frequency, Window);
+    Check(lows.valid && Near(lows.tenth, 60.0, 1e-3) && Near(lows.hundredth, 60.0, 1e-3), "An older stamp out of order: the newer frames only");
+    frames.Push(at - 1);
+    Check(!Lows(frames, Frequency, Window).valid, "Newest frame out of order: no low");
+    frames.Push(at += FrameTicks);
+    Check(!Lows(frames, Frequency, Window).valid, "One frame since: no low yet");
+    Check(!Lows(frames, 0, Window).valid && !Lows(frames, Frequency, 0).valid, "No counter frequency or no window: no low");
+}
 void CpuModel() {
     using namespace perfOverlay;
     Check(Near(CpuPercent({0, 0}, {2000000, 10000000}, 4), 5.0), "0,2 s of CPU in 1 s on 4 processors: 5 %");
@@ -802,6 +878,27 @@ void Formatting() {
         "Privée 1,31 Go · Tas géré 312 Mo / 420 Mo\nCPU 12 %", "Its items on any lines, « · » between those of a line");
     Check(Shape("16,7 ms (max 33,4 ms)") == "00,0 ms (max 00,0 ms)" && Shape("Disque C: 4 % (1,2 Mo/s)") == "Disque C: 0 % (0,0 Mo/s)" &&
         Shape("Mémoire 1,52 Go") == "Mémoire 0,00 Go", "Their shapes: every digit a zero");
+    // The 10 % low and the 1 % low: two items of their own after the frame
+    // times, on their line, once enough frames tell them; never without the
+    // frame figures.
+    auto low = sample;
+    low.lows = {true, 52.3, 41.4};
+    const auto lowItems = ItemsOf(low);
+    Check(lowItems.size() == 8 && lowItems[1].slot == SlotTimes && lowItems[2] == Item{SlotLowTenth, "10 % low 52", 0} &&
+        lowItems[3] == Item{SlotLowHundredth, "1 % low 41", 0} && lowItems[4].slot == SlotMemory && GroupStarts(lowItems) == std::vector<size_t>{0, 4, 6},
+        "The lows: two items after the frame times");
+    Check(Text(low) == "60 FPS · 16,7 ms (max 33,4 ms) · 10 % low 52 · 1 % low 41\n" + Memory + "\n" + Heap + " · CPU 12 %", "On the frame rate's line: " + Text(low));
+    low.lows = {true, 9.94, 0.5};
+    Check(ItemsOf(low)[2].text == "10 % low 9,9" && ItemsOf(low)[3].text == "1 % low 0,5", "Below 10: a decimal, as the frame rate");
+    Check(Shape("10 % low 52") == "00 % low 00" && Shape("1 % low 41") == "0 % low 00" && Shape("10 % low 9,9") == "00 % low 0,0" &&
+        Shape("10 % low 144") == "00 % low 000", "Their shapes, each its own slot's");
+    low.lows.valid = false;
+    Check(ItemsOf(low) == items, "Not enough frames yet: no low, the other items as they were");
+    low.lows = {true, 52.3, 41.4};
+    low.frames.valid = false;
+    Check(Text(low) == Measuring + "\n" + Memory + "\n" + Heap + " · CPU 12 %", "No frame figure: no low either");
+    low.frames.valid = true; low.fps = false; low.gpu = 23;
+    Check(Text(low) == "GPU 23 %", "Without the frame rate: no low");
     // The fourth line: the graphics card and the game's disk, each left out when unknown.
     auto full = sample;
     full.gpu = 23; full.drive = L'C'; full.diskBusy = 4; full.diskRate = 1.2 * MiB;
@@ -3188,6 +3285,60 @@ void MeasureFallback() {
     Tick();
 }
 
+// The 10 % low and the 1 % low: two more items on the frame rate's line once
+// the ring holds 100 frames (here let to fill: lowsTold), each its own slot's
+// width; a slow frame stays in them after the last second forgot it, until it
+// leaves the frames kept; none from the frames of an overlay shown before.
+void LowFigures() {
+    using namespace perfOverlay;
+    auto& settings = module->settings;
+    settings.perfOverlay = settings.perfOverlayShown = true;
+    settings.perfOverlayGpu = settings.perfOverlayDisk = settings.perfOverlayDrag = false;
+    settings.perfOverlayX = settings.perfOverlayY = -1;
+    settings.perfOverlayScaleX = settings.perfOverlayScaleY = 100;
+    RestorePerfOverlay();
+    lowsTold = true;
+    const std::string rest = "\n" + Memory + "\n" + Heap + " · CPU 12 %";
+    const std::string steadyLows = "60 FPS · 16,7 ms (max 16,7 ms) · 10 % low 60 · 1 % low 60" + rest;
+    constexpr float LowsLineWidth = 6 * 57 + 16; // the frame rate's line with both lows, the longest
+    Tick();
+    Pump(8);
+    const auto label = Overlay();
+    Check(label && ring.count == 96 && Get(label).text == Steady && Pixels(label, "minWidth") == CpuLineWidth && ui.widths[SlotLowTenth] == 0 &&
+        ui.widths[SlotLowHundredth] == 0, "95 frames: no low yet: " + Get(label).text);
+    Pump(2);
+    Check(ring.count == 120 && Get(label).text == steadyLows && ui.items.size() == 8 && ui.items[2].slot == SlotLowTenth &&
+        ui.items[3].slot == SlotLowHundredth, "From 100 frames on: the 10 % low and the 1 % low after the frame times: " + Get(label).text);
+    Pump();
+    Check(ui.widths[SlotLowTenth] == 6 * 11 && ui.widths[SlotLowHundredth] == 6 * 10 && ui.lines == 3 && ui.font == 1 &&
+        ui.naturalWidth == LowsLineWidth && ui.naturalHeight == 52 && Pixels(label, "minWidth") == LowsLineWidth &&
+        LabelBox(label) == std::array<float, 4>{8, 8, LowsLineWidth, 52}, "Each its own slot's width, its box widened for them on its three lines");
+    // A 50 ms frame: at once in both lows (the slowest 13 or 14 frames, the slowest one).
+    Frame(500000);
+    Pump(2);
+    Check(Get(label).text.find("(max 50,0 ms) · 10 % low 52 · 1 % low 20\n") != std::string::npos, "A 50 ms frame in the lows: " + Get(label).text);
+    // A second later the last second forgot it, the lows have not: the
+    // slowest 20 or 21 frames, and the slowest 2.
+    Pump(6);
+    Check(Get(label).text == "60 FPS · 16,7 ms (max 16,7 ms) · 10 % low 55 · 1 % low 30" + rest, "Kept in the lows after the last second: " + Get(label).text);
+    // Out of the 1024 frames kept: forgotten there too, its box never narrower.
+    Pump(90);
+    Check(ring.count == FrameRing::Capacity && Get(label).text == steadyLows && Pixels(label, "minWidth") == LowsLineWidth,
+        "Forgotten once out of the frames kept: " + Get(label).text);
+    // Unticked and ticked again: the frames start again, no low from before.
+    settings.perfOverlay = false;
+    Tick();
+    Check(!Overlay() && ring.count == 0, "Unticked: no frame kept");
+    settings.perfOverlay = true;
+    Tick();
+    Pump(3);
+    Check(Overlay() && Overlay() != label && Get(Overlay()).text == Steady && Pixels(Overlay(), "minWidth") == CpuLineWidth,
+        "Shown again: no low before 100 new frames: " + Get(Overlay()).text);
+    settings.perfOverlay = false;
+    Tick();
+    lowsTold = false;
+}
+
 // ------------------------------------------------------ the top-bar button
 // 1.16.0: its button among the mod's in the top bar (registered at its
 // installation), pressed while the overlay is shown: a part ticked, not
@@ -3297,6 +3448,7 @@ int main() {
         BuildInterface();
         FramesModel();
         CpuModel();
+        LowsModel();
         Formatting();
         DeviceModel();
         CounterArrays();
@@ -3322,6 +3474,7 @@ int main() {
         NeutralTexts();
         AllEdges();
         MeasureFallback();
+        LowFigures();
         TopBarButton();
         RestorePerfOverlay();
         Check(!perfOverlay::devices.worker && !perfOverlay::devices.thread && WaitFor(Retired), "No worker left after Restore");
@@ -3330,7 +3483,9 @@ int main() {
         Check(handles.empty(), "No managed reference kept after Restore");
         Check(Logged("PERF_OVERLAY_MEASURE_ESTIMATED") == 1 && measures > 0, "Every item measured with the font drawn, estimated only when the game gave no size");
         std::cout << "PASS: performance overlay: frame rate and frame times over the last second (a slow frame forgotten after "
-            "a second, 1024-frame ring), CPU share over the last two refreshes, Mo/Go and French decimals, three-line text and "
+            "a second, 1024-frame ring), 10 % low and 1 % low (the rates of the slowest tenth and hundredth of the frames kept "
+            "within the last 30 seconds, from 100 frames on, two items after the frame times, a slow frame kept in them until "
+            "it leaves those frames), CPU share over the last two refreshes, Mo/Go and French decimals, three-line text and "
             "a fourth for the GPU and the disk, every native call verified and guarded (64 methods, 2 GC exports and the 4 "
             "functions behind them, the layer host's offset), inert when off or disabled, waits for its layer (loading screens, "
             "pq.pbs throwing), first child of RootHigh, ignores clicks and focus without the mouse placement, rounded dark "

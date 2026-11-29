@@ -43,8 +43,10 @@ bool PlainPath(const std::filesystem::path& path, bool directory) {
     return flags != INVALID_FILE_ATTRIBUTES && !(flags & FILE_ATTRIBUTE_REPARSE_POINT) &&
         static_cast<bool>(flags & FILE_ATTRIBUTE_DIRECTORY) == directory;
 }
+// `anyClient`: whatever client its manifest names (the release is verified
+// against its own manifest); the caller decides whether it may serve another.
 std::optional<LocalRelease::Candidate> VerifiedRelease(const std::filesystem::path& folder,
-    const std::string& gameHash = ExpectedGameHash, const std::string& metadataHash = ExpectedMetadataHash) {
+    std::string gameHash = ExpectedGameHash, std::string metadataHash = ExpectedMetadataHash, bool anyClient = false) {
     try {
         if (!LocalRelease::FolderRevision(folder.filename().wstring()) || !PlainPath(folder, true) || !PlainPath(folder / L"release.ini", false)) return {};
         const auto name = folder.filename().string(); // verified ASCII family name
@@ -55,6 +57,7 @@ std::optional<LocalRelease::Candidate> VerifiedRelease(const std::filesystem::pa
         stream.read(text.data(), static_cast<std::streamsize>(text.size()));
         if (!stream || stream.peek() != std::char_traits<char>::eof()) return {};
         const auto manifest = LocalRelease::Parse(text);
+        if (manifest && anyClient) { gameHash = manifest->gameHash; metadataHash = manifest->metadataHash; }
         if (!manifest || manifest->gameHash != gameHash || manifest->metadataHash != metadataHash) return {};
         LocalRelease::Candidate candidate{name, *manifest, {}};
         for (size_t i = 0; i != LocalRelease::BinaryNames.size(); ++i) {
@@ -207,7 +210,7 @@ void ConfigureAutoLoad(bool enabled, const std::filesystem::path& folder, const 
         !std::filesystem::is_regular_file(folder / L"DofusMiniatures.dll"))
         throw std::runtime_error("Keep ModuleLoader.exe, ModuleAutoLoader.exe and DofusMiniatures.dll together before enabling auto-load");
     if (!VerifiedRelease(folder)) throw std::runtime_error("This release.ini or its binary fingerprints are invalid; auto-load not enabled");
-    if (!SupportedClient(clientExe)) throw std::runtime_error("Unsupported client: auto-load not enabled");
+    if (!LoadableClient(clientExe)) throw std::runtime_error("Unsupported client: auto-load not enabled");
     // Run entries have a documented 260-character command line limit.
     if (command.size() >= 260) throw std::runtime_error("Auto-load folder path is too long; move the mod to a shorter path");
     WriteRegistration(command);
@@ -217,6 +220,20 @@ void ConfigureAutoLoad(bool enabled, const std::filesystem::path& folder, const 
         if (current && Equal(*current, command)) WriteRegistration(previous);
         throw;
     }
+}
+bool AdoptAutoLoad(const std::filesystem::path& folder, const std::filesystem::path& clientExe) {
+    ConfigurationLock lock;
+    const auto current = ReadRegistration();
+    std::filesystem::path loader, client;
+    if (!current || !ParseOwnedCommand(*current, loader, &client) || !SameInstallation(loader.parent_path(), folder) ||
+        !Equal(NormalPath(client), NormalPath(clientExe))) return false;
+    const auto registered = LocalRelease::FolderRevision(loader.parent_path().filename().wstring());
+    const auto own = LocalRelease::FolderRevision(std::filesystem::path(NormalPath(folder)).filename().wstring());
+    if (!registered || !own || !LocalRelease::AdoptsWatcher(*registered, *own) || !VerifiedRelease(folder)) return false;
+    const auto command = AutoLoadCommand(folder, clientExe);
+    if (command.size() >= 260) return false;
+    WriteRegistration(command);
+    return true;
 }
 void DisableAutoLoadFromFolder(const std::filesystem::path& folder) {
     ConfigurationLock lock;
@@ -242,12 +259,16 @@ LocalReleaseSelection LatestReleaseForClient(const std::filesystem::path& folder
         throw std::runtime_error("Exact Dofus.exe path required");
     const auto game = FileHash(clientExe.parent_path() / L"GameAssembly.dll");
     const auto metadata = FileHash(clientExe.parent_path() / L"Dofus_Data/il2cpp_data/Metadata/global-metadata.dat");
-    LocalReleaseSelection latest;
-    for (const auto& candidate : ReleaseFolders(folder)) {
-        const auto verified = VerifiedRelease(candidate, game, metadata);
-        if (verified && verified->manifest.revision > latest.revision)
-            latest = {candidate, verified->manifest.revision};
+    std::vector<LocalRelease::Candidate> candidates;
+    std::vector<std::filesystem::path> folders;
+    for (const auto& candidate : ReleaseFolders(folder)) if (auto verified = VerifiedRelease(candidate, {}, {}, true)) {
+        candidates.push_back(std::move(*verified));
+        folders.push_back(candidate);
     }
+    // Made for this client first; else the newest that reads another by declaration.
+    LocalReleaseSelection latest;
+    if (const auto selected = LocalRelease::LatestFor(candidates, game, metadata))
+        latest = {folders[*selected], candidates[*selected].manifest.revision};
     if (!latest.revision)
         throw std::runtime_error("NO_COMPATIBLE_RELEASE: cette mise a jour de Dofus attend une version adaptee du mod; jeu laisse intact");
     return latest;
@@ -256,15 +277,19 @@ LocalReleaseSelection LatestReleaseForClient(const std::filesystem::path& folder
 bool VerifiedReleaseForClient(const std::filesystem::path& folder,
     const std::filesystem::path& clientExe) {
     try {
-        return VerifiedRelease(folder, FileHash(clientExe.parent_path() / L"GameAssembly.dll"),
-            FileHash(clientExe.parent_path() / L"Dofus_Data/il2cpp_data/Metadata/global-metadata.dat")).has_value();
+        const auto verified = VerifiedRelease(folder, {}, {}, true);
+        return verified && (LocalRelease::Adaptable(*verified) ||
+            LocalRelease::Compatible(*verified, FileHash(clientExe.parent_path() / L"GameAssembly.dll"),
+                FileHash(clientExe.parent_path() / L"Dofus_Data/il2cpp_data/Metadata/global-metadata.dat")));
     } catch (...) { return false; }
 }
 
 size_t RequestStopLocalReleases(const std::filesystem::path& folder) {
     std::vector<std::filesystem::path> destinations;
     for (const auto& candidate : ReleaseFolders(folder)) {
-        if (!VerifiedRelease(candidate)) continue;
+        // This loader's own game, or a release that adapts: it may be running in another game.
+        const auto verified = VerifiedRelease(candidate, {}, {}, true);
+        if (!verified || !(LocalRelease::Adaptable(*verified) || LocalRelease::Compatible(*verified, ExpectedGameHash, ExpectedMetadataHash))) continue;
         const auto request = candidate / L"stop.request";
         if (GetFileAttributesW(request.c_str()) != INVALID_FILE_ATTRIBUTES && !PlainPath(request, false))
             throw std::runtime_error("Invalid stop.request path; no requests written");

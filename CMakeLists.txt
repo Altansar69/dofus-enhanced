@@ -106,6 +106,7 @@ dofus_test(OfflineTests tests/core/offline-tests.cpp src/core/settings.cpp src/c
 dofus_test(RuntimeTests tests/core/runtime-tests.cpp src/core/runtime.cpp src/core/common.cpp LIBS bcrypt)
 dofus_test(CompatTests tests/core/compat-tests.cpp src/core/compat.cpp src/core/runtime.cpp src/core/common.cpp LIBS bcrypt)
 dofus_test(FeatureInstallTests tests/core/feature-install-tests.cpp)
+dofus_test(AdaptiveGuardTests tests/core/adaptive-guard-tests.cpp)
 dofus_test(WorldExitTests tests/core/world-exit-tests.cpp src/core/world-exit.cpp)
 dofus_test(ReloginGuardTests tests/core/relogin-guard-tests.cpp)
 dofus_test(ReleasePolicyTests tests/core/release-policy-tests.cpp src/core/common.cpp LIBS bcrypt advapi32)

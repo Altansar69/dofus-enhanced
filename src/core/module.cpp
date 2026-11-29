@@ -8,6 +8,7 @@
 #include "core/version.hpp"
 #include "core/compat.hpp"
 #include "core/feature-install.hpp"
+#include "core/adaptive-guard.hpp"
 #include "appearance/display-shortcut.hpp"
 #include "appearance/context-display.hpp"
 #include "appearance/appearance-refresh.hpp"
@@ -77,15 +78,20 @@ void Log(const std::string& message) {
     std::ofstream file(logPath, std::ios::app);
     file << GetTickCount64() << " pid=" << GetCurrentProcessId() << " " << message << std::endl;
 }
-void AddHook(Method method, uintptr_t rva, void* replacement, void** original) {
-    api.Native(method, rva);
-    AddNativeHook(rva, replacement, original);
-}
-void AddNativeHook(uintptr_t rva, void* replacement, void** original) {
-    auto target = api.NativeAt(rva);
+// `target` is the code of the pinned `rva`: the guarded address itself on the
+// pinned client, what its declaration resolves to on another, where a body an
+// update emptied or merged with others is refused (compat::CheckHook).
+static void PrepareHook(uintptr_t rva, void* target, void* replacement, void** original) {
+    if (translation) compat::CheckHook(rva, target);
     auto result = MH_CreateHook(target, replacement, original);
     if (result != MH_OK) throw std::runtime_error(std::string("Cannot prepare hook: ") + MH_StatusToString(result));
     prepared.Add(target, original);
+}
+void AddHook(Method method, uintptr_t rva, void* replacement, void** original) {
+    PrepareHook(rva, api.Native(method, rva), replacement, original);
+}
+void AddNativeHook(uintptr_t rva, void* replacement, void** original) {
+    PrepareHook(rva, api.NativeAt(rva), replacement, original);
 }
 // A Windows function (not the game's: no guard), enabled and disabled with the
 // game's hooks; its caller checks what it changes (custom-cursor.cpp).
@@ -96,9 +102,62 @@ void AddSystemHook(void* target, void* replacement, void** original) {
 }
 // One feature's installation: whatever it throws disables that feature alone.
 // Its own entry points (ticks, restores, callbacks) stay off behind its flag.
-static void InstallFeature(const char* name, const std::function<void()>& install) {
-    prepared.InstallAlone(install, [](void* target) { MH_RemoveHook(target); },
+// `sources`: the files of the feature that read fields of the game by offset
+// ("maps/", "ui/perf-overlay"). On a client other than the pinned one, a field
+// the game no longer declares disables the feature before any of its code runs.
+static void InstallFeature(const char* name, std::initializer_list<const char*> sources, const std::function<void()>& install) {
+    prepared.InstallAlone([&] {
+        if (translation) for (const auto source : sources)
+            if (const auto field = compat::GoneField(source))
+                throw std::runtime_error(std::string("Field gone from this version of the game: ") + field);
+        install();
+    }, [](void* target) { MH_RemoveHook(target); },
         [name](const char* reason) { Log(std::string("FEATURE_DISABLED ") + name + " " + reason); });
+}
+static void InstallFeature(const char* name, const std::function<void()>& install) { InstallFeature(name, {}, install); }
+// A client other than the pinned one, read by declaration: the record of its
+// starts (core/adaptive-guard.hpp), kept beside module.log.
+static std::filesystem::path adaptiveRecord;
+static std::string adaptiveClient;
+static std::atomic<ULONGLONG> adaptiveSurvivesAt{0};
+static uint64_t CreationTime(HANDLE process) {
+    FILETIME created{}, exited{}, kernel{}, user{};
+    if (!GetProcessTimes(process, &created, &exited, &kernel, &user)) return 0;
+    return (static_cast<uint64_t>(created.dwHighDateTime) << 32) | created.dwLowDateTime;
+}
+static AdaptiveGuard::Start ThisStart() { return {GetCurrentProcessId(), CreationTime(GetCurrentProcess())}; }
+// A recorded game is still running: the same process, not its identifier reused.
+static bool StillRunning(const AdaptiveGuard::Start& start) {
+    Handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, start.pid));
+    return process && CreationTime(process.value) == start.created && WaitForSingleObject(process.value, 0) == WAIT_TIMEOUT;
+}
+// Every client of this folder reads and rewrites the one record: one at a time.
+struct AdaptiveRecordLock {
+    Handle mutex{CreateMutexW(nullptr, FALSE, L"Local\\DofusMiniatures.AdaptiveStart")};
+    bool held = false;
+    AdaptiveRecordLock() {
+        const auto result = mutex ? WaitForSingleObject(mutex.value, 2000) : WAIT_FAILED;
+        held = result == WAIT_OBJECT_0 || result == WAIT_ABANDONED;
+    }
+    ~AdaptiveRecordLock() { if (held) ReleaseMutex(mutex.value); }
+};
+static AdaptiveGuard::Record ReadAdaptiveRecord() {
+    std::ifstream file(adaptiveRecord, std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    return AdaptiveGuard::Parse(text.substr(0, 4096));
+}
+static void WriteAdaptiveRecord(const AdaptiveGuard::Record& record) {
+    std::ofstream file(adaptiveRecord, std::ios::binary | std::ios::trunc);
+    file << AdaptiveGuard::Format(record);
+}
+// The game ran a minute with the hooks, or the start ended without any: not a crash.
+static void AdaptiveStartSurvived() {
+    adaptiveSurvivesAt = 0;
+    if (adaptiveRecord.empty()) return;
+    try {
+        AdaptiveRecordLock lock;
+        WriteAdaptiveRecord(AdaptiveGuard::Survived(ReadAdaptiveRecord(), ThisStart(), StillRunning));
+    } catch (...) {}
 }
 static Obj Service(Obj dictionary, const char* name, bool diagnostic = true) {
     if (diagnostic) Log("DISCOVER_SERVICE lookup=" + std::string(name));
@@ -372,6 +431,10 @@ void Module::Pump(Obj source) {
             catch (const std::exception& error) { Log(std::string("SETTINGS_DEFAULT_SAVE_ERROR ") + error.what()); }
             ui->Sync();
         }
+        // The watcher a release with pinned addresses alone registered only loads a
+        // release made for the exact game: this one takes its place at the next session.
+        try { if (AdoptAutoLoad(folder, ModulePath(nullptr))) Log("AUTOLOAD_MOVED to this release: it also serves another version of the game"); }
+        catch (const std::exception& error) { Log(std::string("AUTOLOAD_MOVE_ERROR ") + error.what()); }
         Log("RUNTIME_READY first main-thread update completed");
     }
 }
@@ -453,6 +516,8 @@ static bool CompositorGlowTick(ULONGLONG now) { return !glowFrameHook || now - l
 static void UpdateHook(Obj self, Method method) {
     originalUpdate(self, method);
     auto now = GetTickCount64();
+    // Before anything that returns early: a module stopped in its first minute left the game running too.
+    if (const auto survives = adaptiveSurvivesAt.load(); survives && now >= survives) { AdaptiveStartSurvived(); Log("COMPAT_START_CONFIRMED"); }
     if (!module || !module->ready.load()) return;
     if (module->stopped) {
         // Keep the current compositor callback until transient owned-UI
@@ -519,11 +584,42 @@ static DWORD WINAPI Worker(void*) {
     void* attached = nullptr;
     try {
         Log(std::string("START version=3.7.14.18 mod=") + ModVersion + " release=" + ModSemanticVersion + " prototype=" + std::to_string(ModRevision));
-        WriteStartupStatus(ModulePath(selfModule).parent_path(), GetCurrentProcessId(), "STARTING");
-        if (!SupportedClient(ModulePath(nullptr))) throw std::runtime_error("Unsupported client; hooks refused");
+        const auto folder = ModulePath(selfModule).parent_path();
+        WriteStartupStatus(folder, GetCurrentProcessId(), "STARTING");
+        const auto exe = ModulePath(nullptr);
+        if (!LoadableClient(exe)) throw std::runtime_error("Unsupported client; hooks refused");
+        // The pinned client keeps its guarded addresses. Any other is read by
+        // declaration; `adaptive.request` beside the module asks the same of
+        // the pinned one, to exercise that path where its answers are known.
+        const auto gameHash = FileHash(exe.parent_path() / L"GameAssembly.dll");
+        const bool pinned = gameHash == ExpectedGameHash &&
+            FileHash(exe.parent_path() / L"Dofus_Data/il2cpp_data/Metadata/global-metadata.dat") == ExpectedMetadataHash;
+        std::error_code ignored;
+        const bool adaptive = !pinned || std::filesystem::exists(folder / L"adaptive.request", ignored);
         auto game = GetModuleHandleW(L"GameAssembly.dll");
         if (!game) throw std::runtime_error("GameAssembly is unavailable");
         api.Load(game);
+        if (adaptive) {
+            Log(std::string("COMPAT_CLIENT ") + (pinned ? "pinned, read by declaration on request" : "unknown, read by declaration") +
+                " game=" + gameHash.substr(0, 16));
+            // Three starts in a row on this client whose game is gone before its
+            // minute with the hooks: no fourth one. Games still running (other
+            // accounts) are not counted. A new revision of the mod starts a new record.
+            adaptiveClient = gameHash;
+            adaptiveRecord = folder / L"adaptive-start.state";
+            {
+                AdaptiveRecordLock lock;
+                const auto record = ReadAdaptiveRecord();
+                if (AdaptiveGuard::Refused(record, adaptiveClient, StillRunning)) {
+                    adaptiveRecord.clear();
+                    throw std::runtime_error("COMPAT_REFUSED the game closed within a minute of the last three starts of the mod on this version; "
+                                             "delete adaptive-start.state beside module.log to try again");
+                }
+                WriteAdaptiveRecord(AdaptiveGuard::Started(record, adaptiveClient, ThisStart()));
+            }
+            compat::Enter();
+        }
+        translationChosen = true;
         Log("WAIT_RUNTIME_INITIALIZATION");
         api.WaitForInitialization();
         attached = api.thread_attach(api.domain_get());
@@ -531,7 +627,15 @@ static DWORD WINAPI Worker(void*) {
         Log("RUNTIME_SELF_TEST_BEGIN");
         api.SelfTest();
         Log("RUNTIME_SELF_TEST_OK handleBits=" + std::to_string(sizeof(GCHandle) * 8));
-        {
+        if (adaptive) {
+            compat::Adaptive resolved;
+            std::string error;
+            if (!compat::TryBuild(resolved, error)) throw std::runtime_error("COMPAT_REFUSED " + error);
+            Log("COMPAT_ADAPTIVE " + compat::Describe(resolved));
+            // What the module itself reads of the compositor and the fight.
+            if (const auto field = compat::GoneField("core/module.cpp"))
+                throw std::runtime_error(std::string("COMPAT_REFUSED field gone from this version of the game: ") + field);
+        } else {
             // Measurement only (compat.hpp): the hooks below keep their pinned addresses.
             compat::Shadow shadow;
             Log(compat::TryShadowCheck(shadow) ? "COMPAT_SHADOW " + compat::Describe(shadow) : std::string("COMPAT_SHADOW_FAULT"));
@@ -549,22 +653,22 @@ static DWORD WINAPI Worker(void*) {
         } catch (const std::exception& error) { Log(std::string("GLOW_FRAME_HOOK_UNAVAILABLE ") + error.what()); }
         // Each feature installs alone (InstallFeature). The order matters where one
         // builds on another: a feature refuses to install without what it needs.
-        InstallFeature("miniatures", [] { module->features->Install(); });
-        InstallFeature("size-measurements", [] { module->features->sizes.Install(); });
-        InstallFeature("combat-appearance-refresh", [] { InstallCombatAppearanceRefresh(); });
+        InstallFeature("miniatures", {"appearance/features"}, [] { module->features->Install(); });
+        InstallFeature("size-measurements", {"appearance/size-measurements"}, [] { module->features->sizes.Install(); });
+        InstallFeature("combat-appearance-refresh", {"appearance/appearance-refresh"}, [] { InstallCombatAppearanceRefresh(); });
         // « Animations »: the fight entity check and the combat cleanup before the parts that need them.
-        InstallFeature("fight-entity-check", [] { InstallFightEntityCheck(); });
-        InstallFeature("spell-effects-read", [] { InstallSpellEffectsRead(); });
-        InstallFeature("combat-cleanup", [] { InstallCombatCleanup(); });
-        InstallFeature("animation-skip", [] { InstallAnimationSkip(); });
-        InstallFeature("movement-dispatch", [] { InstallMovementDispatch(); });
-        InstallFeature("instant-walk", [] { InstallInstantMovement(); });
-        InstallFeature("instant-push", [] { InstallInstantPushMovement(); });
-        InstallFeature("instant-throw", [] { InstallInstantThrowMovement(); });
-        InstallFeature("instant-jump", [] { InstallInstantJumpMovement(); });
+        InstallFeature("fight-entity-check", {"animations/animations"}, [] { InstallFightEntityCheck(); });
+        InstallFeature("spell-effects-read", {"animations/animations"}, [] { InstallSpellEffectsRead(); });
+        InstallFeature("combat-cleanup", {"animations/combat-cleanup"}, [] { InstallCombatCleanup(); });
+        InstallFeature("animation-skip", {"animations/animations"}, [] { InstallAnimationSkip(); });
+        InstallFeature("movement-dispatch", {"animations/movement."}, [] { InstallMovementDispatch(); });
+        InstallFeature("instant-walk", {"animations/movement."}, [] { InstallInstantMovement(); });
+        InstallFeature("instant-push", {"animations/push-movement"}, [] { InstallInstantPushMovement(); });
+        InstallFeature("instant-throw", {"animations/throw-movement"}, [] { InstallInstantThrowMovement(); });
+        InstallFeature("instant-jump", {"animations/jump-movement"}, [] { InstallInstantJumpMovement(); });
         InstallFeature("movement-waits", [] { InstallInstantMovementWaits(); });
-        InstallFeature("instant-waits", [] { InstallInstantWaits(); });
-        InstallFeature("script-waits", [] { InstallScriptWaits(); });
+        InstallFeature("instant-waits", {"animations/instant-waits"}, [] { InstallInstantWaits(); });
+        InstallFeature("script-waits", {"animations/script-waits"}, [] { InstallScriptWaits(); });
         InstallFeature("options", [] { module->ui->Install(); });
         InstallFeature("map-transitions", [] { InstallFastMapTransitions(); });
         InstallFeature("map-preload", [] { InstallMapPreload(); });
@@ -574,13 +678,13 @@ static DWORD WINAPI Worker(void*) {
         InstallFeature("context-menu", [] { InstallContextDisplayMenu(); });
         // The soul panel's window contracts and shared hooks, then the clicks and
         // headers of the mod's windows, then the windows.
-        InstallFeature("soul-helper", [] { InstallSoulHelper(); });
+        InstallFeature("soul-helper", {"souls/"}, [] { InstallSoulHelper(); });
         InstallFeature("native-click", [] { nativeClick::Install(); });
         InstallFeature("tool-module-menu", [] { toolsUi::Install(); });
         InstallFeature("vertical-gauges", [] { InstallVerticalGauges(); });
         InstallFeature("treasure-panel", [] { InstallTreasurePanel(); });
-        InstallFeature("treasure-hunt", [] { treasure::InstallHunt(); });
-        InstallFeature("notebook-panel", [] { InstallNotebookPanel(); });
+        InstallFeature("treasure-hunt", {"treasure/"}, [] { treasure::InstallHunt(); });
+        InstallFeature("notebook-panel", {"notebook/"}, [] { InstallNotebookPanel(); });
         InstallFeature("stats-window", [] { InstallStatsWindow(); });
         InstallFeature("trades-window", [] { InstallTradesWindow(); });
         InstallFeature("preset-windows", [] { InstallPresetWindows(); });
@@ -590,12 +694,12 @@ static DWORD WINAPI Worker(void*) {
         // The soul widget's hook hands the party widgets their clicks; the spouse
         // menu reads the spouse for both.
         InstallFeature("soul-widget", [] { InstallSoulWidget(); });
-        InstallFeature("monster-glow", [] { InstallMonsterGlow(); });
+        InstallFeature("monster-glow", {"glow/"}, [] { InstallMonsterGlow(); });
         InstallFeature("soul-group-menu", [] { InstallSoulGroupMenu(); });
-        InstallFeature("spouse-party-menu", [] { InstallSpousePartyMenu(); });
+        InstallFeature("spouse-party-menu", {"social/spouse-party-menu"}, [] { InstallSpousePartyMenu(); });
         InstallFeature("spouse-party-widget", [] { InstallSpousePartyWidget(); });
-        InstallFeature("party-travel-widget", [] { InstallPartyTravelWidget(); });
-        InstallFeature("chat-travel", [] { InstallChatTravel(); });
+        InstallFeature("party-travel-widget", {"social/party-travel-widget"}, [] { InstallPartyTravelWidget(); });
+        InstallFeature("chat-travel", {"travel/chat-travel", "travel/roublard-passage"}, [] { InstallChatTravel(); });
         // Metamob capture sync: its chat part reads monsters and the character
         // through capture detection.
         InstallFeature("metamob-sync", [] {
@@ -615,7 +719,7 @@ static DWORD WINAPI Worker(void*) {
         InstallFeature("stats-economy", [] { InstallStatsEconomy(); });
         InstallFeature("stats-fights", [] { InstallStatsFights(); });
         InstallFeature("custom-cursor", [] { InstallCustomCursor(); });
-        InstallFeature("relogin-guard", [] { InstallReloginGuard(); });
+        InstallFeature("relogin-guard", {"core/relogin-guard"}, [] { InstallReloginGuard(); });
         for (const auto& hook : prepared.hooks) {
             auto result = MH_QueueEnableHook(hook.target);
             if (result != MH_OK) throw std::runtime_error(MH_StatusToString(result));
@@ -623,6 +727,7 @@ static DWORD WINAPI Worker(void*) {
         auto result = MH_ApplyQueued();
         if (result != MH_OK) throw std::runtime_error(MH_StatusToString(result));
         Log("HOOKS_READY open or reopen game options");
+        if (!adaptiveRecord.empty()) adaptiveSurvivesAt = GetTickCount64() + AdaptiveGuard::SurvivalMs;
         WriteStartupStatus(module->folder, GetCurrentProcessId(), "HOOKS_READY");
         module->ready.store(true);
         api.thread_detach(attached); attached = nullptr;
@@ -634,6 +739,7 @@ static DWORD WINAPI Worker(void*) {
         Log("HOOKS_DISABLED passive treasure-click guard retained if needed; restart game before loading the module again");
     } catch (const std::exception& error) {
         Log(std::string("INIT_ERROR ") + error.what());
+        AdaptiveStartSurvived(); // ended without hooks: nothing of the mod can close the game
         for (const auto& hook : prepared.hooks) MH_DisableHook(hook.target);
         if (attached) api.thread_detach(attached);
         try { WriteStartupStatus(ModulePath(selfModule).parent_path(), GetCurrentProcessId(), "ERROR " + std::string(error.what())); }

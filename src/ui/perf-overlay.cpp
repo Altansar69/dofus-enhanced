@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cwctype>
+#include <functional>
 #include <limits>
 #include <map>
 #include <memory>
@@ -25,7 +26,8 @@ namespace perfOverlay {
 // corner, its mouse placement and its size (perf-overlay-tests covers them).
 
 // Start times of the main compositor's last frames, in performance counter
-// ticks: 1024 of them cover the last second up to 1024 frames per second.
+// ticks: 1024 of them cover the last second up to 1024 frames per second, and
+// the longer span of the lows (Lows).
 struct FrameRing {
     static constexpr size_t Capacity = 1024;
     std::array<int64_t, Capacity> stamps{};
@@ -66,6 +68,47 @@ FrameStats Frames(const FrameRing& ring, int64_t frequency, int64_t window) {
     stats.averageMs = seconds * 1000.0 / static_cast<double>(frames);
     stats.worstMs = static_cast<double>(worst) * 1000.0 / static_cast<double>(frequency);
     return stats;
+}
+
+// The « 10 % low » and « 1 % low » frame rates, as benchmarks give them: the
+// rate of the slowest tenth and of the slowest hundredth of the frames, 1000
+// over the average length of those frames in milliseconds (not a percentile:
+// every slow frame weighs in). Over a longer span than the last second, where
+// a hundredth is less than a frame: the frames the ring holds, from the newest
+// one back, those that started within `window` ticks of it (LowsSeconds: 17 s
+// of frames at 60 FPS, the 30 s below 34 FPS). None below LowsFrames frames:
+// the hundredth is then at least one whole frame (floored, as the tenth). An
+// out-of-order stamp ends the frames as it does for Frames. At the overlay's
+// refresh pace, never per frame: the lengths copied to the stack, two partial
+// selections, no allocation.
+constexpr int64_t LowsSeconds = 30;
+constexpr size_t LowsFrames = 100;
+struct FrameLows { bool valid = false; double tenth = 0, hundredth = 0; };
+FrameLows Lows(const FrameRing& ring, int64_t frequency, int64_t window) {
+    FrameLows lows;
+    if (ring.count < 2 || frequency <= 0 || window <= 0) return lows;
+    std::array<int64_t, FrameRing::Capacity> lengths; // filled up to `frames` only
+    const int64_t newest = ring.At(0);
+    size_t frames = 0;
+    for (size_t back = 1; back < ring.count; ++back) {
+        const int64_t length = ring.At(back - 1) - ring.At(back);
+        if (length <= 0 || newest - ring.At(back) > window) break; // out of order, or older than the window
+        lengths[frames++] = length;
+    }
+    if (frames < LowsFrames) return lows;
+    // The slowest tenth first, then the slowest hundredth first among them.
+    const size_t tenth = frames / 10, hundredth = frames / 100;
+    const auto slowest = [&](size_t among, size_t count) {
+        std::nth_element(lengths.begin(), lengths.begin() + static_cast<ptrdiff_t>(count - 1), lengths.begin() + static_cast<ptrdiff_t>(among),
+            std::greater<int64_t>());
+        double ticks = 0;
+        for (size_t i = 0; i < count; ++i) ticks += static_cast<double>(lengths[i]);
+        return static_cast<double>(count) * static_cast<double>(frequency) / ticks;
+    };
+    lows.tenth = slowest(frames, tenth);
+    lows.hundredth = slowest(tenth, hundredth);
+    lows.valid = true;
+    return lows;
 }
 
 // The process's CPU time (kernel and user, every thread) and the wall clock,
@@ -212,6 +255,7 @@ struct Parts {
 struct Sample {
     bool fps = false;      // perfOverlay: the frame figures, the memory, the managed heap and the CPU share below
     FrameStats frames;
+    FrameLows lows;        // shown with the frame figures only, once enough frames tell them
     bool memory = false;
     uint64_t workingSet = 0, privateBytes = 0;
     bool heap = false;
@@ -230,17 +274,21 @@ constexpr const char* MeasuringText = "FPS : mesure en cours…";
 constexpr const char* WaitingText = "Mesure en cours…";
 constexpr const char* UnavailableText = "Mesure indisponible";
 // Its figures (1.18.1), each a short item of its own, in this order: the
-// frame rate, the frame times, the memory and the private bytes, the managed
-// heap, the CPU share, the graphics card, the disk (its active time and its
-// transfer rate in one item). The slot an item's width is kept by (its
-// widest), and the group of its line in the overlay's natural layout: three
-// short lines with the frame rate, then one for the graphics card and the
+// frame rate, the frame times, the 10 % low and the 1 % low (two items, once
+// enough frames tell them: Lows), the memory and the private bytes, the
+// managed heap, the CPU share, the graphics card, the disk (its active time
+// and its transfer rate in one item). The slot an item's width is kept by
+// (its widest), and the group of its line in the overlay's natural layout:
+// three lines with the frame rate, then one for the graphics card and the
 // disk (alone without the frame rate):
-//   60 FPS · 16,7 ms (max 33,4 ms)
+//   60 FPS · 16,7 ms (max 33,4 ms) · 10 % low 52 · 1 % low 41
 //   Mémoire 1,52 Go · Privée 1,31 Go
 //   Tas géré 312 Mo / 420 Mo · CPU 12 %
 //   GPU 23 % · Disque C: 4 % (1,2 Mo/s)
-enum Slot : size_t { SlotFps, SlotTimes, SlotMeasuring, SlotMemory, SlotPrivate, SlotHeap, SlotCpu, SlotGpu, SlotDisk, SlotNote, SlotCount };
+enum Slot : size_t {
+    SlotFps, SlotTimes, SlotLowTenth, SlotLowHundredth, SlotMeasuring, SlotMemory, SlotPrivate, SlotHeap, SlotCpu, SlotGpu, SlotDisk, SlotNote,
+    SlotCount
+};
 struct Item {
     Slot slot = SlotNote;
     std::string text;
@@ -254,6 +302,10 @@ Items ItemsOf(const Sample& sample) {
         if (sample.frames.valid) {
             items.push_back({SlotFps, Rate(sample.frames.fps) + " FPS", 0});
             items.push_back({SlotTimes, Milliseconds(sample.frames.averageMs) + " (max " + Milliseconds(sample.frames.worstMs) + ")", 0});
+            if (sample.lows.valid) {
+                items.push_back({SlotLowTenth, "10 % low " + Rate(sample.lows.tenth), 0});
+                items.push_back({SlotLowHundredth, "1 % low " + Rate(sample.lows.hundredth), 0});
+            }
         } else {
             items.push_back({SlotMeasuring, MeasuringText, 0});
         }
@@ -310,7 +362,8 @@ std::string Text(const Sample& sample) {
 bool Placeholder(const std::string& text) { return text == WaitingText || text == UnavailableText; }
 bool Placeholder(const Items& items) { return items.size() == 1 && items[0].slot == SlotNote; }
 // An item's shape: its digits as zeros, measured once for every figure of
-// that many digits, so that its width never follows the figures.
+// that many digits, so that its width never follows the figures (those of a
+// label too: « 10 % low 52 » is measured as « 00 % low 00 »).
 std::string Shape(std::string text) {
     for (auto& c : text) if (c >= '0' && c <= '9') c = '0';
     return text;
@@ -979,6 +1032,7 @@ void RequireField(Klass type, const char* name, size_t offset) {
 // A game export, only at its pinned address and with its pinned bytes.
 GcSize Export(const char* name, uintptr_t rva) {
     const auto address = reinterpret_cast<uintptr_t>(sys.lookup(name));
+    if (address && translation) return reinterpret_cast<GcSize>(address);
     if (!address || address != gameBase + rva) throw std::runtime_error(std::string("Unexpected IL2CPP export ") + name);
     return reinterpret_cast<GcSize>(api.NativeAt(rva));
 }
@@ -1037,7 +1091,7 @@ void Install() {
     try {
         const auto used = Export("il2cpp_gc_get_used_size", GcUsedExport);
         const auto heap = Export("il2cpp_gc_get_heap_size", GcHeapExport);
-        for (const auto body : GcBodies) api.NativeAt(body);
+        if (!translation) for (const auto body : GcBodies) api.NativeAt(body);
         n.gcUsed = used;
         n.gcHeap = heap;
     } catch (const std::exception& error) {
@@ -1257,14 +1311,16 @@ void Time(bool on) {
     ring.Clear();
     cpuMeter.Clear();
 }
-// The figures of the parts shown, read for them only: the frame times, the
-// memory, the managed heap and the CPU time with the frame rate; the worker's
-// with the GPU or the disk.
+// The figures of the parts shown, read for them only: the frame times (the
+// last second's, and the lows of the frames kept), the memory, the managed
+// heap and the CPU time with the frame rate; the worker's with the GPU or the
+// disk.
 Sample Measure(const Parts& parts) {
     Sample sample;
     if (parts.fps) {
         sample.fps = true;
         sample.frames = Frames(ring, frequency, frequency);
+        sample.lows = Lows(ring, frequency, frequency * LowsSeconds);
         sample.memory = sys.memory(sample.workingSet, sample.privateBytes);
         if (n.gcUsed && n.gcHeap) {
             const int64_t used = n.gcUsed(), size = n.gcHeap();

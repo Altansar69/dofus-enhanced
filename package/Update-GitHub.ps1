@@ -14,6 +14,9 @@ $script:Repository = 'Altansar69/dofus-enhanced'
 # assets published under either name stay trusted.
 $script:AssetRepositories = @('Altansar69/dofus-miniatures', 'Altansar69/dofus-enhanced')
 $script:Family = 'DofusMiniatures-3.7.11.11-r'
+# From this revision a release reads a game other than the one it names by its
+# declarations (core/compat.hpp); an earlier one only serves its exact game files.
+$script:AdaptiveSince = 133
 $script:PayloadFiles = @('DofusMiniatures.dll', 'ModuleLoader.exe', 'ModuleAutoLoader.exe',
     'TreasureOverlay.exe', 'Update-GitHub.ps1')
 
@@ -39,13 +42,16 @@ function Read-Fields([string]$Path) {
     return $fields
 }
 
-function Test-Package([string]$Folder, [int]$Revision, [string]$GameHash, [string]$MetadataHash) {
+# $ExactOnly: made for these very game files, even for a revision that adapts.
+function Test-Package([string]$Folder, [int]$Revision, [string]$GameHash, [string]$MetadataHash, [bool]$ExactOnly = $false) {
     Assert-PlainPath $Folder $true
     $manifest = Read-Fields (Join-Path $Folder 'release.ini')
     if ($manifest.Count -ne 8 -or $manifest.format -cne '1' -or
         $manifest.revision -cne [string]$Revision -or
         $manifest.clientVersion -cnotmatch '^[0-9]{1,6}(\.[0-9]{1,6}){3}$' -or
-        $manifest.gameHash -cne $GameHash -or $manifest.metadataHash -cne $MetadataHash) {
+        $manifest.gameHash -cnotmatch '^[a-f0-9]{64}$' -or $manifest.metadataHash -cnotmatch '^[a-f0-9]{64}$' -or
+        (($manifest.gameHash -cne $GameHash -or $manifest.metadataHash -cne $MetadataHash) -and
+            ($ExactOnly -or $Revision -lt $script:AdaptiveSince))) {
         throw 'Package is incompatible with the installed Dofus files'
     }
     $hashes = Read-Fields (Join-Path $Folder 'update-files.ini')
@@ -65,8 +71,11 @@ function Test-Package([string]$Folder, [int]$Revision, [string]$GameHash, [strin
     }
 }
 
+# The newest release made for these exact game files; without any, the newest
+# that adapts to another game (AdaptiveSince).
 function Select-Update($Releases, [string]$GameHash, [string]$MetadataHash) {
     $selected = $null
+    $adaptive = $null
     foreach ($release in @($Releases)) {
         # Since 1.13.1 a release is tagged with its public version (v1.13.1); an
         # older revision tag (r112) must still name the archive's own revision.
@@ -76,8 +85,9 @@ function Select-Update($Releases, [string]$GameHash, [string]$MetadataHash) {
         foreach ($asset in @($release.assets)) {
             if ($asset.name -cnotmatch '^DofusMiniatures-r([1-9][0-9]{0,5})-([a-f0-9]{64})-([a-f0-9]{64})\.zip$') { continue }
             $revision = [int]$Matches[1]
+            $exact = $Matches[2] -ceq $GameHash -and $Matches[3] -ceq $MetadataHash
             if ($revision -lt 75 -or (!$versioned -and $tag -cne "r$revision") -or
-                $Matches[2] -cne $GameHash -or $Matches[3] -cne $MetadataHash) { continue }
+                (!$exact -and $revision -lt $script:AdaptiveSince)) { continue }
             if ($asset.state -cne 'uploaded' -or $asset.size -le 0 -or $asset.size -gt 32MB) { continue }
             # GitHub computes the digest on upload; never trust a checksum from
             # an arbitrary asset URL or silently accept an absent digest.
@@ -88,15 +98,16 @@ function Select-Update($Releases, [string]$GameHash, [string]$MetadataHash) {
                 if ($asset.browser_download_url -ceq $candidate) { $expected = $candidate }
             }
             if (!$expected) { continue }
-            if (!$selected -or $revision -gt $selected.revision) {
-                $selected = [pscustomobject]@{
-                    revision = $revision; url = $expected; size = [long]$asset.size
-                    hash = $asset.digest.Substring(7)
-                }
+            $found = [pscustomobject]@{
+                revision = $revision; url = $expected; size = [long]$asset.size
+                hash = $asset.digest.Substring(7); exact = $exact
             }
+            if ($exact) { if (!$selected -or $revision -gt $selected.revision) { $selected = $found } }
+            elseif (!$adaptive -or $revision -gt $adaptive.revision) { $adaptive = $found }
         }
     }
-    return $selected
+    if ($selected) { return $selected }
+    return $adaptive
 }
 
 function Get-TrustedDownload([string]$Url, [string]$Destination, [long]$Limit,
@@ -239,7 +250,9 @@ function Invoke-GitHubUpdate([string]$Root, [string]$Exe) {
                 $localRevision = [int]$Matches[1]
                 if ($localRevision -gt $update.revision) {
                     try {
-                        Test-Package $directory.FullName $localRevision $gameHash $metadataHash
+                        # A release made for these game files is not given up for a
+                        # newer local one that would only adapt to them.
+                        Test-Package $directory.FullName $localRevision $gameHash $metadataHash $update.exact
                         Write-Output "UPDATE_LOCAL_NEWER r$localRevision"
                         return
                     } catch { } # An incompatible sibling is not a fallback.

@@ -230,7 +230,7 @@ bool Features::PreserveMiniatureAttachmentVisibility(Obj entity, uintptr_t calle
     // rmp is called by ric to set its creature-only forced-hidden flag. Other
     // callers and all native modes keep the original predicates unchanged.
     if (!module || !module->ready.load() || module->stopped ||
-        (caller != gameBase + 0x25DDEB8 && caller != gameBase + 0x25E088B)) return false;
+        (caller != CodeAt(0x25DDEB8) && caller != CodeAt(0x25E088B))) return false;
     return SubentityLook(entity) != nullptr;
 }
 bool Features::Convert(Obj service, Obj info, Obj* look) {

@@ -47,6 +47,14 @@ bool SupportedClient(const std::filesystem::path& exe) {
         FileHash(exe.parent_path() / L"GameAssembly.dll") == ExpectedGameHash &&
         FileHash(exe.parent_path() / L"Dofus_Data/il2cpp_data/Metadata/global-metadata.dat") == ExpectedMetadataHash;
 }
+bool LoadableClient(const std::filesystem::path& exe) {
+    const auto plain = [](const std::filesystem::path& path) {
+        const auto flags = GetFileAttributesW(path.c_str());
+        return flags != INVALID_FILE_ATTRIBUTES && !(flags & FILE_ATTRIBUTE_DIRECTORY);
+    };
+    return _wcsicmp(exe.filename().c_str(), L"Dofus.exe") == 0 && plain(exe.parent_path() / L"GameAssembly.dll") &&
+        plain(exe.parent_path() / L"Dofus_Data/il2cpp_data/Metadata/global-metadata.dat");
+}
 std::filesystem::path StartupStatusPath(const std::filesystem::path& folder, DWORD pid) {
     return folder / (L"startup-" + std::to_wstring(pid) + L".status");
 }

@@ -126,7 +126,7 @@ static void AnimationStartHook(Obj step, Method method) {
 // sorts raccourcis » the dyq.uus and dzj.uxg reads (OverrideSpellEffectsRead).
 static void OptionGetterAt(Obj option, void* result, Method method, uintptr_t caller) {
     originalOptionGetter(option, result, method);
-    if (!result || !CombatVisualsActive() || !OverrideSpellEffectsRead(module->settings, caller - gameBase))
+    if (!result || !CombatVisualsActive() || !OverrideSpellEffectsRead(module->settings, PinnedRva(caller)))
         return;
 
     try {

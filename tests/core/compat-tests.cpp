@@ -1,4 +1,5 @@
 #include "core/compat.hpp"
+#include "core/signatures.hpp"
 #include <cstring>
 #include <iostream>
 #include <iterator>
@@ -8,17 +9,22 @@
 // types are plain test structures. No game file or process is read.
 namespace {
 struct TestMethod;
+struct TestField;
 struct TestClass {
     const char* name;
     std::vector<TestMethod*> methods;
     std::vector<TestClass*> nested;
+    TestClass* parent = nullptr;
+    std::vector<TestField*> fields;
 };
 struct TestMethod {
     void* address; // first, as the runtime's method pointer
     const char* name;
     TestClass* returned;
     std::vector<TestClass*> params;
+    bool isStatic = false;
 };
+struct TestField { const char* name; TestClass* type; size_t offset; bool isStatic = false; };
 void Require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
 }
@@ -64,6 +70,12 @@ void Install() {
     api.method_get_param = [](Method method, uint32_t index) -> const void* { return static_cast<const TestMethod*>(method)->params[index]; };
     api.method_get_return_type = [](Method method) -> const void* { return static_cast<const TestMethod*>(method)->returned; };
     api.class_from_type = [](const void* type) -> Klass { return const_cast<void*>(type); };
+    api.class_get_parent = [](Klass klass) -> Klass { return static_cast<TestClass*>(klass)->parent; };
+    api.class_get_field_from_name = [](Klass klass, const char* name) -> void* {
+        for (auto field : static_cast<TestClass*>(klass)->fields) if (!std::strcmp(field->name, name)) return field;
+        return nullptr;
+    };
+    api.field_get_offset = [](void* field) { return static_cast<TestField*>(field)->offset; };
 }
 void TestResolution() {
     using compat::Outcome;
@@ -160,7 +172,16 @@ void TestSavedImage() {
             "The initialization probe does not find what the module waits on");
     Require(exported("il2cpp_gc_get_used_size") == GcUsedRva && exported("il2cpp_gc_get_heap_size") == GcHeapRva,
             "The heap counters' exports are elsewhere");
-    std::cout << "SAVED_IMAGE sites=" << found << " init=ok heap=ok\n";
+    // What no declaration names: the only callee its declared callers share.
+    uintptr_t floor = ~uintptr_t{};
+    for (const auto& contract : MethodContracts) if (!contract.generic) floor = std::min(floor, contract.rva);
+    for (const auto& callee : CalleeContracts) {
+        uintptr_t callers[std::size(callee.callers)]{};
+        for (unsigned i = 0; i < callee.count; ++i) callers[i] = callee.callers[i].rva;
+        Require(compat::CommonCallee(image, callers, callee.count, floor) == callee.rva,
+                "An undeclared address is not found again through its callers in the saved image");
+    }
+    std::cout << "SAVED_IMAGE sites=" << found << " callees=" << std::size(CalleeContracts) << " init=ok heap=ok\n";
     FreeLibrary(loaded);
 }
 void TestShadow() {
@@ -187,6 +208,196 @@ void TestShadow() {
     Require(!compat::TryShadowCheck(faulted), "A fault in the runtime must be contained");
     managed::api.class_from_name = classes;
 }
+
+// ---- A client other than the pinned one: the same declarations, elsewhere ----
+template <typename Action> bool Throws(Action action) {
+    try { action(); return false; } catch (const std::exception&) { return true; }
+}
+std::vector<unsigned char> game(0x1000);
+void Call(size_t at, size_t target) {
+    game[at] = 0xE8;
+    const auto operand = static_cast<uint32_t>(target - (at + 5));
+    std::memcpy(game.data() + at + 1, &operand, 4);
+}
+// Seven functions with a frame, and a leaf at 0x800 the function table does not list.
+const compat::FunctionPart gameParts[] = {
+    {0x100, 0x180, 0xF00}, {0x200, 0x240, 0xF00}, {0x300, 0x340, 0xF00}, {0x400, 0x408, 0xF00},
+    {0x500, 0x560, 0xF00}, {0x600, 0x680, 0xF00}, {0x700, 0x780, 0xF00},
+};
+TestMethod liveKamas{game.data() + 0x100, "SetKamas", &voidType, {&int64Type}};
+TestMethod liveList{game.data() + 0x200, "Initialize", &voidType, {&listType, &fmn}};
+TestMethod liveReadOnly{game.data() + 0x300, "Initialize", &voidType, {&readOnlyType, &fmn}};
+TestMethod liveRun{game.data() + 0x400, "Run", &voidType, {}};
+TestMethod liveDown{game.data() + 0x600, "Down", &voidType, {}}, liveUp{game.data() + 0x700, "Up", &voidType, {}};
+TestMethod liveLeaf{game.data() + 0x800, "Leaf", &int32Type, {}};
+TestMethod liveTwinA{game.data() + 0x100, "Twin", &int32Type, {&int32Type}}, liveTwinB{game.data() + 0x200, "Twin", &int32Type, {&int32Type}};
+TestMethod liveOverride{game.data() + 0x300, "Run", &voidType, {}};
+TestMethod liveValue{game.data() + 0x500, "get_value", &int32Type, {}};
+TestField kamas{"kamas", &int64Type, 0x28}, label{"label", &int32Type, 0x30}, boxed{"boxed", &int32Type, 0x1C}, common{"common", &int32Type, 0x40, true};
+TestClass liveState{"State", {&liveRun}};
+TestClass bank{"Inventory", {&liveKamas, &liveList, &liveReadOnly, &liveDown, &liveUp, &liveLeaf, &liveTwinA, &liveTwinB},
+               {&liveState}, nullptr, {&kamas, &label, &boxed, &common}};
+TestClass derived{"Derived", {&liveOverride}, {}, &liveState};
+TestClass heir{"Heir", {}, {}, &bank};
+TestClass option{"Option`1", {&liveValue}};
+TestClass* const liveClasses[] = {&bank, &liveState, &derived, &heir, &option};
+MethodContract Pinned(uintptr_t rva, const char* type, const char* name, int argc, const char* signature, uint32_t size = 0x40,
+                      bool isStatic = false, bool generic = false) {
+    return {rva, "Core.dll", "Live", type, name, argc, signature, generic, isStatic, size};
+}
+const MethodContract kamasContract = Pinned(0x9100, "Inventory", "SetKamas", 1, "Void(Int64)", 0x80);
+const MethodContract downContract = Pinned(0x9600, "Inventory", "Down", 0, "Void()"), upContract = Pinned(0x9700, "Inventory", "Up", 0, "Void()");
+const MethodContract bodyContract = Pinned(0x9500, "Option`1", "get_value", 0, "!0()", 0x60, false, true);
+void TestAdaptive() {
+    using namespace managed;
+    const auto classes = api.class_from_name;
+    api.class_from_name = [](void*, const char* space, const char* name) -> Klass {
+        return !std::strcmp(space, "Live") && !std::strcmp(name, "Inventory") ? &bank : nullptr;
+    };
+    const auto base = gameBase;
+    gameBase = reinterpret_cast<uintptr_t>(game.data());
+    game[0xF00] = 0x01; // unwind information without a chain
+    Call(0x610, 0x500); Call(0x620, 0x100);                                       // Down: the body, SetKamas
+    Call(0x710, 0x500); Call(0x720, 0x200); Call(0x730, 0x100); Call(0x740, 0x100); // Up: the body, Initialize, SetKamas twice
+    const unsigned char leafBytes[16] = {0x8B, 0x41, 0x2C, 0xC3, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC};
+    std::memcpy(game.data() + 0x800, leafBytes, sizeof(leafBytes));
+    const compat::Image image{game.data(), game.size(), gameParts, std::size(gameParts)};
+    const compat::Exports exports{
+        [](Method method, uint32_t*) -> uint32_t { return static_cast<const TestMethod*>(method)->isStatic ? 0x10u : 0u; },
+        [](void* field) -> const void* { return static_cast<TestField*>(field)->type; },
+        [](Method method) -> Klass {
+            for (auto owner : liveClasses) for (auto declared : owner->methods) if (declared == method) return owner;
+            return nullptr;
+        },
+        [](void* field) -> int { return static_cast<TestField*>(field)->isStatic ? 0x10 : 0; }};
+
+    std::vector<MethodContract> methods(40, kamasContract); // most declarations resolve, as on a real update
+    methods.push_back(Pinned(0x9200, "Inventory", "Initialize", 2, "Void(List`1,fmn)"));
+    methods.push_back(Pinned(0x9300, "Inventory", "Initialize", 2, "Void(IReadOnlyList`1,fmn)"));
+    methods.push_back(Pinned(0x9400, "Inventory+State", "Run", 0, "Void()", 0x60));
+    methods.push_back(downContract);
+    methods.push_back(upContract);
+    methods.push_back(Pinned(0x9800, "Inventory", "Leaf", 0, "Int32()", 0));
+    methods.push_back(Pinned(0x9A00, "Inventory", "Vanished", 0, "Void()"));              // gone
+    methods.push_back(Pinned(0x9B00, "Inventory", "SetKamas", 1, "Void(Int32)"));         // another parameter now
+    methods.push_back(Pinned(0x9C00, "Inventory", "Twin", 1, "Int32(Int32)"));            // two of one signature
+    methods.push_back(Pinned(0x9E00, "Inventory", "Leaf", 0, "Int32()", 0, true));        // was static
+    methods.push_back(Pinned(0x9D00, "Inventory", "SetKamas", 1, "Void(Int64)"));         // one pinned body,
+    methods.push_back(Pinned(0x9D00, "Inventory", "Down", 0, "Void()"));                  // two bodies now
+    methods.push_back(Pinned(0x9900, "Heir", "SetKamas", 1, "Void(Int64)"));              // its override is gone
+    methods.push_back(Pinned(0x9F10, "Inventory", "Up", 0, "Void()"));                    // two pinned bodies, one now
+    methods.push_back(bodyContract);
+    const FieldContract fields[] = {
+        {"Core.dll", "Live", "Inventory", "kamas", 0x20, "Inventory", "Int64", "maps/a.cpp"},
+        {"Core.dll", "Live", "Inventory", "label", 0x30, "Inventory", "String", "maps/b.cpp,ui/overlay.cpp"}, // another type now
+        {"Core.dll", "Live", "Inventory", "lost", 0x38, "Game.Inventory", "Int32", "souls/c.cpp"},
+        {"Core.dll", "Live", "Inventory", "boxed", 0x18, "Inventory", "Int32", "maps/a.cpp"},
+        {"Core.dll", "Live", "Inventory", "common", 0x40, "Inventory", "Int32", "jobs/d.cpp"}, // static now
+        {nullptr, nullptr, nullptr, nullptr, 0, nullptr, nullptr, nullptr},
+    };
+    const SiteContract sites[] = {
+        {0x9610, 0xE8, downContract, bodyContract}, // reaches a body no declaration resolves
+        {0x9620, 0xE8, downContract, kamasContract},
+        {0x9730, 0xE8, upContract, kamasContract},  // two such calls now: not found
+    };
+    const CalleeContract callees[] = {{0x9500, 0x60, 2, {downContract, upContract}}};
+    const NativeSignature guards[] = {{0x9800, {0x8B, 0x41, 0x2C, 0xC3, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC}}};
+    const compat::Tables tables{methods, fields, sites, callees, guards, std::size(guards)};
+    compat::EnterWith(image, exports, tables, {0x100, 0x904, 0x900});
+    translationChosen = true;
+    Require(translation && translation->initCount == 0x904 && translation->initLock == 0x900, "The wait reads what the probe derived");
+    Require(Throws([] { api.NativeAt(0x9100); }) && FieldAt("Inventory", "kamas", 0x20) == 0x20,
+            "Before the declarations are read nothing resolves, and an offset read then is not kept");
+
+    compat::Adaptive adaptive;
+    std::string error;
+    Require(compat::TryBuild(adaptive, error) && error.empty(), "The declarations of a stand-in client are read");
+    Require(adaptive.methods == methods.size() && adaptive.generic == 1 && adaptive.resolved == 49 && adaptive.gone == 2 &&
+            adaptive.changed == 2 && adaptive.ambiguous == 1 && adaptive.split == 1 && adaptive.merged == 2 && !adaptive.generated,
+            "Each declaration is resolved, gone, changed, ambiguous, split or merged");
+    Require(adaptive.fields == 5 && adaptive.fieldsMoved == 2 && adaptive.fieldsGone == 3, "A field is where it was, moved or gone");
+    Require(adaptive.sites == 3 && adaptive.sitesFound == 2 && adaptive.callees == 1 && adaptive.calleesFound == 1,
+            "Interior addresses and undeclared bodies are found through declared methods");
+    const auto line = compat::Describe(adaptive);
+    Require(line.find("methods=55 resolved=49") == 0 && line.find("Inventory.Vanished/0") != std::string::npos && line.size() < 1900,
+            "The log line names what did not resolve and is bounded");
+
+    const auto at = [&](size_t rva) { return static_cast<void*>(game.data() + rva); };
+    Require(api.NativeAt(0x9100) == at(0x100) && api.NativeAt(0x9300) == at(0x300), "A pinned address is the declared method's code now");
+    Require(Throws([] { api.NativeAt(0x9A00); }) && Throws([] { api.NativeAt(0x9B00); }) && Throws([] { api.NativeAt(0x9C00); }) &&
+            Throws([] { api.NativeAt(0x9D00); }) && Throws([] { api.NativeAt(0x9E00); }) && Throws([] { api.NativeAt(0x1234); }) &&
+            Throws([] { api.NativeAt(0x9700); }) && Throws([] { api.NativeAt(0x9F10); }) && Throws([] { api.NativeAt(0x9900); }),
+            "A gone, changed, ambiguous, split, merged or unknown address has no code");
+    Require(api.FindVerified(&heir, "SetKamas", 1, 0x9100) == &liveKamas && Throws([] { api.FindVerified(&heir, "SetKamas", 1, 0x9900); }) &&
+            Throws([] { api.Native(&liveKamas, 0x9900); }) && Throws([] { api.NativeAt(0x9900); }),
+            "A method inherited from the class its declaration names is that method; one whose override is gone is not the override");
+    Require(api.NativeAt(0x9500) == at(0x500), "A body without a declaration is the only callee its callers share");
+    Require(CodeAt(0x9620) == gameBase + 0x620 && CodeAt(0x9625) == gameBase + 0x625 && CodeAt(0x9610) == gameBase + 0x610 &&
+            !CodeAt(0x9730) && !CodeAt(0x9735), "A named call and its return address follow their method; an ambiguous one has none");
+    Require(PinnedRva(gameBase + 0x625) == 0x9625 && PinnedRva(gameBase + 0x610) == 0x9610 && !PinnedRva(gameBase + 0x745) &&
+            !PinnedRva(gameBase + 0x100), "A caller is named by its pinned address, or by none");
+
+    Require(api.FindVerified(&bank, "Initialize", 2, 0x9300) == &liveReadOnly && api.FindVerified(&bank, "Initialize", 2, 0x9200) == &liveList,
+            "Overloads are chosen by the signature the pinned address had");
+    Require(Throws([] { api.FindVerified(&bank, "SetKamas", 1, 0x9B00); }) && Throws([] { api.FindVerified(&bank, "Vanished", 0, 0x9A00); }) &&
+            Throws([] { api.FindVerified(&bank, "Twin", 1, 0x9C00); }) && Throws([] { api.FindVerified(&bank, "Leaf", 0, 0x9E00); }),
+            "A changed, gone or ambiguous method is not found by its name");
+    Require(api.FindVerified(&derived, "Run", 0, 0x9400) == &liveRun, "An override and the method it overrides: the class the declaration names");
+    Require(api.FindVerified(&derived, "Run", 0, 0x7700) == &liveOverride && Throws([] { api.FindVerified(&heir, "SetKamas", 1, 0x7701); }) &&
+            Throws([] { api.FindVerified(&bank, "Twin", 1, 0x7702); }),
+            "Without a declaration: the one method of that name the class itself declares, never an inherited or ambiguous one");
+    Require(api.Native(&liveKamas, 0x9100) == at(0x100) && Throws([] { api.Native(&liveRun, 0x9100); }) &&
+            Throws([] { api.Native(&liveLeaf, 0x9E00); }), "A method is the code of a pinned address only under its declaration");
+    Require(api.Native(&liveOverride, 0x7700) == at(0x300) && api.NativeAt(0x7700) == at(0x300),
+            "A body met through a method of its class is known by its address afterwards");
+    Require(api.Native(&liveValue, 0x9500) == at(0x500) && Throws([] { api.Native(&liveRun, 0x9500); }),
+            "A generic body is found through a method of that name, whatever its instance");
+
+    Require(FieldAt("Inventory", "kamas", 0x20) == 0x28 && UnboxedFieldAt("Inventory", "boxed", 0x8) == 0xC,
+            "A named field is read where the game declares it now");
+    Require(Throws([] { (void)FieldAt("Inventory", "label", 0x30); }) && Throws([] { (void)FieldAt("Game.Inventory", "lost", 0x38); }),
+            "A field of another type, or gone, is not read");
+    Require(Throws([] { (void)FieldAt("List`1", "_size", 0x18); }) && Throws([] { (void)FieldAt("Inventory", "common", 0x40); }) &&
+            compat::GoneField("jobs/"), "A field without a declaration, or static now, is not read");
+    Require(compat::GoneField("ui/") && std::string(compat::GoneField("ui/")) == "Inventory.label" && compat::GoneField("maps/b") &&
+            compat::GoneField("souls/") && !compat::GoneField("maps/a") && !compat::GoneField("travel/"),
+            "A gone field is reported to the sources that read it, and to them alone");
+
+    compat::CheckHook(0x9100, at(0x100)); // a body with its frame, of a comparable size
+    compat::CheckHook(0x9800, at(0x800)); // a leaf with the very bytes of the pinned one
+    compat::CheckHook(0x9500, at(0x500));
+    Require(Throws([&] { compat::CheckHook(0x9700, at(0x700)); }), "A body two pinned methods share now is not hooked");
+    Require(!CodeAt(0x9105) && !CodeAt(0x9A05), "Five bytes after a declared address is no return address");
+    Require(Throws([&] { compat::CheckHook(0x9400, at(0x400)); }), "A body an update emptied is not hooked");
+    Require(Throws([&] { compat::CheckHook(0x9100, at(0x800)); }) && Throws([&] { compat::CheckHook(0x9100, at(0x110)); }),
+            "A body without its own frame is not hooked in place of one that had it");
+    game[0x801] = 0x42;
+    Require(Throws([&] { compat::CheckHook(0x9800, at(0x800)); }) && Throws([&] { compat::CheckHook(0x9800, at(0x100)); }),
+            "A leaf with other bytes is not hooked");
+    Require(Throws([&] { compat::CheckHook(0x9100, nullptr); }) && Throws([&] { compat::CheckHook(0x9100, &voidType); }),
+            "A target outside the game is not hooked");
+
+    // Names changed wholesale leave a few found by chance: nothing is trusted.
+    methods.erase(methods.begin(), methods.begin() + 40);
+    compat::EnterWith(image, exports, {methods, fields, sites, callees, guards, std::size(guards)}, {0x100, 0x904, 0x900});
+    Require(!compat::TryBuild(adaptive, error) && error.find("needs a port") != std::string::npos && Throws([] { api.NativeAt(0x9300); }),
+            "Too few declarations found refuse the whole client");
+    // The engine's names never change: those the game's build generated are also counted alone.
+    methods.assign(300, kamasContract);
+    for (int i = 0; i < 25; ++i) methods.push_back(Pinned(0xA000 + i * 0x10, "Inventory", "abcd", 0, "Void()"));
+    compat::EnterWith(image, exports, {methods, fields, sites, callees, guards, std::size(guards)}, {0x100, 0x904, 0x900});
+    Require(!compat::TryBuild(adaptive, error) && error.find("generated names") != std::string::npos,
+            "Generated names that are gone refuse the client whatever the engine's names say");
+    // A fault inside the runtime is reported, not propagated to the game.
+    api.class_get_methods = nullptr;
+    Require(!compat::TryBuild(adaptive, error) && error.find("fault") != std::string::npos, "A fault while reading the declarations is contained");
+    compat::Leave();
+    translationChosen = false;
+    Require(!translation && CodeAt(0x9620) == gameBase + 0x9620 && PinnedRva(gameBase + 0x625) == 0x625,
+            "Without a translation every address is the pinned one");
+    gameBase = base;
+    api.class_from_name = classes;
+}
 }
 
 int main() {
@@ -196,7 +407,9 @@ int main() {
         TestImage();
         TestSavedImage();
         TestShadow();
-        std::cout << "PASS: methods resolve by declaration; interior addresses and the initialization probe are found in the image; the shadow check is bounded and contained.\n";
+        Install();
+        TestAdaptive();
+        std::cout << "PASS: methods resolve by declaration; interior addresses and the initialization probe are found in the image; the shadow check is bounded and contained; another client is read by declaration, and what changed has no address.\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "FAIL: " << error.what() << '\n'; return 1;

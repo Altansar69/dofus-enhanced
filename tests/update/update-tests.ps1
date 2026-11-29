@@ -219,7 +219,56 @@ try {
     function Get-TrustedDownload { throw 'simulated offline' }
     Reject { Invoke-GitHubUpdate $root (Join-Path $client 'Dofus.exe') } 'Network failure must be reported'
     Test-Package (Join-Path $root "$script:Family`78") 78 $gameHash $metadataHash
-    Write-Output 'PASS: stable compatible selection, version and revision tags, trusted assets, atomic install, no overwrite, no traversal, integrity, idempotence, future client, empty-listing fallback to the newest release, renamed repository assets, offline retention; fixtures only'
+
+    # A game no release was made for: only a release that reads the game by its
+    # declarations (AdaptiveSince) may be installed for it, the newest, and never
+    # before a release made for these exact files.
+    $otherGame = 'd' * 64; $otherMetadata = 'e' * 64
+    $since = $script:AdaptiveSince
+    $pinnedOnly = Asset ($since - 1) $otherGame $otherMetadata $digest
+    $adaptive = Asset $since $otherGame $otherMetadata $digest
+    $adaptiveNewer = Asset ($since + 7) $otherGame $otherMetadata $digest
+    $exactOlder = Asset 79 $gameHash $metadataHash $digest
+    Check ($null -eq (Select-Update @($pinnedOnly) $gameHash $metadataHash)) 'A release with pinned addresses alone offered to another game'
+    Check ((Select-Update @($pinnedOnly, $adaptive, $adaptiveNewer) $gameHash $metadataHash).revision -eq ($since + 7)) 'Newest adaptive release not chosen'
+    Check ((Select-Update @($adaptiveNewer, $exactOlder, $adaptive) $gameHash $metadataHash).revision -eq 79) 'A release made for the game must come before one that adapts'
+    $unsafe = Asset ($since + 8) $otherGame $otherMetadata $digest
+    $unsafe.assets[0].browser_download_url = 'https://untrusted.example/archive.zip'
+    $unsigned = Asset ($since + 9) $otherGame $otherMetadata $digest
+    $unsigned.assets[0].PSObject.Properties.Remove('digest')
+    Check ((Select-Update @($unsafe, $unsigned, $adaptive) $gameHash $metadataHash).revision -eq $since) 'An adaptive release skipped the trusted-asset rules'
+    $script:testArchive = & { $gameHash = $otherGame; $metadataHash = $otherMetadata; Make-Package 'adaptive' $since }
+    $adaptiveHash = (Get-FileHash -LiteralPath $script:testArchive).Hash.ToLowerInvariant()
+    $oldArchive = & { $gameHash = $otherGame; $metadataHash = $otherMetadata; Make-Package 'pinned-only' ($since - 1) }
+    $stage = Join-Path $fixture 'stage3'; $null = [IO.Directory]::CreateDirectory($stage)
+    Reject { Install-Archive $oldArchive $stage $root ($since - 1) $gameHash $metadataHash (Get-FileHash -LiteralPath $oldArchive).Hash.ToLowerInvariant() } 'A release with pinned addresses alone installed for another game'
+    Check (!(Test-Path -LiteralPath (Join-Path $root "$script:Family$($since - 1)"))) 'A refused release was published'
+    $script:testRelease = Asset $since $otherGame $otherMetadata $adaptiveHash
+    $script:testRelease.assets[0].size = (Get-Item -LiteralPath $script:testArchive).Length
+    $script:requested = @()
+    function Get-TrustedDownload([string]$Url, [string]$Destination, [long]$Limit, [Threading.CancellationToken]$Cancellation) {
+        $script:requested += $Url
+        if ($Url.StartsWith('https://api.github.com/')) {
+            Write-Text $Destination (ConvertTo-Json -InputObject @($script:testRelease) -Depth 6)
+        } else { [IO.File]::Copy($script:testArchive, $Destination) }
+    }
+    $result = Invoke-GitHubUpdate $root (Join-Path $client 'Dofus.exe')
+    Check ($result -eq "UPDATE_INSTALLED r$since" -and $script:requested.Count -eq 2) 'An adaptive release was not installed for another game'
+    Test-Package (Join-Path $root "$script:Family$since") $since $gameHash $metadataHash
+    $result = Invoke-GitHubUpdate $root (Join-Path $client 'Dofus.exe')
+    Check ($result -eq "UPDATE_ALREADY_INSTALLED r$since" -and $script:requested.Count -eq 3) 'An installed adaptive release was downloaded again'
+    # A release made for these game files is not given up for a newer local one that only adapts.
+    Reject { Test-Package (Join-Path $root "$script:Family$since") $since $gameHash $metadataHash $true } 'An adaptive release passed for one made for the game'
+    Check ((Select-Update @($exactOlder) $gameHash $metadataHash).exact -and !(Select-Update @($adaptive) $gameHash $metadataHash).exact) 'A selection does not tell whether it was made for the game'
+    Write-Text (Join-Path (Join-Path $root "$script:Family$since") 'DofusMiniatures.dll') 'tampered'
+    Reject { Test-Package (Join-Path $root "$script:Family$since") $since $gameHash $metadataHash } 'A tampered adaptive release accepted'
+    $broken = Join-Path $fixture 'broken-manifest'
+    $null = [IO.Directory]::CreateDirectory($broken)
+    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $fixture 'adaptive') -File) { [IO.File]::Copy($file.FullName, (Join-Path $broken $file.Name)) }
+    Write-Text (Join-Path $broken 'release.ini') ([IO.File]::ReadAllText((Join-Path $broken 'release.ini')).Replace("gameHash=$otherGame", 'gameHash=unknown'))
+    Reject { Test-Package $broken $since $gameHash $metadataHash } 'A manifest without the fingerprints of its own game accepted'
+    Check ((Get-FileHash -LiteralPath (Join-Path $root 'DofusMiniatures-3.7.11.11-settings.ini')).Hash -eq $settingsHash) 'Preferences changed by an adaptive update'
+    Write-Output 'PASS: stable compatible selection, version and revision tags, trusted assets, atomic install, no overwrite, no traversal, integrity, idempotence, another game served by the newest adaptive release only, future client, empty-listing fallback to the newest release, renamed repository assets, offline retention; fixtures only'
 } finally {
     if ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($fixture)) -ne [IO.Path]::GetFullPath($build) -or
         [IO.Path]::GetFileName($fixture) -notmatch '^update-fixtures-[a-f0-9]{32}$') { throw 'Invalid fixture cleanup target' }

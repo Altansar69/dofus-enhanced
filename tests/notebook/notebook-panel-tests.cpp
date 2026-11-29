@@ -80,7 +80,7 @@ void ClickTab(Obj window,const char* text){auto tab=FindType(window,"DofusTab",t
 bool TabOn(Obj window,const char* text){return Get(FindType(window,"DofusTab",text)).enums["isOn"]==1;}
 Obj CloseButton(Obj window){return Get(Get(window).fields.at("header")).fields.at("closeButton");}
 // The buttons after an entry's row, in its line: map pin, send, prepare, copy, travel.
-enum LineButtonIndex : size_t { PinButton=1, SendButton, PrepareButton, CopyButton, TravelButton };
+enum LineButtonIndex : size_t { TravelButton=1, PinButton, SendButton, PrepareButton, CopyButton };
 Obj LineButton(Obj row,LineButtonIndex index){return Get(Get(row).fields.at("parent")).children.at(index);}
 bool Shown(Obj element){return Get(element).enums["display"]==0;}
 // An element's tooltip, empty without one.
@@ -176,6 +176,14 @@ int main(){
         Click(row);Check(NoHint(window)&&StatusText(window).empty()&&!Shown(Footer(window)),"A selection shows in its row and the form: nothing on the status line");
         Click(LineButton(row,TravelButton));Check(travels==1&&travelled.x==-25,"Explicit travel only, from the position's own line");
         Click(LineButton(row,CopyButton));Check(copies==1&&copied=="[-25,36]","The line's copy button copies the coordinates, as « Copier » did");
+        Check(IndexIn(Get(row).fields.at("parent"),LineButton(row,TravelButton))<IndexIn(Get(row).fields.at("parent"),LineButton(row,PinButton))&&
+            IndexIn(Get(row).fields.at("parent"),LineButton(row,PinButton))<IndexIn(Get(row).fields.at("parent"),LineButton(row,CopyButton))&&
+            Get(LineButton(row,TravelButton)).enums["set_icon"]==336&&Get(LineButton(row,CopyButton)).enums["set_icon"]==99,
+            "A position's line reads travel, map pin, copy");
+        Click(row);Check(travels==1,"A click after another button is a first click: it selects");
+        Click(row);Check(travels==2&&travelled.x==-25&&FindText(window,"Trajet demandé vers [-25,36]."),"A double-click on a position's line travels there");
+        Click(row);Check(travels==2,"The click after a double-click selects again");
+        Click(LineButton(row,CopyButton));Click(row);Check(travels==2&&copies==2,"A button clicked in between ends the double-click");travels=1;copies=1;
         ClickTab(window,"Notes");Check(Get(inputs[3]).enums["set_isMultiline"]==1&&TabOn(window,"Notes")&&!TabOn(window,"Positions"),"Notes use native multiline input and the tab switches");
         Get(inputs[0]).text="Plan";Get(inputs[3]).text="Ligne un\nLigne deux";
         ClickTab(window,"Messages");Check(Get(inputs[0]).text=="Plan"&&!TabOn(window,"Messages")&&TabOn(window,"Notes"),"Unsaved tab change is refused and the tab snaps back without destroying text");
@@ -332,7 +340,7 @@ int main(){
         owner.settings.notebookCompact=false;OpenNotebookPanel();TickNotebookPanel();window=latestWindow;inputs=Inputs(window);
         Check(Panel(window)&&menuRows.size()==6&&rowMenu.entry&&rowMenu.done,"Every entry row gets the game's right-click menu");
         auto zaap=FindText(window,"[-25,36]  Mon zaap <b>littéral</b>");Check(!!zaap,"The saved position is listed");
-        Check(Get(Get(zaap).fields.at("set_tooltip")).text=="Clic droit : Voyager, Afficher sur la carte ou Retirer de la carte.","A position's row tells its right-click menu");
+        Check(Get(Get(zaap).fields.at("set_tooltip")).text=="Double-clic : Voyager. Clic droit : Voyager, Afficher sur la carte ou Retirer de la carte.","A position's row tells its right-click menu");
         auto line=Get(zaap).fields.at("parent");auto pin=LineButton(zaap,PinButton);
         Check(Get(pin).type->name=="DofusButtonCustom"&&Get(pin).enums["set_icon"]==145&&Get(pin).enums["display"]==0&&Get(pin).enums["set_mainStyle"]==2&&Get(line).children.front()==zaap&&
             Get(line).children.size()==6,"A flat flag button at the right of the position's name, before its other line buttons");
@@ -424,7 +432,7 @@ int main(){
         menusAvailable=false;OpenNotebookPanel();TickNotebookPanel();window=latestWindow;auto tipRow=FindText(window,"[7,7]  Info-bulle");
         Check(tipRow&&menuRows.empty()&&Get(Get(tipRow).fields.at("set_tooltip")).text.empty(),"Without the game's menu a row tells none");
         RestoreNotebookPanel();menusAvailable=true;pinsAvailable=false;OpenNotebookPanel();TickNotebookPanel();window=latestWindow;tipRow=FindText(window,"[7,7]  Info-bulle");
-        Check(tipRow&&Get(Get(tipRow).fields.at("set_tooltip")).text=="Clic droit : Voyager."&&Get(LineButton(tipRow,PinButton)).enums["display"]==1,
+        Check(tipRow&&Get(Get(tipRow).fields.at("set_tooltip")).text=="Double-clic ou clic droit : Voyager."&&Get(LineButton(tipRow,PinButton)).enums["display"]==1,
             "Without the game's flags the menu only travels and no pin button shows");
         RestoreNotebookPanel();pinsAvailable=true;
         // r116, 1.17.1: each line has its small buttons after its row, in both

@@ -22,7 +22,7 @@ static DWORD ChooseClient() {
         if (_wcsicmp(entry.szExeFile, L"Dofus.exe") == 0) clients.push_back(entry.th32ProcessID);
     } while (Process32NextW(snapshot.value, &entry));
     if (clients.empty()) throw std::runtime_error("Aucun client Dofus lance. Lance le jeu toi-meme puis reessaie.");
-    std::cout << ModDisplayName << " " << ModSemanticVersion << " - lanceur pour 3.7.14.18\n"
+    std::cout << ModDisplayName << " " << ModSemanticVersion << " - lanceur (concu pour 3.7.14.18; une autre version du jeu est lue par ses declarations)\n"
                  "Le module sera charge en memoire dans le client choisi.\n"
                  "La compilation est verifiee, les fonctions en jeu restent a tester.\n"
                  "Aucun clic, touche ou changement de fenetre ne sera effectue.\n\nClients trouves (PID) :";
@@ -113,7 +113,9 @@ static void LoadModule(DWORD pid, const std::filesystem::path& requestedDll, std
     const auto exe = ProcessPath(process.value);
     if (!expectedExe.empty() && _wcsicmp(exe.c_str(), expectedExe.c_str()) != 0)
         throw std::runtime_error("Process path changed; no module loaded");
-    if (!SupportedClient(exe)) throw std::runtime_error("Unsupported client: no module loaded");
+    // Pinned or not: the module reads another client by declaration and installs
+    // only what it finds there (core/compat.hpp).
+    if (!LoadableClient(exe)) throw std::runtime_error("Unsupported client: no module loaded");
     if (!RemoteModule(pid, L"GameAssembly.dll") || !RemoteModule(pid, L"UnityPlayer.dll"))
         throw std::runtime_error("Game runtime is not loaded");
     if (RemoteModule(pid, L"DofusMiniatures.dll") || RemoteModule(pid, dll.filename().wstring()))
@@ -261,7 +263,8 @@ int wmain(int argc, wchar_t** argv) {
                          "ModuleLoader --watch <absolute Dofus.exe>\n"
                          "  Runs while its startup entry exists (Options > Dofus Enhanced > Chargement et mises a jour >\n"
                          "  Chargement automatique, or --enable-auto); watches newly started clients, never existing ones.\n"
-                         "  Chooses the newest compatible sibling rN folder using release.ini and SHA256.\n"
+                         "  Chooses the newest sibling rN folder made for the installed game (release.ini, SHA256);\n"
+                         "  without one, the newest that reads another version of the game by its declarations (r133+).\n"
                          "  Before each load, runs the GitHub updater (as --check-updates) if Mises a jour GitHub is on;\n"
                          "  otherwise or offline, local files only. Never changes an already running game.\n"
                          "ModuleLoader --disable-auto\n"

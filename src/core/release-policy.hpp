@@ -17,6 +17,10 @@ inline constexpr std::string_view FolderPrefix = "DofusMiniatures-3.7.11.11-r";
 inline constexpr std::array<std::string_view, 3> BinaryNames{
     "DofusMiniatures.dll", "ModuleLoader.exe", "ModuleAutoLoader.exe"};
 inline constexpr size_t ManifestLimit = 4096;
+// From this revision a module reads a client other than the one its manifest
+// names by declaration, and installs only what it finds there. An earlier one
+// has pinned addresses alone: it is never loaded into another client.
+inline constexpr int AdaptiveRevision = 133;
 struct Manifest {
     int revision = 0;
     std::string gameHash, metadataHash;
@@ -97,6 +101,33 @@ inline bool Compatible(const Candidate& candidate, std::string_view gameHash, st
         candidate.manifest.gameHash == gameHash && candidate.manifest.metadataHash == metadataHash &&
         candidate.manifest.binaryHashes == candidate.actualHashes &&
         std::all_of(candidate.actualHashes.begin(), candidate.actualHashes.end(), [](const auto& hash) { return Hash(hash); });
+}
+// The startup entry of an installation names the watcher of one release, which
+// chooses what is loaded. One registered by a release with pinned addresses
+// alone only ever chooses a release made for the exact game: a release that
+// adapts takes over the entry, once.
+inline bool AdoptsWatcher(int registeredRevision, int ownRevision) {
+    return registeredRevision >= 1 && registeredRevision < AdaptiveRevision && ownRevision >= AdaptiveRevision;
+}
+// A complete release for a client its manifest does not name: its own files
+// verified, and recent enough to read that client by declaration.
+inline bool Adaptable(const Candidate& candidate) {
+    return candidate.manifest.revision >= AdaptiveRevision &&
+        Compatible(candidate, candidate.manifest.gameHash, candidate.manifest.metadataHash);
+}
+// The newest release made for this very client; without any, the newest that
+// adapts to it.
+inline std::optional<size_t> LatestFor(const std::vector<Candidate>& candidates,
+    std::string_view gameHash, std::string_view metadataHash) {
+    std::optional<size_t> exact, adaptable;
+    for (size_t i = 0; i != candidates.size(); ++i) {
+        const auto newer = [&](const std::optional<size_t>& best) {
+            return !best || candidates[i].manifest.revision > candidates[*best].manifest.revision;
+        };
+        if (Compatible(candidates[i], gameHash, metadataHash)) { if (newer(exact)) exact = i; }
+        else if (Adaptable(candidates[i]) && newer(adaptable)) adaptable = i;
+    }
+    return exact ? exact : adaptable;
 }
 inline std::optional<size_t> Latest(const std::vector<Candidate>& candidates,
     std::string_view gameHash, std::string_view metadataHash) {

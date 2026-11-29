@@ -189,11 +189,50 @@ void CrossVersionTests() {
     bool rejected = false;
     try { LatestReleaseForClient(old, client); } catch (const std::exception&) { rejected = true; }
     Check(rejected, "Incompatible older release must never become a fallback");
+    // A client no release was made for: only a release that reads the game by
+    // declaration may serve it, the newest, and never before one made for it.
+    const auto last = MakeRelease(files.root, LocalRelease::AdaptiveRevision - 1);
+    rejected = false;
+    try { LatestReleaseForClient(old, client); } catch (const std::exception&) { rejected = true; }
+    Check(rejected && !VerifiedReleaseForClient(last, client), "A release with pinned addresses alone must never serve another client");
+    const auto adaptive = MakeRelease(files.root, LocalRelease::AdaptiveRevision), newer = MakeRelease(files.root, 140);
+    Check(LatestReleaseForClient(old, client).folder == newer && LatestReleaseForClient(old, client).revision == 140,
+        "Without a release made for the client, the newest that adapts to it");
+    Check(VerifiedReleaseForClient(adaptive, client) && VerifiedReleaseForClient(newer, client), "Adaptive loader candidate rejected");
+    Write(newer / "DofusMiniatures.dll", "tampered module");
+    Check(LatestReleaseForClient(old, client).folder == adaptive && !VerifiedReleaseForClient(newer, client),
+        "A changed module must never be loaded into any client");
+    const auto exact = MakeRelease(files.root, 77, FileHash(files.root / "GameAssembly.dll"));
+    manifest = Read(exact / "release.ini");
+    manifest.replace(manifest.find(ExpectedMetadataHash), 64, FileHash(metadata));
+    Write(exact / "release.ini", manifest);
+    Check(LatestReleaseForClient(old, client).folder == exact, "A release made for the client comes before a newer one that adapts");
+    Check(LatestLocalRelease(old).folder == adaptive, "The pinned client keeps its newest own release");
+}
+void AdaptivePolicyTests() {
+    using namespace LocalRelease;
+    const std::string game(64, 'a'), metadata(64, 'b'), other(64, 'c'), file(64, 'd');
+    const auto candidate = [&](int revision, const std::string& madeFor) {
+        return Candidate{std::string(FolderPrefix) + std::to_string(revision), Manifest{revision, madeFor, metadata, {file, file, file}, "3.7.14.18"},
+                         {file, file, file}};
+    };
+    std::vector<Candidate> candidates{candidate(120, game), candidate(132, other), candidate(133, other), candidate(140, other)};
+    Check(!Adaptable(candidates[1]) && Adaptable(candidates[2]) && Adaptable(candidates[3]), "Only a release that reads by declaration adapts");
+    Check(LatestFor(candidates, game, metadata) == size_t{0}, "A release made for the client is chosen before any that adapts");
+    Check(LatestFor(candidates, std::string(64, 'e'), metadata) == size_t{3}, "No release for the client: the newest that adapts");
+    candidates[3].actualHashes[0] = other;
+    Check(!Adaptable(candidates[3]) && LatestFor(candidates, std::string(64, 'e'), metadata) == size_t{2}, "A changed binary never adapts");
+    candidates.resize(2);
+    Check(!LatestFor(candidates, std::string(64, 'e'), metadata), "Releases with pinned addresses alone serve no other client");
+    candidates[1].regularFiles = false;
+    Check(!Adaptable(candidates[1]), "A reparse point is no release");
+    Check(AdoptsWatcher(75, 133) && AdoptsWatcher(132, 140) && !AdoptsWatcher(133, 140) && !AdoptsWatcher(75, 132) && !AdoptsWatcher(0, 133),
+        "Only the watcher of a release with pinned addresses alone is replaced, by a release that adapts");
 }
 }
 int main() {
     try {
-        PolicyTests(); FileTests(); CrossVersionTests();
+        PolicyTests(); FileTests(); CrossVersionTests(); AdaptivePolicyTests();
         std::cout << "PASS: manifest, numeric latest, fingerprints, compatibility, bounded family, settings migration/fallback, command ownership; fixtures only\n";
         return 0;
     } catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }

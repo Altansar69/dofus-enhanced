@@ -10,7 +10,8 @@ constexpr uintptr_t HandlerRva = 0x19B9280;
 // cvf..ctor: the shared empty constructor (no field initializer).
 constexpr uintptr_t DetailsCtorRva = 0x65BD00;
 // cvg: dhzm the launcher's error code, dhzn the account details parsed from its answer.
-constexpr size_t ErrorCodeOffset = FieldAt("cvg", "dhzm", 0x18), DetailsOffset = FieldAt("cvg", "dhzn", 0x20);
+size_t ErrorCodeOffset() { return FieldAt("cvg", "dhzm", 0x18); }
+size_t DetailsOffset() { return FieldAt("cvg", "dhzn", 0x20); }
 using HandlerFn = void (*)(Obj, Obj, Method);
 HandlerFn originalHandler = nullptr;
 Klass detailsClass = nullptr;
@@ -30,14 +31,14 @@ void Handler(Obj self, Obj reply, Method method) {
 bool Repair(Obj reply) {
     if (!reply || !Enabled()) return false;
     try {
-        auto details = reinterpret_cast<void**>(static_cast<char*>(reply) + DetailsOffset);
+        auto details = reinterpret_cast<void**>(static_cast<char*>(reply) + DetailsOffset());
         if (*details) return false;
         Ref empty(api.object_new(detailsClass));
         if (!empty.get()) throw std::runtime_error("Empty account details allocation failed");
         api.Invoke(detailsCtor, empty.get());
         api.gc_wbarrier_set_field(reply, details, empty.get());
         // The launcher's error code only: no account detail, token or name.
-        Log("RELOGIN_GUARD launcher_reply_without_details errorCode=" + std::to_string(Read<int>(reply, ErrorCodeOffset)) +
+        Log("RELOGIN_GUARD launcher_reply_without_details errorCode=" + std::to_string(Read<int>(reply, ErrorCodeOffset())) +
             " handed_to=game_warning_then_token_request");
         return true;
     } catch (const std::exception& error) {
@@ -54,8 +55,8 @@ void InstallReloginGuard() {
         auto handlerClass = api.Class("Core.dll", "", "pw");
         auto replyClass = api.Class("Core.dll", "", "cvg");
         detailsClass = api.Class("Core.dll", "", "cvf");
-        RequireField(replyClass, "dhzm", ErrorCodeOffset);
-        RequireField(replyClass, "dhzn", DetailsOffset);
+        RequireField(replyClass, "dhzm", ErrorCodeOffset());
+        RequireField(replyClass, "dhzn", DetailsOffset());
         detailsCtor = api.FindVerified(detailsClass, ".ctor", 0, DetailsCtorRva);
         api.NativeAt(DetailsCtorRva);
         AddHook(api.FindVerified(handlerClass, "phz", 1, HandlerRva), HandlerRva,

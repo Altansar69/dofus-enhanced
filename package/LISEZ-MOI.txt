@@ -10,7 +10,27 @@ all game rights belong to Ankama. I do not know whether using this mod is
 allowed by Ankama's terms: a ban cannot be completely ruled out. Use it at
 your own risk; the software is provided "as is", without any warranty.
 
-DOFUS ENHANCED — Dofus Unity 3.7.14.18 — VERSION 1.23.0
+DOFUS ENHANCED — Dofus Unity 3.7.14.18 — VERSION 1.24.0
+
+VERSION 1.24.0 : LE MOD SUIT LES MISES À JOUR DE DOFUS
+- Après une mise à jour de Dofus, le mod ne refuse plus de se charger en
+  attendant une version adaptée. Sur une version du jeu qu’il ne connaît pas,
+  il retrouve lui-même ce dont il a besoin par les noms que le jeu déclare,
+  et n’active que les fonctionnalités dont tout est retrouvé. Les autres
+  restent désactivées (lignes FEATURE_DISABLED de module.log) jusqu’à une
+  version adaptée du mod.
+- Ce que le jeu a réellement modifié (une fonction disparue ou changée) n’est
+  pas deviné : la fonctionnalité concernée reste désactivée, le jeu intact.
+- Si le jeu se ferme trois fois de suite dans la minute qui suit le démarrage
+  du mod sur une version inconnue, le mod ne s’y installe plus (jusqu’à sa
+  prochaine version, ou la suppression du fichier adaptive-start.state).
+- Sur la version 3.7.14.18, rien ne change : adresses et contrôles habituels.
+- Carnet personnel, positions : les boutons d’une ligne sont dans l’ordre
+  trajet, repère sur la carte, copie. Un double-clic sur la ligne lance le
+  trajet.
+- Performances : le cadre des FPS affiche deux chiffres de plus, le
+  « 10 % low » et le « 1 % low » (le débit des 10 % et du 1 % d’images les
+  plus lentes des dernières secondes : le millier de dernières images).
 
 VERSION 1.23.0 : UNE FONCTIONNALITÉ EN PANNE N’ARRÊTE PLUS LES AUTRES
 - Au démarrage, chaque fonctionnalité du mod s’installe maintenant seule.

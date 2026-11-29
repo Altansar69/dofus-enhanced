@@ -23,7 +23,7 @@ bool installed = false;
 int VisualStaggerDelay(int delay, uintptr_t caller) {
     // fxz.bfva's per-entity visual stagger only. Other delay steps, including
     // all loading waits and watchdogs, retain their duration and scheduler.
-    return delay > 0 && caller == gameBase + 0x1E470B4 && InstantWaitsEnabled() ? 0 : delay;
+    return delay > 0 && caller == CodeAt(0x1E470B4) && InstantWaitsEnabled() ? 0 : delay;
 }
 void DelayCtorHook(Obj step, int delay, Method method) {
     const auto caller = reinterpret_cast<uintptr_t>(_ReturnAddress());

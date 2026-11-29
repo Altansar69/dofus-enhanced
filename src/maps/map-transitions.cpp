@@ -21,12 +21,12 @@ bool SessionReady() {
     return module && module->ready && module->servicesReady && !module->stopped && !module->stopRequested;
 }
 void ObserveFade(uintptr_t caller) {
-    if (caller != gameBase + FadeOutCall + 5 && caller != gameBase + FadeInCall + 5) return;
+    if (caller != CodeAt(FadeOutCall + 5) && caller != CodeAt(FadeInCall + 5)) return;
     if (!SessionReady()) { loading = false; return; }
     try { if (module->InCombat()) { loading = false; return; } }
     catch (const std::exception&) { loading = false; return; }
     const auto now = GetTickCount64();
-    if (caller == gameBase + FadeOutCall + 5) {
+    if (caller == CodeAt(FadeOutCall + 5)) {
         loading = true; loadingSince = now;
     } else if (loading) {
         Log("MAP_TRANSITION_READY fadeWindowMs=" + std::to_string(now - loadingSince));
@@ -34,8 +34,8 @@ void ObserveFade(uintptr_t caller) {
     }
 }
 float AdjustDuration(float seconds, uintptr_t caller) {
-    const char* phase = caller == gameBase + FadeOutCall + 5 ? "out" :
-                        caller == gameBase + FadeInCall + 5 ? "in" : nullptr;
+    const char* phase = caller == CodeAt(FadeOutCall + 5) ? "out" :
+                        caller == CodeAt(FadeInCall + 5) ? "in" : nullptr;
     if (!phase || !std::isfinite(seconds) || seconds <= FastFadeSeconds ||
         !module || !module->ready || !module->servicesReady || module->stopped ||
         module->stopRequested || !module->settings.fastMapTransitions) return seconds;

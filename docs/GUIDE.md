@@ -1,6 +1,6 @@
 # Guide détaillé (français)
 
-Mod expérimental pour **Dofus Unity 3.7.14.18**, version **1.23.0**.
+Mod expérimental pour **Dofus Unity 3.7.14.18**, version **1.24.0**.
 
 Miniatures au choix, animations à la carte, surbrillance, curseurs dans le style
 de Dofus, jauges à la verticale, aide à la capture d’âmes, trajets rapides
@@ -911,7 +911,13 @@ cases sont décochées par défaut :
 - **Afficher les FPS et la mémoire** ajoute trois lignes, mises à jour deux fois
   par seconde. La première donne les images par seconde (FPS) et la durée d’une
   image : la moyenne sur la dernière seconde et, entre parenthèses, la plus
-  longue de cette seconde (un à-coup y reste visible une seconde). La deuxième
+  longue de cette seconde (un à-coup y reste visible une seconde). Dès que
+  100 images ont été mesurées (moins de deux secondes à 60 FPS), s’y ajoutent le
+  « 10 % low » et le « 1 % low », par exemple « 10 % low 52 · 1 % low 41 » :
+  les FPS correspondant à la durée moyenne des 10 % et des 1 % d’images les
+  plus lentes, parmi le millier de dernières images (sur 30 secondes au
+  plus). Plus ils sont proches des FPS, plus le jeu est fluide ; un à-coup y
+  compte tant qu’il fait partie de ces images. La deuxième
   donne la mémoire vive occupée par le jeu (plage de travail) et sa mémoire
   privée. La troisième donne le tas géré, la mémoire des objets du jeu gérée par
   son ramasse-miettes (utilisée / réservée), et la part du processeur utilisée

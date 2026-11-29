@@ -79,8 +79,9 @@ DWORD DispatchVerifiedLoader(const std::filesystem::path& folder, DWORD pid, uin
     if (!VerifiedReleaseForClient(folder, client))
         throw std::runtime_error("Selected release changed; loader not started");
     log.flush();
-    // The selected release's loader rechecks its own pinned native snapshot.
-    // The stable watcher never injects using another version's addresses.
+    // The selected release's loader rechecks its own files; its module keeps its
+    // pinned addresses for the client it was made for and reads any other by
+    // declaration. The stable watcher never injects another version's module itself.
     return Child(folder / L"ModuleLoader.exe", L"--auto-load " + std::to_wstring(pid) + L" " +
         std::to_wstring(creation) + L" " + Quote(client.wstring()), folder,
         folder / L"autoload.log", 240000, false, {});

@@ -38,6 +38,7 @@ constexpr const char* PinHide="Retirer le repère de cette position de la carte.
 // The copy button's tooltip in each tab, in notebook::Kind order.
 constexpr const char* CopyTips[]={"Copier les coordonnées de cette position dans le presse-papiers.",
     "Copier le texte de cette note dans le presse-papiers.","Copier ce message dans le presse-papiers."};
+constexpr ULONGLONG DoubleClickMs=500;
 constexpr const char* TravelTip="Lancer le trajet vers cette position : zaaps, bateaux puis /travel.";
 constexpr const char* PrepareTip="Placer ce message dans le brouillon du chat, sans l’envoyer.";
 struct State {
@@ -59,6 +60,9 @@ struct State {
     notebook::Entry captured;
     std::vector<notebook::Entry> visible;
     notebook::Kind kind=notebook::Kind::Position;
+    // The position whose line was last selected by a click, and when: a second
+    // click on it within DoubleClickMs travels there.
+    uint64_t clickedId=0; ULONGLONG clickedAt=0;
     size_t offset=0;
     bool cleanup=false,confirmDelete=false,confirmDiscard=false,readable=true;
     bool compact=false; // Compact layout: the entries and their line buttons only, no editor (settings.notebookCompact, applied in place).
@@ -162,20 +166,20 @@ void LineButton(Ref& button, Obj line, int icon, const char* tooltip) {
     Float(button.get(),"flexShrink",0);
 }
 // An entry line: the native list row, then its small buttons, each hidden
-// until its tab and its option show it: the map pin of a position, the send
-// and prepare buttons of a message, the copy button of every entry and the
-// travel button of a position. The row also opens the game's right-click menu
-// (notebook-native).
+// until its tab and its option show it: the travel button and the map pin of
+// a position, the send and prepare buttons of a message, the copy button of
+// every entry. A position thus reads travel, pin, copy. The row also opens the
+// game's right-click menu (notebook-native).
 void EntryLine(Obj parent, size_t index) {
     Ref line(api.New(api.Class(Ui,UiSpace,"VisualElement")));
     Enum(line.get(),"flexDirection",2); Enum(line.get(),"alignItems",2); Pixels(line.get(),"marginBottom",2); Enum(line.get(),"display",1);
     Add(parent,line.get()); state.lines[index].reset(line.get());
     state.rows[index].reset(ListRow(line.get()));
+    LineButton(state.travels[index],line.get(),IconZaap,TravelTip);Enum(state.travels[index].get(),"display",1);
     LineButton(state.pins[index],line.get(),IconFlag,PinShow);
     LineButton(state.sends[index],line.get(),IconSend,"Envoyer ce message dans le chat.");Enum(state.sends[index].get(),"display",1);
     LineButton(state.prepares[index],line.get(),IconChat,PrepareTip);Enum(state.prepares[index].get(),"display",1);
     LineButton(state.copies[index],line.get(),IconCopy,CopyTips[0]);Enum(state.copies[index].get(),"display",1);
-    LineButton(state.travels[index],line.get(),IconZaap,TravelTip);Enum(state.travels[index].get(),"display",1);
     state.rowMenus[index]=notebook::AttachRowMenu(state.rows[index].get());
 }
 Obj Tab(Obj parent, const char* text) {
@@ -321,7 +325,7 @@ void UpdateLineButtons() {
 // The row's right-click menu, told on hover where the row has it.
 std::string RowTip(size_t row) {
     if(!state.rowMenus[row])return {};
-    return notebook::PinsAvailable()?"Clic droit : Voyager, Afficher sur la carte ou Retirer de la carte.":"Clic droit : Voyager.";
+    return notebook::PinsAvailable()?"Double-clic : Voyager. Clic droit : Voyager, Afficher sur la carte ou Retirer de la carte.":"Double-clic ou clic droit : Voyager.";
 }
 // An empty tab says so inside its list, with how to create an entry in this
 // layout; nothing while the file cannot be read (the status line warns).
@@ -536,12 +540,22 @@ bool Action(Obj owner) {
     const bool own=owner&&(row>=0||pin>=0||send>=0||prepare>=0||copy>=0||travel>=0||owner==state.save.get()||owner==state.remove.get()||owner==state.add.get()||
         owner==state.current.get()||owner==state.channelButton.get()||owner==state.closeButton.get()||owner==state.previous.get()||owner==state.next.get());
     if(!own)return false;
+    if(row<0)state.clickedId=0; // anything else clicked in between: the next click on a line is a first one
     try {
         if(!wanted||!Current()||!api.Value<bool>(api.Call(owner,"get_enabledInHierarchy")))return true;
         if(owner!=state.remove.get()){state.confirmDelete=false;Text(state.remove.get(),"Supprimer");}
         if(owner==state.closeButton.get()){if(CanDiscard())wanted=false;return true;}
         // A selection or a new entry shows in the list and the form: the status line goes back to rest.
-        if(row>=0&&state.offset+row<state.visible.size()){if(!CanDiscard())return true;Fill(state.visible[state.offset+row]);ShowRows();IdleStatus();}
+        if(row>=0&&state.offset+row<state.visible.size()){
+            const auto entry=state.visible[state.offset+row];
+            const auto now=GetTickCount64();
+            // A double-click on a position travels there, as its travel button does (whether or not the option shows that button).
+            if(state.kind==notebook::Kind::Position&&entry.id&&entry.id==state.clickedId&&now-state.clickedAt<=DoubleClickMs){state.clickedId=0;TravelLine(entry);return true;}
+            state.clickedId=0;
+            if(!CanDiscard())return true;
+            Fill(entry);ShowRows();IdleStatus();
+            state.clickedId=entry.id;state.clickedAt=now;
+        }
         else if(pin>=0){if(state.pinButtons&&state.offset+pin<state.visible.size())TogglePin(state.visible[state.offset+pin]);}
         else if(send>=0){if(state.sendButtons&&state.offset+send<state.visible.size())SendLine(state.visible[state.offset+send]);}
         else if(prepare>=0){if(state.sendButtons&&state.offset+prepare<state.visible.size())PrepareLine(state.visible[state.offset+prepare]);}

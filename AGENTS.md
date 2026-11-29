@@ -46,14 +46,36 @@
 - Never publish game assemblies/metadata, installed game assets, user settings,
   logs, personal paths, credentials or analysis snapshots. The runtime archive
   has nine explicitly allowed entries. Keep all third-party licenses.
-- The bootstrap is version-independent, but each module and its own loader must
-  still pin the exact supported binary AND metadata hashes. Never bypass these
-  checks, the native guards or the ABI verification to accept a game update.
-- A new game build can require a native port. Validate method signatures, field
-  layouts and interior callsites against that exact build before publication.
-  The updater distributes a port; it does not generate one.
-- Every native method goes through a 16-byte guard in `src/core/signatures.hpp`
-  and `FindVerified`; every native field through a checked offset.
+- Two ways of reading the game (rule rewritten on 2026-11-29 with the owner's
+  explicit agreement; before, only the pinned client was ever loaded):
+  - The pinned client (both hashes of `src/core/common.hpp`): every native
+    method through its 16-byte guard in `src/core/signatures.hpp` and
+    `FindVerified`, every native field through a checked offset. Never weaken
+    these on the pinned client.
+  - Any other client, from r133 (`LocalRelease::AdaptiveRevision`): the module
+    reads it by declaration (`src/core/compat.cpp`, `managed::translation`).
+    The pinned addresses and offsets of the sources stay the names; what a
+    declaration resolves to, with the same signature, is their value. What is
+    gone, changed, ambiguous or split has no address: the feature asking for
+    it does not install. Never make that mode guess (no nearest match, no
+    address arithmetic, no accepting another signature), never lower
+    `compat::Build`'s nine-in-ten threshold or `compat::CheckHook`, and never
+    let a release older than r133 be selected, installed or loaded for a
+    client its manifest does not name (loader, watcher and
+    `Update-GitHub.ps1` all enforce it; a release made for the exact client
+    comes before one that adapts).
+  - `adaptive.request` beside the module asks the pinned client to be read by
+    declaration too: the way to exercise that path where its answers are known.
+    `adaptive-start.state` counts the starts on another client the game did
+    not survive a minute (`src/core/adaptive-guard.hpp`): three in a row and
+    nothing installs there.
+- A new game build still deserves a native port: the adaptive mode keeps what
+  resolves working meanwhile, it validates nothing the declarations do not
+  state (a method whose behaviour changed under the same signature, a method
+  called by name alone). Validate method signatures, field layouts and
+  interior callsites against the exact build before publishing a port.
+- Code compared with a caller's address is named `CodeAt(0x...)` or
+  `PinnedRva(caller)` (`src/core/runtime.hpp`), never `gameBase + 0x...`.
 - A field read or written by offset names its declaration:
   `FieldAt("type", "field", 0xNN)` (`UnboxedFieldAt`, `GenericFieldAt`,
   `ArrayLengthAt`, `ArrayItemsAt`: `src/core/runtime.hpp`), never a bare number.
@@ -62,9 +84,14 @@
   `python tools/generate-contracts.py --contracts <contracts-new.json of the
   pinned client> --binary <its saved GameAssembly.dll>` (`--check` before a
   release). An address inside a method must be a direct call or jump, the only
-  one of its method to the method it reaches: the generator refuses any other. `src/core/compat.cpp` resolves these declarations by name as a
-  shadow check only (`COMPAT_SHADOW` in module.log): no hook or call may depend
-  on it while the rule above on pinned hashes and guards stands.
+  one of its method to the method it reaches: the generator refuses any other.
+  An address without a declaration (or a generic body used by its address
+  alone) must be the only callee its declared callers share. A source that
+  reads a field by offset must be listed by a feature of `Worker`
+  (`InstallFeature("name", {"area/file"}, ...)`). On the pinned client
+  `src/core/compat.cpp` resolves these declarations as a shadow check
+  (`COMPAT_SHADOW` in module.log: every count of differences must be 0); on
+  another client they are what the module runs on (`COMPAT_ADAPTIVE`).
 - Each feature installs alone: `Worker` (`src/core/module.cpp`) calls it through
   `InstallFeature("name", ...)`, which removes the hooks a failed installation
   prepared and logs `FEATURE_DISABLED name reason`. A feature therefore sets its

@@ -27,7 +27,7 @@ void ExpireScriptWaits(ULONGLONG now) {
     });
 }
 bool ScriptWaitCaller(uintptr_t caller) {
-    switch (caller - gameBase) {
+    switch (PinnedRva(caller)) {
     case 0x26D696B: // SpellScriptRunner.uwu, absent script data fallback.
     case 0x26D6A90: // SpellScriptRunner.uwv, same fallback.
     case 0x26ED1FF: // dzh.uxc, dedicated visual pause step.

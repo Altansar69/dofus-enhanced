@@ -87,6 +87,7 @@ Method Api::Find(Klass klass, const char* name, int argc) const {
 }
 Method Api::FindVerified(Klass klass, const char* name, int argc, uintptr_t expectedRva) const {
     if (!klass || !name || !*name || argc < 0) throw std::runtime_error("Invalid verified method lookup");
+    if (translation) return translation->findVerified(klass, name, argc, expectedRva);
     unsigned parents = 0;
     for (auto current = klass; current; current = class_get_parent(current)) {
         if (++parents > 64) throw std::runtime_error("Invalid method inheritance depth");
@@ -168,12 +169,15 @@ std::string Api::String(Obj self) const {
     return result;
 }
 void* Api::Native(Method method, uintptr_t expectedRva) const {
+    if (!method) throw std::runtime_error("Null method");
+    if (translation) return translation->native(method, expectedRva);
     auto pointer = *static_cast<void* const*>(method);
     if (reinterpret_cast<uintptr_t>(pointer) != gameBase + expectedRva)
         throw std::runtime_error("Native method address does not match supported snapshot");
     return NativeAt(expectedRva);
 }
 void* Api::NativeAt(uintptr_t expectedRva) const {
+    if (translation) return translation->nativeAt(expectedRva);
     auto pointer = reinterpret_cast<void*>(gameBase + expectedRva);
     bool checked = false;
     for (const auto& signature : Signatures) {
@@ -189,10 +193,13 @@ void* Api::NativeAt(uintptr_t expectedRva) const {
 void Api::WaitForInitialization() const {
     // Exact-version Runtime::Init counter and final lock release, verified in the
     // saved binary. domain_get is a lazy allocator and cannot serve as a probe.
-    NativeAt(0x59D710);
-    NativeAt(0x59E80E);
-    const auto count = reinterpret_cast<volatile const LONG*>(gameBase + 0x712D760);
-    const auto lock = reinterpret_cast<volatile const LONG*>(gameBase + 0x712D710);
+    // On another client: the same two, derived from the il2cpp_init export.
+    if (!translation) {
+        NativeAt(0x59D710);
+        NativeAt(0x59E80E);
+    } else if (!translation->initCount || !translation->initLock) throw std::runtime_error("Runtime initialization probe unavailable");
+    const auto count = reinterpret_cast<volatile const LONG*>(gameBase + (translation ? translation->initCount : 0x712D760));
+    const auto lock = reinterpret_cast<volatile const LONG*>(gameBase + (translation ? translation->initLock : 0x712D710));
     const auto deadline = GetTickCount64() + 180000;
     while (*count <= 0 || *lock != 0) {
         if (GetTickCount64() >= deadline) throw std::runtime_error("IL2CPP initialization did not complete within three minutes");
@@ -200,7 +207,10 @@ void Api::WaitForInitialization() const {
     }
 }
 void Api::SelfTest() const {
-    auto klass = Class("Core.dll", "", "exf");
+    // A class every client declares under its own name when the pinned one is not there.
+    const char* const space = translation ? "Core.Engine.Compositor" : "";
+    const char* const expected = translation ? "Compositor" : "exf";
+    auto klass = Class("Core.dll", space, expected);
     auto reflected = type_get_object(class_get_type(klass));
     if (!reflected) throw std::runtime_error("Reflection type is unavailable");
     Ref reference(reflected);
@@ -208,7 +218,7 @@ void Api::SelfTest() const {
     Ref moved(std::move(reference));
     if (reference.get() || moved.get() != reflected) throw std::runtime_error("GC handle ownership check failed");
     Ref name(Call(moved.get(), "get_Name"));
-    if (String(name.get()) != "exf") throw std::runtime_error("Managed reflection invocation failed; no hooks enabled");
+    if (String(name.get()) != expected) throw std::runtime_error("Managed reflection invocation failed; no hooks enabled");
     // Exercise the native inline-value field API before installing any hooks.
     // Bounds/Vector3 are private math values here, never game objects or UI.
     struct Vector3 { float x, y, z; };

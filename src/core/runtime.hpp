@@ -1,5 +1,6 @@
 #pragma once
 #include "core/common.hpp"
+#include <atomic>
 #include <initializer_list>
 #include <stdexcept>
 #include <cstdint>
@@ -75,6 +76,41 @@ struct Api {
 };
 extern Api api;
 extern uintptr_t gameBase;
+// Null on the pinned client (and in the offline tests): every address and offset
+// is the one the sources write, checked by its guard. On any other client the
+// module reads the game through this (core/compat.cpp): the same declarations,
+// found by name in the running game.
+struct Translation {
+    // What the wait for the runtime's initialization reads.
+    uintptr_t initCount = 0, initLock = 0;
+    // A pinned address of the game's code (a method, an instruction the sources
+    // name inside one, the address it returns to) as it is now, and back; 0 when
+    // nothing resolves it.
+    uintptr_t (*live)(uintptr_t pinnedRva) = nullptr;
+    uintptr_t (*pinned)(uintptr_t liveRva) = nullptr;
+    // A named field's offset now; FieldSite::NotRead before the declarations are
+    // read; throws when the game no longer declares the field.
+    size_t (*field)(const char* type, const char* field, size_t pinned, bool unboxed) = nullptr;
+    Method (*findVerified)(Klass klass, const char* name, int argc, uintptr_t pinnedRva) = nullptr;
+    void* (*native)(Method method, uintptr_t pinnedRva) = nullptr;
+    void* (*nativeAt)(uintptr_t pinnedRva) = nullptr;
+};
+inline const Translation* translation = nullptr;
+// False until the module has chosen how it reads this client: nothing read
+// before is kept.
+inline bool translationChosen = false;
+// The address now of code the sources name by its pinned address; 0 when unknown
+// (never a caller's address).
+inline uintptr_t CodeAt(uintptr_t pinnedRva) {
+    if (!translation) return gameBase + pinnedRva;
+    const auto live = translation->live(pinnedRva);
+    return live ? gameBase + live : 0;
+}
+// The pinned address of code met at run time (the caller of a hooked method);
+// 0 when it is none the sources name.
+inline uintptr_t PinnedRva(uintptr_t address) {
+    return translation ? translation->pinned(address - gameBase) : address - gameBase;
+}
 struct Ref {
     GCHandle handle = 0;
     Ref() = default;
@@ -97,10 +133,28 @@ struct Ref {
 // "xq+xm"; "Assembly.dll:Type" when two assemblies declare the name) and the
 // field. They compile to the offset alone; the release checks read them and
 // compare each with the declarations of the pinned client.
-constexpr size_t FieldAt(const char*, const char*, size_t offset) { return offset; }
+// On the pinned client they give the offset alone. On another one, the offset the
+// running game declares for that field, read once per place that names it.
+struct FieldSite {
+    static constexpr size_t NotRead = ~size_t{};
+    const char* type; const char* field; size_t pinned; bool unboxed;
+    std::atomic<size_t> live{NotRead};
+    size_t Get() {
+        auto value = live.load(std::memory_order_relaxed);
+        if (value != NotRead) return value;
+        if (!translationChosen) return pinned;
+        if (!translation) value = pinned;
+        else if ((value = translation->field(type, field, pinned, unboxed)) == NotRead) return pinned;
+        live.store(value, std::memory_order_relaxed);
+        return value;
+    }
+};
+#define FieldAt(type, field, offset) \
+    ([]() -> size_t { static ::managed::FieldSite site{type, field, offset, false}; return site.Get(); }())
 // Inside an unboxed value (a struct read through a pointer to its first
 // field): the declared offset less the 0x10 object header.
-constexpr size_t UnboxedFieldAt(const char*, const char*, size_t offset) { return offset; }
+#define UnboxedFieldAt(type, field, offset) \
+    ([]() -> size_t { static ::managed::FieldSite site{type, field, offset, true}; return site.Get(); }())
 // A field of a generic type (List`1, Dictionary`2...): laid out per instance,
 // so only its name is checked.
 constexpr size_t GenericFieldAt(const char*, const char*, size_t offset) { return offset; }
