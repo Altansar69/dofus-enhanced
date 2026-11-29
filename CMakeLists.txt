@@ -46,7 +46,7 @@ add_library(DofusMiniatures SHARED
   src/souls/chat-soul-status.cpp
   src/maps/resource-map-data.cpp src/maps/resource-map-policy.cpp src/maps/resource-map-ui.cpp
   src/maps/resource-map-render.cpp src/maps/resource-map-icons.cpp
-  src/maps/map-info.cpp src/ui/perf-overlay.cpp src/travel/route-graph.cpp src/travel/roublard-passage.cpp
+  src/maps/map-info.cpp src/ui/perf-overlay.cpp src/ui/frame-spikes.cpp src/travel/route-graph.cpp src/travel/roublard-passage.cpp
   src/stats/stats.cpp src/stats/stats-travel.cpp src/stats/stats-economy.cpp src/stats/stats-fights.cpp
   src/stats/stats-store.cpp
   src/stats/stats-format.cpp src/stats/stats-window.cpp
@@ -121,6 +121,7 @@ dofus_test(ToolsUiTests tests/ui/tools-ui-tests.cpp src/ui/tools-ui.cpp)
 # The performance overlay's GPU and disk figures come from PDH (Windows'
 # performance counters); the tests replace every PDH call with a fake.
 dofus_test(PerfOverlayTests tests/ui/perf-overlay-tests.cpp LIBS pdh)
+dofus_test(FrameSpikesTests tests/ui/frame-spikes-tests.cpp)
 # 1.17.0 « Curseur Dofus »: the cursors' art, compared with the design's reference renderer.
 dofus_test(CursorArtTests tests/ui/cursor-art-tests.cpp src/ui/cursor-art.cpp)
 # Its runtime (the SetCursor detour, the textures, the hover inputs) on a fake

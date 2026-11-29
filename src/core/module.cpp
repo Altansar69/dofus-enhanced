@@ -44,6 +44,7 @@
 #include "souls/capture-detect.hpp"
 #include "maps/map-info.hpp"
 #include "ui/perf-overlay.hpp"
+#include "ui/frame-spikes.hpp"
 #include "core/world-exit.hpp"
 #include "core/relogin-guard.hpp"
 #include "ui/custom-cursor.hpp"
@@ -295,6 +296,7 @@ bool Module::KeepSharedMetamobSync(Settings& next) const {
 }
 void Module::SaveSettings(bool withMetamobSync) {
     settings.Save(settingsPath, withMetamobSync);
+    Log("SETTINGS_SAVED combat=" + std::to_string(settings.mode) + " roleplay=" + std::to_string(settings.roleplayMode));
     if (withMetamobSync) sharedMetamobSync = settings.metamobSync;
 }
 // Another client's tick or untick reaches this one within 2 s: capture
@@ -353,8 +355,12 @@ void Module::Pump(Obj source) {
         int& mode = context ? settings.mode : settings.roleplayMode;
         const int preferred = context ? settings.preferredMode : settings.preferredRoleplayMode;
         if (nativeMode != (mode != 0)) {
+            const int before = mode;
             mode = ModeAfterNativeToggle(mode, preferred, nativeMode);
             changed = true;
+            // Not saved here: the next save of any setting keeps it.
+            Log(std::string("DISPLAY_MODE_FOLLOWED context=") + (context ? "combat" : "roleplay") + " gameOption=" + (nativeMode ? "1" : "0") +
+                " mode=" + std::to_string(before) + ">" + std::to_string(mode) + " inCombat=" + (combat ? "1" : "0"));
         }
     }
     if (transition || changed) {
@@ -568,7 +574,7 @@ static void UpdateHook(Obj self, Method method) {
     } else if (self != module->compositor.get()) return;
     if (module->servicesReady) TickMapPreload();
     if (module->servicesReady) TickChatTravelPlanning();
-    if (module->servicesReady) { MapInfoFrame(now); PerfOverlayFrame(now); VerticalGaugesFrame(now); }
+    if (module->servicesReady) { MapInfoFrame(now); PerfOverlayFrame(now); FrameSpikesFrame(now); VerticalGaugesFrame(now); }
     if (module->servicesReady && now < nextPump) { if (CompositorGlowTick(now)) TickMonsterGlow(); resourceMap::PumpRender(now); return; }
     nextPump = now + 200;
     // Three failed pumps in a row stop the module; one that succeeds starts the count again.
@@ -714,6 +720,7 @@ static DWORD WINAPI Worker(void*) {
         InstallFeature("chat-links", [] { InstallChatTpLinks(ChatTravelAvailable() ? StartChatTravel : nullptr); });
         InstallFeature("map-info", [] { InstallMapInfo(); });
         InstallFeature("perf-overlay", [] { InstallPerfOverlay(); });
+        InstallFeature("frame-spikes", [] { InstallFrameSpikes(); });
         InstallFeature("stats", [] { InstallStats(); });
         InstallFeature("stats-travel", [] { InstallStatsTravel(); });
         InstallFeature("stats-economy", [] { InstallStatsEconomy(); });

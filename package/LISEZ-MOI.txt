@@ -10,7 +10,22 @@ all game rights belong to Ankama. I do not know whether using this mod is
 allowed by Ankama's terms: a ban cannot be completely ruled out. Use it at
 your own risk; the software is provided "as is", without any warranty.
 
-DOFUS ENHANCED — Dofus Unity 3.7.14.18 — VERSION 1.24.0
+DOFUS ENHANCED — Dofus Unity 3.7.14.18 — VERSION 1.24.1
+
+VERSION 1.24.1 : D’OÙ VIENNENT LES À-COUPS DU JEU
+- Tant que « Afficher les FPS et la mémoire » est cochée, le mod note dans
+  module.log chaque image nettement plus longue que les autres (au moins
+  40 ms et 2,5 fois la durée habituelle), avec sa cause probable : ligne
+  FRAME_SPIKE cause=…
+    collector : le ramasse-miettes du jeu a tourné ;
+    map       : changement de carte ;
+    loading   : le jeu lisait sur le disque ;
+    waiting   : le jeu attendait (disque, pilote graphique, ou un cœur pris
+                par un autre programme) ;
+    game      : le jeu calculait pendant toute l’image.
+- Un bilan par cause est écrit toutes les cinq minutes (ligne FRAME_SPIKES).
+- C’est une mesure seulement : rien n’est modifié dans le jeu. Option
+  décochée, rien n’est mesuré.
 
 VERSION 1.24.0 : LE MOD SUIT LES MISES À JOUR DE DOFUS
 - Après une mise à jour de Dofus, le mod ne refuse plus de se charger en
