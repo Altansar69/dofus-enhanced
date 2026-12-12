@@ -22,18 +22,18 @@ using BuildFn=Obj(*)(Obj,Point,Method);
 MenuFn originalMenu{}; WalkFn originalWalk{}; AutoFn originalAuto{}; MouseDownFn originalMouseDown{};
 BuildFn originalMiniMapMenu{}, originalBigMapMenu{};
 Method inBag{}, currentMap{}, currentWorld{}, resolve{}, known{}, append{}, pixelToMap{}, timeNow{};
-// The game's own double-click window in its map mouse-down handler (fhw.beud):
+// The game's own double-click window in its map mouse-down handler (fkb.bfkv):
 // a second left click within 0.4 s of the previous one.
 constexpr float DoubleClickSeconds=0.4f;
 // FigmaIcons of the owned rows: teleport (Havre-Sac zaap), pin (the notebook's positions).
-constexpr int IconTeleport=304, IconPosition=225;
+constexpr int IconTeleport=308, IconPosition=227;
 bool installed=false;
 // « Réglages des cartes au clic droit » (Settings::mapMenuSettings, on by
 // default, read at each right-click): below everything the game puts in the
 // menu and a separator, the mod's settings of the right-clicked map, those of
 // its rows in « Cartes »: native checkboxes that keep the menu open, as the
 // game's own checkbox there, then the dimension choice as a sub-menu of three
-// radio rows. The two maps are the two cartography views (fhw), told apart by
+// radio rows. The two maps are the two cartography views (fkb), told apart by
 // the menu owner's exact class as map-info does: the mini-map is the banner's
 // (CartographyBannerView, the service's view 0), the big map the window's
 // (CartographyMapView, view 1).
@@ -109,13 +109,13 @@ bool Replacing() { return module && module->settings.mapTravelPlanner && ChatTra
 bool AddingPositions() { return module && module->settings.mapAddPosition && ContextMenuCallbacksAvailable() && Available(); }
 bool InHavenbag() {
     if (!Available()) return false;
-    const auto character=module->FindService("fng");
+    const auto character=module->FindService("fpk");
     return character && api.Value<bool>(api.Invoke(inBag,character));
 }
 bool OwnerCurrent(Obj owner) {
-    if (!owner || !Available() || api.Field(owner,"dugy")!=module->FindService("fng") ||
-        api.Field(owner,"dugv")!=module->FindService("fkc")) return false;
-    Ref root(api.Field(owner,"dugq"));
+    if (!owner || !Available() || api.Field(owner,"dwcv")!=module->FindService("fpk") ||
+        api.Field(owner,"dwcs")!=module->FindService("fmh")) return false;
+    Ref root(api.Field(owner,"dwcn"));
     return root.get() && api.Call(root.get(),"get_panel");
 }
 int64_t Map(Obj character) {
@@ -154,7 +154,7 @@ int Index(const Menu& menu,Obj row) { return IndexIn(menu.menu.get(),row); }
 // The menu still belongs to the map view, world and session it was built for.
 bool Current(const Menu& menu) {
     return Available() && module->cached.get()==menu.cached.get() && module->compositor.get()==menu.compositor.get() &&
-        module->FindService("fng")==menu.character.get() && OwnerCurrent(menu.owner.get()) &&
+        module->FindService("fpk")==menu.character.get() && OwnerCurrent(menu.owner.get()) &&
         api.Invoke(currentWorld,menu.owner.get())==menu.world.get();
 }
 // Zaap rows also need the Havre-Sac and the map their list was made on.
@@ -344,7 +344,7 @@ void MenuHook(Obj owner,Obj menu,Point coordinates,Point mouse,Method method) {
         const bool cell=Target(coordinates,World(owner),target);
         if (!cell && kind==MapKind::None) return;
         auto next=std::make_unique<Menu>();
-        next->menu.reset(menu); next->owner.reset(owner); next->character.reset(module->FindService("fng"));
+        next->menu.reset(menu); next->owner.reset(owner); next->character.reset(module->FindService("fpk"));
         next->cached.reset(module->cached.get()); next->compositor.reset(module->compositor.get());
         next->world.reset(api.Invoke(currentWorld,owner)); next->source=Map(next->character.get());
         next->cell=target; next->havenbag=bag && next->source; next->created=GetTickCount64();
@@ -359,11 +359,11 @@ void MenuHook(Obj owner,Obj menu,Point coordinates,Point mouse,Method method) {
         Log(std::string(bag?"MAP_HAVENBAG_MENU_ERROR ":"MAP_ADD_POSITION_MENU_ERROR ")+e.what()); RestoreMapTravel();
     }
 }
-// The right-click menu builders: CartographyBannerView.bedm (mini-map) and
-// fhw.bedm (big map: CartographyMapView keeps it). Each starts with fhw.betw
+// The right-click menu builders: CartographyBannerView.beul (mini-map) and
+// fkb.beul (big map: CartographyMapView keeps it). Each starts with fkb.bfkp
 // (MenuHook), then adds the game's other entries; the mini-map's ends with the
-// filters sub-menu (fhw.bets), which the big map's leaves out. Their menu is
-// complete when they return, before fhw.betv shows it: the settings rows of
+// filters sub-menu (fkb.bfkl), which the big map's leaves out. Their menu is
+// complete when they return, before fkb.bfko shows it: the settings rows of
 // the menu MenuHook started for this owner go last.
 Obj FinishMenu(Obj owner,Obj menu) {
     if (!owned || !owned->settingsPending || !menu || owned->menu.get()!=menu || owned->owner.get()!=owner) return menu;
@@ -377,7 +377,7 @@ Obj FinishMenu(Obj owner,Obj menu) {
 Obj MiniMapMenuHook(Obj owner,Point mouse,Method method) { return FinishMenu(owner,originalMiniMapMenu(owner,mouse,method)); }
 Obj BigMapMenuHook(Obj owner,Point mouse,Method method) { return FinishMenu(owner,originalBigMapMenu(owner,mouse,method)); }
 // « Ajouter aux positions »: the clicked cell into the notebook, with the game's
-// own map for its coordinates (the last one esg.zid gives, the one its autopilot
+// own map for its coordinates (the last one eue.zym gives, the one its autopilot
 // travels to), told in the local chat.
 void AddPosition(const Menu& menu) {
     auto cell=menu.cell; int64_t map=0;
@@ -403,25 +403,25 @@ void RouteFromMap(Obj owner,Point coordinates,int world,const char* entry) {
     ChatTpTarget target;
     if (!OwnerCurrent(owner) || world!=World(owner) || !Target(coordinates,world,target)) return;
     // Banner (mini-map) and full map share these explicit native actions.
-    // Reuse TP planning; its onward call goes to faw.bcdq, not these UI hooks.
+    // Reuse TP planning; its onward call goes to fdc.bcty, not these UI hooks.
     Log(std::string("MAP_TRAVEL_ROUTE entry=")+entry+" x="+std::to_string(target.x)+
         " y="+std::to_string(target.y)+" world="+std::to_string(target.world));
     StartChatTravel(target);
 }
-// fhw.betn: the right-click entry « Voyager jusqu'à cette position (double
-// clic) » (ui.mountTrip.travel) that fhw.betr adds, when the game allows its
-// autopilot, to the menus of the full map (fhw.bedm) and of the mini-map
-// (CartographyBannerView.bedm). That entry's callback (fhw.fhp) is its only
+// fkb.bfkg: the right-click entry « Voyager jusqu'à cette position (double
+// clic) » (ui.mountTrip.travel) that fkb.bfkk adds, when the game allows its
+// autopilot, to the menus of the full map (fkb.beul) and of the mini-map
+// (CartographyBannerView.beul). That entry's callback (fhw.fhp) is its only
 // caller. The same entry in a flag's menu (MapFlagMenuMaker.AutoTrip) and the
-// /travel command call esg.zhy directly: they always stay the game's.
+// /travel command call eue.zyh directly: they always stay the game's.
 void WalkHook(Obj owner,Point coordinates,int world,bool immediate,Method method) {
     try {
         if (!Replacing()) { originalWalk(owner,coordinates,world,immediate,method); return; }
         RouteFromMap(owner,coordinates,world,"destination");
     } catch (const std::exception& e) { Log(std::string("MAP_TRAVEL_ROUTE_ERROR ")+e.what()); }
 }
-// fhw.beuf has no caller in this build: the same code as the console branch of
-// the double-click, which fhw.beud inlines. Kept as before, the game's when off.
+// fkb.bfkx has no caller in this build: the same code as the console branch of
+// the double-click, which fkb.bfkv inlines. Kept as before, the game's when off.
 void AutoHook(Obj owner,Point coordinates,Method method) {
     try {
         if (!Replacing()) { originalAuto(owner,coordinates,method); return; }
@@ -429,14 +429,14 @@ void AutoHook(Obj owner,Point coordinates,Method method) {
     } catch (const std::exception& e) { Log(std::string("MAP_TRAVEL_ROUTE_ERROR ")+e.what()); }
 }
 bool DoubleClick(Obj owner) {
-    // The game's own test: the previous left click (fhw.dugt, its Time.time)
+    // The game's own test: the previous left click (fkb.dwcq, its Time.time)
     // still lies within the double-click window.
-    const float last=api.Value<float>(api.Field(owner,"dugt")), now=api.Value<float>(api.Invoke(timeNow,nullptr));
+    const float last=api.Value<float>(api.Field(owner,"dwcq")), now=api.Value<float>(api.Invoke(timeNow,nullptr));
     return std::isfinite(last) && std::isfinite(now) && last+DoubleClickSeconds>now;
 }
 void MouseDownHook(Obj owner,Obj event,Method method) {
     // The double-click travel is inlined in the map view's mouse-down handler
-    // (fhw.beuf is never called by the game), the same for the full map and the
+    // (fkb.bfkx is never called by the game), the same for the full map and the
     // mini-map, so the interception happens here: the game's own detection,
     // then the TP planner instead of its autopilot. Ctrl + double-click keeps
     // the game's direct autopilot; single clicks, drags and right clicks reach
@@ -449,9 +449,9 @@ void MouseDownHook(Obj owner,Obj event,Method method) {
     } catch (const std::exception& e) { Log(std::string("MAP_TRAVEL_ROUTE_ERROR ")+e.what()); intercept=false; }
     if (!intercept) { originalMouseDown(owner,event,method); return; }
     try {
-        Ref world(api.Invoke(currentWorld,owner)); Ref root(api.Field(owner,"dugq"));
+        Ref world(api.Invoke(currentWorld,owner)); Ref root(api.Field(owner,"dwcn"));
         if (!world.get() || !root.get()) { originalMouseDown(owner,event,method); return; }
-        // Same panel-to-map conversion as the game (fhl.bepv), then the planner.
+        // Same panel-to-map conversion as the game (fjr.bfgr), then the planner.
         const auto point=api.Value<Point>(api.Invoke(pixelToMap,nullptr,{&mouse,world.get(),root.get()}));
         api.Call(event,"StopPropagation");
         RouteFromMap(owner,point,World(owner),"double-click");
@@ -523,13 +523,13 @@ void InstallMapTravel() {
     const auto verify=[](const char* type,const char* name,int argc,uintptr_t rva) {
         return api.FindVerified(api.Class("Core.dll","",type),name,argc,rva);
     };
-    inBag=verify("esg","zfr",0,0x18B10B0); currentMap=verify("esg","zeo",0,0x18516B0);
-    currentWorld=verify("fhw","beqx",0,0x683030);
-    resolve=verify("esg","zid",3,0x18B2F60); known=verify("esg","zhr",1,0x18B21E0);
-    append=api.FindVerified(api.Class("Core.dll","Core.UILogic.Components.ContextMenu","DofusContextualMenu"),"AppendDefaultItem",13,0x16C8650);
-    AddHook(verify("fhw","betw",3,0x1BE7DB0),0x1BE7DB0,reinterpret_cast<void*>(&MenuHook),reinterpret_cast<void**>(&originalMenu));
-    AddHook(verify("fhw","betn",3,0x1BE62A0),0x1BE62A0,reinterpret_cast<void*>(&WalkHook),reinterpret_cast<void**>(&originalWalk));
-    AddHook(verify("fhw","beuf",1,0x1BE9120),0x1BE9120,reinterpret_cast<void*>(&AutoHook),reinterpret_cast<void**>(&originalAuto));
+    inBag=verify("eue","zwa",0,0x192A510); currentMap=verify("eue","zux",0,0x73E870);
+    currentWorld=verify("fkb","bfhq",0,0x6654F0);
+    resolve=verify("eue","zym",3,0x192C4D0); known=verify("eue","zya",1,0x192B790);
+    append=api.FindVerified(api.Class("Core.dll","Core.UILogic.Components.ContextMenu","DofusContextualMenu"),"AppendDefaultItem",13,0x173EBC0);
+    AddHook(verify("fkb","bfkp",3,0x1C6C760),0x1C6C760,reinterpret_cast<void*>(&MenuHook),reinterpret_cast<void**>(&originalMenu));
+    AddHook(verify("fkb","bfkg",3,0x1C6ABE0),0x1C6ABE0,reinterpret_cast<void*>(&WalkHook),reinterpret_cast<void**>(&originalWalk));
+    AddHook(verify("fkb","bfkx",1,0x1C6D7E0),0x1C6D7E0,reinterpret_cast<void*>(&AutoHook),reinterpret_cast<void**>(&originalAuto));
     installed=true;
     // Map double-click: the game's mouse-down handler, its clock and the
     // panel-to-map conversion it uses itself. The mouse getters (button,
@@ -537,11 +537,11 @@ void InstallMapTravel() {
     // by name on the event's own class. Optional: without it, the double-click
     // stays the game's and the rest of map travel keeps working.
     try {
-        pixelToMap=verify("fhl","bepv",3,0x1C3CE20);
-        timeNow=api.FindVerified(api.Class("UnityEngine.CoreModule.dll","UnityEngine","Time"),"get_time",0,0x5408CC0);
-        api.FindVerified(api.Class("UnityEngine.UIElementsModule.dll","UnityEngine.UIElements","EventBase"),"StopPropagation",0,0x57351A0);
-        auto view=api.Class("Core.dll","","fhw"); RequireField(view,"dugt",0x80);
-        AddHook(verify("fhw","beud",1,0x1BE8E00),0x1BE8E00,reinterpret_cast<void*>(&MouseDownHook),reinterpret_cast<void**>(&originalMouseDown));
+        pixelToMap=verify("fjr","bfgr",3,0x1CBCE80);
+        timeNow=api.FindVerified(api.Class("UnityEngine.CoreModule.dll","UnityEngine","Time"),"get_time",0,0x4F3FA00);
+        api.FindVerified(api.Class("UnityEngine.UIElementsModule.dll","UnityEngine.UIElements","EventBase"),"StopPropagation",0,0x5266370);
+        auto view=api.Class("Core.dll","","fkb"); RequireField(view,"dwcq",0x80);
+        AddHook(verify("fkb","bfkv",1,0x1C6D4A0),0x1C6D4A0,reinterpret_cast<void*>(&MouseDownHook),reinterpret_cast<void**>(&originalMouseDown));
     } catch (const std::exception& e) { Log(std::string("MAP_DOUBLE_CLICK_UNAVAILABLE ")+e.what()); }
     // « Réglages des cartes au clic droit »: both maps' menu builders, the two
     // views (exact classes, as map-info checks them) and the native rows that
@@ -549,7 +549,7 @@ void InstallMapTravel() {
     // Optional: without it, the menus keep their other rows.
     try {
         if (!ContextMenuCallbacksAvailable()) throw std::runtime_error("Context menu callbacks unavailable");
-        const auto view=api.Class("Core.dll","","fhw");
+        const auto view=api.Class("Core.dll","","fkb");
         miniMapView=api.Class("Core.dll",ViewSpace,"CartographyBannerView");
         bigMapView=api.Class("Core.dll",ViewSpace,"CartographyMapView");
         if (!api.class_is_assignable_from(view,miniMapView) || !api.class_is_assignable_from(view,bigMapView))
@@ -559,17 +559,17 @@ void InstallMapTravel() {
         itemViewClass=api.NestedClass(item,"ContextMenuItemView");
         callbackClass=api.NestedClass(item,"ClickCallbackHandler");
         const auto root=api.NestedClass(menuClass,"DofusContextualMenuRoot");
-        api.FindVerified(menuClass,".ctor",0,0x16CA6B0);
-        appendSeparator=api.FindVerified(menuClass,"AppendSeparator",0,0x16C90D0);
-        appendCheckbox=api.FindVerified(menuClass,"AppendCheckboxItem",9,0x16C7DC0);
-        appendRadio=api.FindVerified(menuClass,"AppendRadioButtonItem",12,0x16C8CE0);
-        appendSubMenu=api.FindVerified(menuClass,"AppendSubMenu",6,0x16C96E0);
-        setItemOn=api.FindVerified(item,"set_isOn",1,0x11DE4F0);
-        setViewOn=api.FindVerified(itemViewClass,"set_isOn",1,0x16C0360);
-        childViews=api.FindVerified(root,"GetChildItemsInMenu",0,0x16C32B0);
-        AddHook(api.FindVerified(miniMapView,"bedm",1,0x1B89800),0x1B89800,
+        api.FindVerified(menuClass,".ctor",0,0x1740C20);
+        appendSeparator=api.FindVerified(menuClass,"AppendSeparator",0,0x173F600);
+        appendCheckbox=api.FindVerified(menuClass,"AppendCheckboxItem",9,0x173E330);
+        appendRadio=api.FindVerified(menuClass,"AppendRadioButtonItem",12,0x173F1F0);
+        appendSubMenu=api.FindVerified(menuClass,"AppendSubMenu",6,0x173FC30);
+        setItemOn=api.FindVerified(item,"set_isOn",1,0x11F57A0);
+        setViewOn=api.FindVerified(itemViewClass,"set_isOn",1,0x172CE10);
+        childViews=api.FindVerified(root,"GetChildItemsInMenu",0,0x1739830);
+        AddHook(api.FindVerified(miniMapView,"beul",1,0x1C08C80),0x1C08C80,
             reinterpret_cast<void*>(&MiniMapMenuHook),reinterpret_cast<void**>(&originalMiniMapMenu));
-        AddHook(verify("fhw","bedm",1,0x1BDD1C0),0x1BDD1C0,reinterpret_cast<void*>(&BigMapMenuHook),reinterpret_cast<void**>(&originalBigMapMenu));
+        AddHook(verify("fkb","beul",1,0x1C619E0),0x1C619E0,reinterpret_cast<void*>(&BigMapMenuHook),reinterpret_cast<void**>(&originalBigMapMenu));
         settingsInstalled=true;
     } catch (const std::exception& e) { Log(std::string("MAP_MENU_SETTINGS_UNAVAILABLE ")+e.what()); }
 }

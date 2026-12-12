@@ -53,8 +53,8 @@ bool Attached(const Ref& control,const Ref& tip,Obj panel) {
 bool Current() {
     Obj panel=nullptr;
     return Available()&&!removing&&toolbarReady&&module->compositor.get()==compositor.get()&&
-        module->FindService("frm")==service.get()&&api.Field(service.get(),"<dzqi>k__BackingField")==manager.get()&&
-        module->FindService("fou")==tooltipService.get()&&
+        module->FindService("ftq")==service.get()&&api.Field(service.get(),"<ebpv>k__BackingField")==manager.get()&&
+        module->FindService("fqy")==tooltipService.get()&&
         api.Call(menu.get(),"get_parent")==parent.get()&&(panel=api.Call(menu.get(),"get_panel"))!=nullptr&&
         (!button.get()||Attached(button,tooltip,panel))&&
         std::all_of(shortcuts.begin(),shortcuts.end(),[&](const ShortcutControl& c){return Attached(c.button,c.tooltip,panel);})&&
@@ -140,25 +140,25 @@ void ToggleHook(Obj owner,Method method) {
 }
 void InstallSoulWidget() {
     if(installed)return;
-    serviceClass=api.Class("Core.dll","","gml");
+    serviceClass=api.Class("Core.dll","","gpj");
     managerClass=api.Class("Core.dll","Core.UILogic.Common","WidgetManager");
     toggleClass=api.Class("Core.dll",Figma,"DofusToggleButtonCustom");
     bindingClass=api.Class("Core.dll","Core.UILogic.Bindings","WidgetManagerBinding");
-    menuToggle=api.FindVerified(bindingClass,"get_tg_modules",0,0x153EFD0);
-    getSize=api.FindVerified(toggleClass,"get_toggleSize",0,0x16F3AF0);
+    menuToggle=api.FindVerified(bindingClass,"get_tg_modules",0,0x15C06C0);
+    getSize=api.FindVerified(toggleClass,"get_toggleSize",0,0x177FAE0);
     tooltipClass=api.Class("Core.dll","Core.UILogic.Components.Tooltips","TooltipManipulator");
-    tooltipCtor=api.FindVerified(tooltipClass,".ctor",6,0x15D16E0);
-    hideTooltip=api.FindVerified(api.Class("Core.dll","Core.UILogic.Components.Tooltips","BaseTooltipManipulator"),"HideTooltip",0,0x15BEC30);
+    tooltipCtor=api.FindVerified(tooltipClass,".ctor",6,0x1646260);
+    hideTooltip=api.FindVerified(api.Class("Core.dll","Core.UILogic.Components.Tooltips","BaseTooltipManipulator"),"HideTooltip",0,0x1637DA0);
     auto extensions=api.Class("UnityEngine.UIElementsModule.dll","UnityEngine.UIElements","VisualElementExtensions");
-    addManipulator=api.FindVerified(extensions,"AddManipulator",2,0x563CDD0);
-    removeManipulator=api.FindVerified(extensions,"RemoveManipulator",2,0x563E270);
-    api.FindVerified(api.Class("UnityEngine.UIElementsModule.dll","UnityEngine.UIElements","VisualElement"),"PlaceBehind",1,0x55AE1B0);
+    addManipulator=api.FindVerified(extensions,"AddManipulator",2,0x516DF60);
+    removeManipulator=api.FindVerified(extensions,"RemoveManipulator",2,0x516F400);
+    api.FindVerified(api.Class("UnityEngine.UIElementsModule.dll","UnityEngine.UIElements","VisualElement"),"PlaceBehind",1,0x50DF3A0);
     const std::pair<const char*,uintptr_t> calls[]={
-        {"set_iconValue",0x1708080},{"set_mainStyle",0x1708630},{"set_mainColor",0x1708560},
-        {"set_toggleSize",0x17087A0},{"SetValueWithoutNotify",0x1706930}};
-    api.FindVerified(toggleClass,".ctor",0,0x17076F0);
+        {"set_iconValue",0x17A31C0},{"set_mainStyle",0x17A3770},{"set_mainColor",0x17A36A0},
+        {"set_toggleSize",0x17A38E0},{"SetValueWithoutNotify",0x17A1A70}};
+    api.FindVerified(toggleClass,".ctor",0,0x17A2830);
     for(auto [name,rva]:calls)api.FindVerified(toggleClass,name,1,rva);
-    AddHook(api.Find(toggleClass,"Toggle",0),0x1706A20,reinterpret_cast<void*>(&ToggleHook),reinterpret_cast<void**>(&originalToggle));
+    AddHook(api.Find(toggleClass,"Toggle",0),0x17A1B60,reinterpret_cast<void*>(&ToggleHook),reinterpret_cast<void**>(&originalToggle));
     installed=true;
 }
 bool SoulWidgetAvailable(){return installed;}
@@ -192,16 +192,16 @@ void TickSoulWidget() {
         if(!soul&&tools.empty()){Report("no-buttons");return;}
         if(GetTickCount64()<nextRefresh)return;
         nextRefresh=GetTickCount64()+600;
-        Ref candidate(module->FindService("frm"));
+        Ref candidate(module->FindService("ftq"));
         if(!Is(candidate.get(),serviceClass)){Missing("widget-service-unavailable",candidate.get());return;}
-        Ref widget(api.Field(candidate.get(),"<dzqi>k__BackingField"));
+        Ref widget(api.Field(candidate.get(),"<ebpv>k__BackingField"));
         if(!Is(widget.get(),managerClass)){Missing("widget-manager-unavailable",widget.get());return;}
-        Ref binding(api.Field(widget.get(),"dzyi"));
+        Ref binding(api.Field(widget.get(),"ebxm"));
         if(!binding.get()||api.object_get_class(binding.get())!=bindingClass){Missing("widget-binding-unavailable",binding.get());return;}
         Ref anchor(api.Invoke(menuToggle,api.object_unbox(binding.get())));
         if(!Is(anchor.get(),toggleClass)){Missing("menu-anchor-unavailable",anchor.get());return;}
         if(!api.Call(anchor.get(),"get_panel")){Missing("menu-anchor-detached",anchor.get());return;}
-        Ref target(api.Call(anchor.get(),"get_parent")),tips(module->FindService("fou"));
+        Ref target(api.Call(anchor.get(),"get_parent")),tips(module->FindService("fqy"));
         if(!target.get()||!tips.get()){Missing("menu-parent-or-tooltip-unavailable");return;}
         int index=api.Value<int>(api.Call(target.get(),"IndexOf",{anchor.get()}));if(index<0){Missing("menu-anchor-not-in-parent");return;}
         parent.reset(target.get());manager.reset(widget.get());service.reset(candidate.get());compositor.reset(module->compositor.get());

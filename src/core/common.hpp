@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
-inline constexpr char ExpectedGameHash[] = "af866f65f0d08eebe9008ffda54462e2814d994c81059fffd766f0d685503ab3";
-inline constexpr char ExpectedMetadataHash[] = "781890cf890114c5231b5bf04595acbceaf8317f7998fd8053c017de1ae23206";
+inline constexpr char ExpectedGameHash[] = "c7f1b6067f1099515618b36a66eecc77638d69e2e832ff0fcb884c0799afdc4b";
+inline constexpr char ExpectedMetadataHash[] = "5539c3b419cdaa4bbafcc4b06fdf80f08ea366ce41fffc17d95c379d20d177fd";
 std::string FileHash(const std::filesystem::path& path);
 std::filesystem::path ModulePath(HMODULE module);
 // The pinned client: both fingerprints are the ones this build was made for.

@@ -33,9 +33,9 @@ struct TestClass {
     const char* name;
     std::vector<TestClass*> children;
 };
-TestClass walkState{"xm", {}}, otherState{"xm", {}}, jumpState{"xt", {}}, pushState{"xw", {}};
-TestClass walk{"xq", {&walkState}}, other{"other", {&otherState}};
-TestClass jump{"xu", {&jumpState}}, push{"xy", {&pushState}}, thrown{"ye", {}};
+TestClass walkState{"xv", {}}, otherState{"xv", {}}, jumpState{"yb", {}}, pushState{"ye", {}};
+TestClass walk{"xy", {&walkState}}, other{"other", {&otherState}};
+TestClass jump{"yc", {&jumpState}}, push{"yg", {&pushState}}, thrown{"ym", {}};
 TestClass intermediate{"intermediate", {&walkState}}, deep{"deep", {&intermediate}};
 const void* assemblies[] = {&walk};
 void* Domain() { return &walk; }
@@ -65,22 +65,22 @@ void TestNestedClasses() {
     api.class_from_name = TopLevel;
     api.class_get_name = ClassName;
     api.class_get_nested_types = NextNested;
-    Require(api.NestedClass(api.Class("Core.dll", "", "xq"), "xm") == &walkState,
+    Require(api.NestedClass(api.Class("Core.dll", "", "xy"), "xv") == &walkState,
             "Private walk state must resolve under xq");
-    Require(api.NestedClass(&other, "xm") == &otherState,
+    Require(api.NestedClass(&other, "xv") == &otherState,
             "Equal nested names under different parents must not alias");
-    Require(api.NestedClass(&jump, "xt") == &jumpState && api.NestedClass(&push, "xw") == &pushState,
+    Require(api.NestedClass(&jump, "yb") == &jumpState && api.NestedClass(&push, "ye") == &pushState,
             "Nested movement states must resolve under their declaring types");
-    Require(api.Class("Core.dll", "", "ye") == &thrown,
+    Require(api.Class("Core.dll", "", "ym") == &thrown,
             "The top-level throw state must keep ordinary class lookup");
     bool topLevelRejected = false, wrongParentRejected = false, descendantRejected = false;
-    try { api.Class("Core.dll", "", "xm"); }
+    try { api.Class("Core.dll", "", "xv"); }
     catch (const std::runtime_error&) { topLevelRejected = true; }
-    try { api.NestedClass(&jump, "xm"); }
+    try { api.NestedClass(&jump, "xv"); }
     catch (const std::runtime_error& error) {
-        wrongParentRejected = std::string(error.what()) == "Nested class unavailable: xu+xm";
+        wrongParentRejected = std::string(error.what()) == "Nested class unavailable: yc+xv";
     }
-    try { api.NestedClass(&deep, "xm"); }
+    try { api.NestedClass(&deep, "xv"); }
     catch (const std::runtime_error&) { descendantRejected = true; }
     Require(topLevelRejected && wrongParentRejected && descendantRejected,
             "Nested resolution must not change top-level semantics, cross parents or search descendants");
@@ -126,7 +126,7 @@ void TestManagedFields() {
     api.class_get_parent=[](Klass k)->Klass {return k==&walk?&other:nullptr;};
     api.class_get_field_from_name=[](Klass k,const char* name)->void* {
         if(k!=&other)return nullptr;
-        if(std::strcmp(name,"dzyi")==0)return &bindingField;
+        if(std::strcmp(name,"ebxm")==0)return &bindingField;
         if(std::strcmp(name,"reference")==0)return &referenceField;
         if(std::strcmp(name,"nullReference")==0)return &nullField;
         return nullptr;
@@ -143,11 +143,11 @@ void TestManagedFields() {
     };
     api.object_unbox=[](Obj box)->void* {Require(box==&bindingBox,"Expected complete binding box");return bindingBox.entries;};
     bindingBox.entries[9]=&referenceTarget;
-    Ref binding(api.Field(&fieldOwner,"dzyi"));
+    Ref binding(api.Field(&fieldOwner,"ebxm"));
     Require(binding.get()==&bindingBox && static_cast<void**>(api.object_unbox(binding.get()))[9]==&referenceTarget,
             "Inline binding must be boxed intact before its value receiver is unboxed");
     Require(api.Field(&fieldOwner,"reference")==&referenceTarget,"Reference field identity must not change");
-    Require(api.Field(&fieldOwner,"nullReference")==nullptr&&api.Field(nullptr,"dzyi")==nullptr,"Null fields/owners remain null");
+    Require(api.Field(&fieldOwner,"nullReference")==nullptr&&api.Field(nullptr,"ebxm")==nullptr,"Null fields/owners remain null");
     bool missing=false;
     try {api.Field(&fieldOwner,"missing");} catch(const std::exception& e) {missing=std::string(e.what())=="Field unavailable: missing";}
     Require(missing&&boxedFieldReads==3,"Missing fields must fail without any copy or box");

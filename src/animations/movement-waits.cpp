@@ -20,15 +20,15 @@ bool MovementAnimationWait(Obj entity, bool nativeResult, uintptr_t caller, uint
 
 bool MonsterAnimationHook(Obj entity, Method method) {
     const auto caller = reinterpret_cast<uintptr_t>(_ReturnAddress());
-    return MovementAnimationWait(entity, originalMonsterAnimation(entity, method), caller, 0x2674FD7);
+    return MovementAnimationWait(entity, originalMonsterAnimation(entity, method), caller, 0x26EB737);
 }
 bool PendingAnimationHook(Obj entity, Method method) {
     const auto caller = reinterpret_cast<uintptr_t>(_ReturnAddress());
-    return MovementAnimationWait(entity, originalPendingAnimation(entity, method), caller, 0x2674FEF);
+    return MovementAnimationWait(entity, originalPendingAnimation(entity, method), caller, 0x26EB74F);
 }
 
 bool AppearanceReady(Obj entity, bool nativeResult, uintptr_t caller) {
-    if (nativeResult || PinnedRva(caller) != 0x2045C53) return nativeResult;
+    if (nativeResult || PinnedRva(caller) != 0x20FF593) return nativeResult;
     try {
         if (InstantWaitsEnabled() && entity && IsCurrentFightEntity(entity)) return true;
     } catch (const std::exception& error) {
@@ -46,20 +46,20 @@ bool AppearanceReadyHook(Obj entity, Method method) {
 
 void InstallInstantMovementWaits() {
     if (!FightEntityCheckAvailable()) throw std::runtime_error("Fight entity check unavailable");
-    auto monster = api.Class("Core.dll", "", "tn");
+    auto monster = api.Class("Core.dll", "", "tt");
     auto animated = api.Class("Ankama.Dofus.Core.Characters.dll", "CoreAnimated", "Animated");
-    api.Native(api.Find(monster, "qgp", 1), 0x1F4AB60);
-    api.Native(api.Find(animated, "daso", 0), 0x773090);
-    api.Native(api.Find(animated, "dbbg", 0), 0x77F820);
-    // duz.uia waits for three animation events only. Returning false here
+    api.Native(api.Find(monster, "qou", 1), 0x1CF7C20);
+    api.Native(api.Find(animated, "dceq", 0), 0x735550);
+    api.Native(api.Find(animated, "dcof", 0), 0x743F10);
+    // dwr.utl waits for three animation events only. Returning false here
     // chooses native ujb before listeners are installed; no timer is skipped.
-    api.NativeAt(0x2674FD2);
-    api.NativeAt(0x2674FEA);
+    api.NativeAt(0x26EB732);
+    api.NativeAt(0x26EB74A);
     // gpj has already applied dasv/dasw. Its native ready branch selects idle
     // and completes without subscribing an animation-end listener. Keep all
     // appearance changes and completion bookkeeping in the original method.
-    api.NativeAt(0x2045C4E);
-    AddNativeHook(0x1F4AB60, reinterpret_cast<void*>(MonsterAnimationHook), reinterpret_cast<void**>(&originalMonsterAnimation));
-    AddNativeHook(0x773090, reinterpret_cast<void*>(PendingAnimationHook), reinterpret_cast<void**>(&originalPendingAnimation));
-    AddNativeHook(0x77F820, reinterpret_cast<void*>(AppearanceReadyHook), reinterpret_cast<void**>(&originalAppearanceReady));
+    api.NativeAt(0x20FF58E);
+    AddNativeHook(0x1CF7C20, reinterpret_cast<void*>(MonsterAnimationHook), reinterpret_cast<void**>(&originalMonsterAnimation));
+    AddNativeHook(0x735550, reinterpret_cast<void*>(PendingAnimationHook), reinterpret_cast<void**>(&originalPendingAnimation));
+    AddNativeHook(0x743F10, reinterpret_cast<void*>(AppearanceReadyHook), reinterpret_cast<void**>(&originalAppearanceReady));
 }

@@ -43,7 +43,7 @@ int64_t pendingMap=0;
 // The Roublard temple under the Amakna cemetery: its interior maps (world -1,
 // subarea 6, all at [10,16]) and the cemetery map of its door, as the game's own
 // graph names them. Its statue teleports to the Temple des Douze and the Domaine
-// des dieux; the game's criteria (ens.wvs) decide who may use them.
+// des dieux; the game's criteria (eps.xle) decide who may use them.
 constexpr int64_t TempleMaps[]={67108864,67109888,67110912,67111936,67112960,67113984,67110147};
 constexpr int64_t TempleDoorMap=82314240;
 bool InTemple(int64_t map) {return std::find(std::begin(TempleMaps),std::end(TempleMaps),map)!=std::end(TempleMaps);}
@@ -66,7 +66,7 @@ template<class Key> Obj Lookup(Obj dictionary,Key key) {
 bool Exact(Obj object,Klass type) {return object&&api.object_get_class(object)==type;}
 bool Session() {
     return module&&module->servicesReady&&!module->stopped&&!module->stopRequested&&
-        module->FindService("fnf")==pathService.get()&&module->FindService("fkq")==dependencies.get();
+        module->FindService("fpj")==pathService.get()&&module->FindService("fmu")==dependencies.get();
 }
 bool Improves(uint64_t uid,int distance,size_t source) {
     if(visited.contains(uid))return false;
@@ -123,15 +123,15 @@ void Seed() {
 }
 }
 void Install() {
-    loaderClass=api.Class("Core.dll","","ezc");filterClass=api.Class("Core.dll","","ens");serviceClass=api.Class("Core.dll","","eza");
+    loaderClass=api.Class("Core.dll","","fbd");filterClass=api.Class("Core.dll","","eps");serviceClass=api.Class("Core.dll","","fbb");
     graphClass=api.Class("Core.dll",Space,"PathFindingData");vertexClass=api.Class("Core.dll",Space,"Vertex");edgeClass=api.Class("Core.dll",Space,"Edge");
-    getGraph=api.FindVerified(loaderClass,"bbno",0,0x19B7A00);
-    init=api.FindVerified(loaderClass,"bbnn",0,0x19B7970);
-    api.FindVerified(loaderClass,".ctor",0,0x19B7910);
-    api.FindVerified(filterClass,".ctor",0,0x17E38E0);
-    initFilter=api.FindVerified(filterClass,"wvo",0,0x17E5FB0);
-    edgeAllowed=api.FindVerified(filterClass,"wvs",1,0x17E6C60);
-    areaAllowed=api.FindVerified(filterClass,"wvt",1,0x17E6E70);
+    getGraph=api.FindVerified(loaderClass,"bcdd",0,0x1A4E220);
+    init=api.FindVerified(loaderClass,"bcdc",0,0x1A4E190);
+    api.FindVerified(loaderClass,".ctor",0,0x1A4E0D0);
+    api.FindVerified(filterClass,".ctor",0,0x185AAD0);
+    initFilter=api.FindVerified(filterClass,"xla",0,0x185D5B0);
+    edgeAllowed=api.FindVerified(filterClass,"xle",1,0x185E260);
+    areaAllowed=api.FindVerified(filterClass,"xlf",1,0x185E470);
 }
 void SetShortcuts(std::vector<Shortcut> next) { shortcuts=std::move(next); }
 void Clear() {
@@ -141,7 +141,7 @@ void Clear() {
 }
 void Begin(std::vector<chat_travel::Destination> candidates,int64_t destination,int64_t source,int sourceZone,bool roublardTemple) {
     Clear();target=destination;current=source;currentZone=sourceZone;templeAllowed=roublardTemple;searchStarted=std::chrono::steady_clock::now();
-    pathService.reset(module->FindService("fnf"));dependencies.reset(module->FindService("fkq"));
+    pathService.reset(module->FindService("fpj"));dependencies.reset(module->FindService("fmu"));
     if(!Exact(pathService.get(),serviceClass)||!dependencies.get())throw std::runtime_error("Native route conditions unavailable");
     for(auto value:candidates)if(value.map>0&&value.known&&value.type==0&&value.cost>=0)choices.push_back(value);
     // An equal route from the current map beats a teleport: no kamas, no loading.
@@ -197,7 +197,7 @@ Result Tick() {
             if(!templeAllowed&&TempleShortcut(pendingMap,*static_cast<int64_t*>(api.FieldAddress(to.get(),"m_mapId"))))continue;
             Ref transitions(api.Field(edge.get(),"m_transitions"));
             if(Count(transitions.get(),128,"transitions")==0)continue;
-            // The exact filters used by ens.wvq: character criteria, then
+            // The exact filters used by the route filter (eps): character criteria, then
             // native areas excluded from automatic travel. No UI/network action.
             if(!api.Value<bool>(api.Invoke(edgeAllowed,nullptr,{edge.get()}))||
                 !api.Value<bool>(api.Invoke(areaAllowed,filter.get(),{edge.get()})))continue;

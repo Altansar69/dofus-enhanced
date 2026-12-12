@@ -31,9 +31,9 @@ struct Owners {
     bool Current() const {
         return module && module->servicesReady && !module->stopped && !module->stopRequested &&
             !module->InCombat() && module->compositor.get() == compositor.get() &&
-            module->FindService("fro") == service.get() && module->FindService("fpm") == mapService.get() &&
-            Read<Obj>(service.get(), FieldAt("wp", "dhbg", 0x40)) == mapService.get() &&
-            Read<Obj>(service.get(), FieldAt("wp", "dhbx", 0xC8)) == registry.get() &&
+            module->FindService("fts") == service.get() && module->FindService("frq") == mapService.get() &&
+            Read<Obj>(service.get(), FieldAt("ww", "disd", 0x40)) == mapService.get() &&
+            Read<Obj>(service.get(), FieldAt("ww", "disu", 0xC8)) == registry.get() &&
             *static_cast<int*>(api.FieldAddress(registry.get(), "_version")) == version &&
             Count(registry.get()) == count &&
             api.Value<bool>(api.Invoke(methods.ready, mapService.get())) &&
@@ -52,7 +52,7 @@ bool CollectAnimated(Obj root, Target& target) {
     for (size_t at = 0; at < pending.size(); ++at) {
         const auto part = pending[at].get();
         if (!part || !api.class_is_assignable_from(methods.animated, api.object_get_class(part))) return false;
-        Ref animator(Read<Obj>(part, FieldAt("CoreAnimated.Animated", "fhro", 0xA8))), renderer(Read<Obj>(part, FieldAt("CoreAnimated.Animated", "fhtg", 0x1E8)));
+        Ref animator(Read<Obj>(part, FieldAt("CoreAnimated.Animated", "fkhi", 0xA8))), renderer(Read<Obj>(part, FieldAt("CoreAnimated.Animated", "fkji", 0x230)));
         const float alpha = Is(animator.get(), methods.animator) && Exists(animator.get()) ?
             Read<float>(animator.get(), FieldAt("Ankama.Animations.Animator2D", "colorModifier", 0x34) + 0xC) : 0;
         if (!std::isfinite(alpha) || alpha <= GlowAlphaClip || alpha > 1.001f || !Visible(renderer.get())) {
@@ -85,8 +85,8 @@ bool CollectAnimated(Obj root, Target& target) {
 }
 bool Collect(Obj focus, uint32_t id, Target& target) {
     if (Is(focus, methods.fixed)) {
-        if (Read<uint32_t>(focus, FieldAt("wl", "<dhap>k__BackingField", 0x30)) != id) return false;
-        Ref element(Read<Obj>(focus, FieldAt("wl", "dham", 0x20)));
+        if (Read<uint32_t>(focus, FieldAt("ws", "<dirm>k__BackingField", 0x30)) != id) return false;
+        Ref element(Read<Obj>(focus, FieldAt("ws", "dirj", 0x20)));
         if (!Is(element.get(), methods.element) || !Exists(element.get())) return false;
         Ref renderer(Read<Obj>(element.get(), FieldAt("Core.Rendering.GameObjects.MapElement", "meshRenderer", 0x20)));
         if (!Visible(renderer.get())) return false;
@@ -94,10 +94,10 @@ bool Collect(Obj focus, uint32_t id, Target& target) {
         return true;
     }
     if (Is(focus, methods.moving)) {
-        if (Read<uint32_t>(focus, FieldAt("wk", "<dhad>k__BackingField", 0x20)) != id) return false;
-        Ref animation(Read<Obj>(focus, FieldAt("wk", "dhaa", 0x10)));
+        if (Read<uint32_t>(focus, FieldAt("wr", "<dira>k__BackingField", 0x20)) != id) return false;
+        Ref animation(Read<Obj>(focus, FieldAt("wr", "diqx", 0x10)));
         if (!Is(animation.get(), methods.animation)) return false;
-        Ref root(Read<Obj>(animation.get(), FieldAt("wq", "dhcd", 0x18)));
+        Ref root(Read<Obj>(animation.get(), FieldAt("wx", "dita", 0x18)));
         return CollectAnimated(root.get(), target);
     }
     return false; // Unknown displayable types are never treated as raw renderers.
@@ -111,45 +111,45 @@ void RequireField(Klass type, const char* name, size_t offset) {
 
 void InstallGlowInteractives() {
     if (methods.installed) return;
-    methods.service = api.Class("Core.dll", "", "wp");
-    methods.wrapper = api.Class("Core.dll", "", "wm");
+    methods.service = api.Class("Core.dll", "", "ww");
+    methods.wrapper = api.Class("Core.dll", "", "wt");
     methods.data = api.Class("Core.dll", "", "dq");
-    methods.fixed = api.Class("Core.dll", "", "wl");
-    methods.moving = api.Class("Core.dll", "", "wk");
-    methods.animation = api.Class("Core.dll", "", "wq");
-    methods.mapService = api.Class("Core.dll", "", "epf");
+    methods.fixed = api.Class("Core.dll", "", "ws");
+    methods.moving = api.Class("Core.dll", "", "wr");
+    methods.animation = api.Class("Core.dll", "", "wx");
+    methods.mapService = api.Class("Core.dll", "", "erf");
     methods.map = api.Class("AleCore.dll", "AleCore.Data.UnityClient", "ClientMapData");
     methods.element = api.Class("Core.dll", "Core.Rendering.GameObjects", "MapElement");
     methods.animated = api.Class("Ankama.Dofus.Core.Characters.dll", "CoreAnimated", "Animated");
     methods.animator = api.Class("Ankama.Animator2D.dll", "Ankama.Animations", "Animator2D");
     methods.renderer = api.Class("UnityEngine.CoreModule.dll", "UnityEngine", "MeshRenderer");
-    RequireField(methods.service, "dhbg", 0x40);
-    RequireField(methods.service, "dhbx", 0xC8);
-    RequireField(methods.wrapper, "dhat", 0x10);
-    RequireField(methods.wrapper, "dhau", 0x18);
-    RequireField(methods.wrapper, "dhav", 0x20);
-    RequireField(methods.data, "dcan", 0x10);
-    RequireField(methods.data, "dcap", 0x18);
-    RequireField(methods.fixed, "dham", 0x20);
-    RequireField(methods.fixed, "<dhap>k__BackingField", 0x30);
-    RequireField(methods.moving, "dhaa", 0x10);
-    RequireField(methods.moving, "<dhad>k__BackingField", 0x20);
-    RequireField(methods.animation, "dhcd", 0x18);
-    RequireField(methods.animated, "fhro", 0xA8);
-    RequireField(methods.animated, "fhtg", 0x1E8);
+    RequireField(methods.service, "disd", 0x40);
+    RequireField(methods.service, "disu", 0xC8);
+    RequireField(methods.wrapper, "dirq", 0x10);
+    RequireField(methods.wrapper, "dirr", 0x18);
+    RequireField(methods.wrapper, "dirs", 0x20);
+    RequireField(methods.data, "ddpo", 0x10);
+    RequireField(methods.data, "ddpq", 0x18);
+    RequireField(methods.fixed, "dirj", 0x20);
+    RequireField(methods.fixed, "<dirm>k__BackingField", 0x30);
+    RequireField(methods.moving, "diqx", 0x10);
+    RequireField(methods.moving, "<dira>k__BackingField", 0x20);
+    RequireField(methods.animation, "dita", 0x18);
+    RequireField(methods.animated, "fkhi", 0xA8);
+    RequireField(methods.animated, "fkji", 0x230);
     RequireField(methods.animator, "colorModifier", 0x34); // Color.a is +12.
     RequireField(methods.element, "meshRenderer", 0x20);
     RequireField(methods.map, "id", 0x18);
-    methods.list = api.FindVerified(methods.service, "qyb", 0, 0x25D3A20);
-    methods.find = api.FindVerified(methods.service, "qyg", 2, 0x25D3D10);
-    methods.ready = api.FindVerified(methods.mapService, "xkj", 0, 0x1831020);
-    methods.mapData = api.FindVerified(methods.mapService, "xkd", 0, 0x11DE480);
-    methods.children = api.FindVerified(methods.animated, "dayr", 0, 0x77C3D0);
+    methods.list = api.FindVerified(methods.service, "rhj", 0, 0x26640F0);
+    methods.find = api.FindVerified(methods.service, "rho", 2, 0x26643E0);
+    methods.ready = api.FindVerified(methods.mapService, "xzx", 0, 0x18CE1A0);
+    methods.mapData = api.FindVerified(methods.mapService, "xzr", 0, 0x11F5730);
+    methods.children = api.FindVerified(methods.animated, "dcku", 0, 0x73E820);
     auto unity = [](const char* type) { return api.Class("UnityEngine.CoreModule.dll", "UnityEngine", type); };
-    methods.exists = api.FindVerified(unity("Object"), "op_Implicit", 1, 0x5400970);
-    methods.enabled = api.FindVerified(unity("Renderer"), "get_enabled", 0, 0x53B9AE0);
-    methods.gameObject = api.FindVerified(unity("Component"), "get_gameObject", 0, 0x53F14E0);
-    methods.active = api.FindVerified(unity("GameObject"), "get_activeInHierarchy", 0, 0x53F9860);
+    methods.exists = api.FindVerified(unity("Object"), "op_Implicit", 1, 0x4F37B20);
+    methods.enabled = api.FindVerified(unity("Renderer"), "get_enabled", 0, 0x4EF1170);
+    methods.gameObject = api.FindVerified(unity("Component"), "get_gameObject", 0, 0x4F28670);
+    methods.active = api.FindVerified(unity("GameObject"), "get_activeInHierarchy", 0, 0x4F30B00);
     methods.installed = true;
 }
 
@@ -161,13 +161,13 @@ Snapshot ReadGlowInteractives() {
     try {
         Owners owners;
         owners.compositor.reset(module->compositor.get());
-        owners.service.reset(module->FindService("fro")); owners.mapService.reset(module->FindService("fpm"));
+        owners.service.reset(module->FindService("fts")); owners.mapService.reset(module->FindService("frq"));
         if (!Is(owners.service.get(), methods.service) || !Is(owners.mapService.get(), methods.mapService)) return result;
         if (!api.Value<bool>(api.Invoke(methods.ready, owners.mapService.get()))) return result;
         owners.map.reset(api.Invoke(methods.mapData, owners.mapService.get()));
         if (!Is(owners.map.get(), methods.map) || !Exists(owners.map.get())) return result;
         owners.mapId = Read<int>(owners.map.get(), FieldAt("AleCore.Data.UnityClient.ClientMapData", "id", 0x18));
-        owners.registry.reset(Read<Obj>(owners.service.get(), FieldAt("wp", "dhbx", 0xC8)));
+        owners.registry.reset(Read<Obj>(owners.service.get(), FieldAt("ww", "disu", 0xC8)));
         if (!owners.mapId || !owners.registry.get()) return result;
         owners.count = Count(owners.registry.get());
         owners.version = *static_cast<int*>(api.FieldAddress(owners.registry.get(), "_version"));
@@ -181,18 +181,18 @@ Snapshot ReadGlowInteractives() {
             if (!owners.Current()) return {};
             Ref wrapper(api.Call(list.get(), "get_Item", {&i}));
             if (!Is(wrapper.get(), methods.wrapper)) continue;
-            const auto id = Read<int64_t>(wrapper.get(), FieldAt("wm", "dhat", 0x10));
+            const auto id = Read<int64_t>(wrapper.get(), FieldAt("wt", "dirq", 0x10));
             if (id <= 0 || id > UINT32_MAX || !seen.insert(id).second || !owners.Contains(id, wrapper.get())) continue;
-            Ref data(Read<Obj>(wrapper.get(), FieldAt("wm", "dhav", 0x20))), focus(Read<Obj>(wrapper.get(), FieldAt("wm", "dhau", 0x18)));
-            if (!Is(data.get(), methods.data) || static_cast<uint32_t>(Read<int>(data.get(), FieldAt("dq", "dcan", 0x10))) != id) continue;
-            Ref skills(Read<Obj>(data.get(), FieldAt("dq", "dcap", 0x18)));
+            Ref data(Read<Obj>(wrapper.get(), FieldAt("wt", "dirs", 0x20))), focus(Read<Obj>(wrapper.get(), FieldAt("wt", "dirr", 0x18)));
+            if (!Is(data.get(), methods.data) || static_cast<uint32_t>(Read<int>(data.get(), FieldAt("dq", "ddpo", 0x10))) != id) continue;
+            Ref skills(Read<Obj>(data.get(), FieldAt("dq", "ddpq", 0x18)));
             const int skillCount = Count(skills.get());
             if (skillCount <= 0 || skillCount > MaxSkills) continue;
             Target target; target.id = id; target.category = GlowCategory::Interactive; target.entity.reset(focus.get());
             if (!Collect(focus.get(), static_cast<uint32_t>(id), target)) continue;
             if (!owners.Current()) return {};
-            if (!owners.Contains(id, wrapper.get()) || Read<Obj>(wrapper.get(), FieldAt("wm", "dhau", 0x18)) != focus.get() ||
-                Read<Obj>(wrapper.get(), FieldAt("wm", "dhav", 0x20)) != data.get()) continue;
+            if (!owners.Contains(id, wrapper.get()) || Read<Obj>(wrapper.get(), FieldAt("wt", "dirr", 0x18)) != focus.get() ||
+                Read<Obj>(wrapper.get(), FieldAt("wt", "dirs", 0x20)) != data.get()) continue;
             result.targets.push_back(std::move(target));
         }
         if (!owners.Current()) return {};

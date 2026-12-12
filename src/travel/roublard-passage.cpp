@@ -373,7 +373,7 @@ namespace {
 void RequireField(Klass type, const char* name, size_t offset) {
     auto field = api.class_get_field_from_name(type, name);
     if (!field && api.class_get_parent) {
-        // A generic base's field (goz<fky.fkw>.eabq of the dialog service).
+        // A generic base's field (grv<T>.ecau of the dialog service).
         if (const auto parent = api.class_get_parent(type)) field = api.class_get_field_from_name(parent, name);
     }
     if (!field || api.field_get_offset(field) != offset) throw std::runtime_error(std::string("Passage field mismatch: ") + name);
@@ -385,32 +385,32 @@ public:
     void Install() {
         constexpr const char* entities = "Core.Services.Entities.EntityInformationServices";
         constexpr const char* menus = "Core.UILogic.Components.ContextMenu.ContextMenuFactory";
-        registry = api.Class("Core.dll", "", "evv");
+        registry = api.Class("Core.dll", "", "exu");
         info = api.Class("Core.dll", entities, "EntityInfo");
         // The entity registry of the current map and its NPC id (integer property
         // 15, read by NpcMenuMaker), as the monster glow reads them.
-        list = api.FindVerified(registry, "baml", 0, 0x19508F0);
-        find = api.FindVerified(registry, "bamm", 2, 0x1950980);
-        id = api.FindVerified(info, "bajh", 0, 0x193DFF0);
-        intTry = api.FindVerified(info, "baks", 2, 0x193EEE0);
+        list = api.FindVerified(registry, "bbcp", 0, 0x19D05F0);
+        find = api.FindVerified(registry, "bbcq", 2, 0x19D0680);
+        id = api.FindVerified(info, "bazl", 0, 0x19CB650);
+        intTry = api.FindVerified(info, "bbaw", 2, 0x19CC540);
         // The NPC context menu: OnNPCMenuClick(view, entity, action) posts the
-        // game's own action message (dgr) on m_messageBus, sent by fcl.bcsn.
+        // game's own action message (dgr) on m_messageBus, sent by fer.bdjn.
         maker = api.Class("Core.dll", menus, "NpcMenuMaker");
-        makerCtor = api.FindVerified(maker, ".ctor", 6, 0x16DA430);
-        menuClick = api.FindVerified(maker, "OnNPCMenuClick", 3, 0x16DA390);
+        makerCtor = api.FindVerified(maker, ".ctor", 6, 0x174ABA0);
+        menuClick = api.FindVerified(maker, "OnNPCMenuClick", 3, 0x174AA80);
         RequireField(maker, "m_entityId", 0x14);
         RequireField(maker, "m_messageBus", 0x18);
-        // The dialog: the service fky (ghd) keeps its UI in goz.eabq under key 0;
+        // The dialog: the service fnc (gka) keeps its UI in grv.ecau under key 0;
         // SelectReply(button) is the reply button's click (it posts dgz with the
         // button's reply id and locks the dialog), OnClose the close button's.
         // Open (dialog creation) shows six empty buttons and keeps the previous
         // question's entity, message and lock; OnNpcDialog sets m_npcEntityId
         // when the question arrives.
-        dialogs = api.Class("Core.dll", "", "ghd");
-        RequireField(dialogs, "eabq", 0x48);
+        dialogs = api.Class("Core.dll", "", "gka");
+        RequireField(dialogs, "ecau", 0x48);
         dialog = api.Class("Core.dll", "Core.UILogic.NpcDialog", "NpcDialog");
-        select = api.FindVerified(dialog, "SelectReply", 1, 0x2A378D0);
-        close = api.FindVerified(dialog, "OnClose", 0, 0x2A34380);
+        select = api.FindVerified(dialog, "SelectReply", 1, 0x2B1ECC0);
+        close = api.FindVerified(dialog, "OnClose", 0, 0x2B1B770);
         RequireField(dialog, "m_npc", 0x1D0);
         RequireField(dialog, "m_currentMsg", 0x1E0);
         RequireField(dialog, "m_repliesIdFromBtn", 0x1E8);
@@ -419,16 +419,16 @@ public:
         RequireField(dialog, "m_npcEntityId", 0x290);
         npcData = api.Class("Ankama.Dofus.Core.DataCenter.dll", "Core.DataCenter.Metadata.Npc", "NpcData");
         RequireField(npcData, "id", 0x10);
-        character = api.Class("Core.dll", "", "esg");
-        localId = api.FindVerified(character, "zcx", 0, 0x18B07F0);
+        character = api.Class("Core.dll", "", "eue");
+        localId = api.FindVerified(character, "zta", 0, 0x1929C10);
         mapInfo = api.FindVerified(api.Class("Ankama.Dofus.Core.DataCenter.dll", "Core.DataCenter.Metadata.World", "MapInformationData"),
-            "GetMapInformationById", 1, 0x7B5980);
+            "GetMapInformationById", 1, 0x7A5A40);
     }
     void Release() { marked.reset(); }
     int64_t Character() override {
-        Ref who(module ? module->FindService("fng") : nullptr);
-        // zcx dereferences esg.dpzj: no character data while it is null.
-        if (!Is(who.get(), character) || !api.Field(who.get(), "dpzj")) return 0;
+        Ref who(module ? module->FindService("fpk") : nullptr);
+        // zcx dereferences eue.drvh: no character data while it is null.
+        if (!Is(who.get(), character) || !api.Field(who.get(), "drvh")) return 0;
         return api.Value<int64_t>(api.Invoke(localId, who.get()));
     }
     bool Locate(int64_t map, int& x, int& y) override {
@@ -481,7 +481,7 @@ public:
         Ref entities(Registry());
         Obj found = nullptr;
         if (!entities.get() || !api.Value<bool>(api.Invoke(find, entities.get(), {&entity, &found})) || !Is(found, info)) return false;
-        Ref data(found), bus(module->FindService("fmz")), who(module->FindService("fng")), npcs(module->FindService("fsq"));
+        Ref data(found), bus(module->FindService("fpd")), who(module->FindService("fpk")), npcs(module->FindService("fuu"));
         if (!bus.get() || !who.get()) return false;
         Ref menu(api.object_new(maker));
         int target = static_cast<int>(entity), action = SpeakAction;
@@ -520,13 +520,13 @@ private:
         return n;
     }
     Obj Registry() const {
-        auto found = module ? module->FindService("fso") : nullptr;
+        auto found = module ? module->FindService("fus") : nullptr;
         return Is(found, registry) ? found : nullptr;
     }
     Obj Ui() const {
-        Ref service(module ? module->FindService("fky") : nullptr);
+        Ref service(module ? module->FindService("fnc") : nullptr);
         if (!Is(service.get(), dialogs)) return nullptr;
-        Ref uis(api.Field(service.get(), "eabq"));
+        Ref uis(api.Field(service.get(), "ecau"));
         if (!uis.get()) return nullptr;
         int key = 0;  // fky.fkw.dutm, the NPC dialog
         Obj value = nullptr;

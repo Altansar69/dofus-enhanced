@@ -45,9 +45,9 @@ GCHandle next=0xA987000000ULL;
 bool nativeRemoveFails=false; int creates=0,disposes=0,nativeWrites=0,writes=0,groupJoins=0,groupLeaves=0,placements=0;
 std::vector<Obj> centeredViews;
 std::function<void()> onConvert;
-std::map<std::string,size_t> offsets{{"dueo",0x98},{"dugq",0x68},{"dugv",0x90},{"dugy",0xA8},
-    {"<dugi>k__BackingField",0x38},{"<dugk>k__BackingField",0x48},{"<dugf>k__BackingField",0x20},{"<duge>k__BackingField",0x18},
-    {"id",0x10},{"<dtwe>k__BackingField",0x10},{"dttw",0x10},{"dttx",0x18},{"dtty",0x20},{"dtwz",0x2D8},{"<dtwx>k__BackingField",0x2D0},{"<dtww>k__BackingField",0x2C8}};
+std::map<std::string,size_t> offsets{{"dwat",0x98},{"dwcn",0x68},{"dwcs",0x90},{"dwcv",0xA8},
+    {"<dwcf>k__BackingField",0x38},{"<dwch>k__BackingField",0x48},{"<dwcc>k__BackingField",0x20},{"<dwcb>k__BackingField",0x18},
+    {"id",0x10},{"<dvsj>k__BackingField",0x10},{"dvqb",0x10},{"dvqc",0x18},{"dvqd",0x20},{"dvte",0x2D8},{"<dvtc>k__BackingField",0x2D0},{"<dvtb>k__BackingField",0x2C8}};
 // Style properties written through Length boxes (value, unit) by the renderer.
 bool LengthProperty(const std::string& p){
     for(const char* name:{"width","height","left","top","right","bottom","fontSize","borderTopLeftRadius","borderTopRightRadius","borderBottomLeftRadius","borderBottomRightRadius"})if(p==name)return true;
@@ -61,16 +61,16 @@ Obj Str(const std::string& text){auto o=Make("String");Get(o).text=text;return o
 Obj Panel(Obj o){return Get(o).parent?Panel(Get(o).parent):Get(o).panel;}
 void Detach(Obj o){auto& p=Get(o);if(p.parent){auto& siblings=Get(p.parent).children;std::erase(siblings,o);p.parent=nullptr;}}
 void Attach(Obj parent,Obj child){Detach(child);Get(parent).children.push_back(child);Get(child).parent=parent;}
-Obj Group(Obj manager,const std::string& name,bool create=false){auto groups=Get(manager).refs["dttw"];auto& list=Get(groups).strings;if(!list.contains(name)){if(!create)return nullptr;list[name]=Make("StringDict");}return list[name];}
-std::vector<Obj> LiveMarkers(Obj owner){auto manager=Get(owner).refs["<dugk>k__BackingField"];std::vector<Obj> result;for(auto& [_,g]:Get(Get(manager).refs["dttw"]).strings)for(auto& [__,m]:Get(g).strings)if(Get(m).owned)result.push_back(m);return result;}
-std::map<std::string,Obj>& PositionGroups(Obj owner){auto manager=Get(owner).refs["<dugk>k__BackingField"];return Get(Get(manager).refs["dtty"]).strings;}
+Obj Group(Obj manager,const std::string& name,bool create=false){auto groups=Get(manager).refs["dvqb"];auto& list=Get(groups).strings;if(!list.contains(name)){if(!create)return nullptr;list[name]=Make("StringDict");}return list[name];}
+std::vector<Obj> LiveMarkers(Obj owner){auto manager=Get(owner).refs["<dwch>k__BackingField"];std::vector<Obj> result;for(auto& [_,g]:Get(Get(manager).refs["dvqb"]).strings)for(auto& [__,m]:Get(g).strings)if(Get(m).owned)result.push_back(m);return result;}
+std::map<std::string,Obj>& PositionGroups(Obj owner){auto manager=Get(owner).refs["<dwch>k__BackingField"];return Get(Get(manager).refs["dvqd"]).strings;}
 Obj GroupLayer(Obj owner){return Get(owner).refs["layer24"];}
 std::vector<Obj> AllOwned(const std::string& type){std::vector<Obj> result;for(auto& p:objects)if(p->owned&&p->type->name==type&&Panel(p.get()))result.push_back(p.get());return result;}
 std::string Key(const Vec2& v){return std::to_string(int(v.x))+","+std::to_string(int(v.y));}
 int IndexIn(Obj parent,Obj child){const auto& c=Get(parent).children;for(size_t i=0;i<c.size();++i)if(c[i]==child)return int(i);return -1;}
 void Initialize(){
     api.object_get_class=[](Obj o)->Klass{return Get(o).type;};
-    api.class_is_assignable_from=[](Klass a,Klass b){return a==b || (static_cast<Class*>(a)->name=="fhw"&&static_cast<Class*>(b)->name=="CartographyBannerView");};
+    api.class_is_assignable_from=[](Klass a,Klass b){return a==b || (static_cast<Class*>(a)->name=="fkb"&&static_cast<Class*>(b)->name=="CartographyBannerView");};
     api.object_new=[](Klass c)->Obj{return Make(static_cast<Class*>(c)->name,true);};
     api.object_unbox=[](Obj o)->void*{return Get(o).value.data();};
     api.string_new=[](const char* s)->Obj{return Str(s);};
@@ -94,8 +94,8 @@ Obj Api::New(Klass type,std::initializer_list<void*> a)const{
 }
 Obj Api::Field(Obj o,const char* n)const{return fake::Get(o).refs[n];}
 std::string Api::String(Obj o)const{return o?fake::Get(o).text:std::string{};}
-void* Api::FieldAddress(Obj o,const char* n)const{auto& p=fake::Get(o);std::string name=n;if(name=="id")return &p.world;if(name=="<dugf>k__BackingField")return &p.zoom;if(name=="<duge>k__BackingField")return &p.duge;
-    if(name=="<dtwx>k__BackingField"){fake::Check(p.type->name=="fgk","Only position groups expose the spread flag");return &p.expanded;}throw std::runtime_error("Unexpected raw field");}
+void* Api::FieldAddress(Obj o,const char* n)const{auto& p=fake::Get(o);std::string name=n;if(name=="id")return &p.world;if(name=="<dwcc>k__BackingField")return &p.zoom;if(name=="<dwcb>k__BackingField")return &p.duge;
+    if(name=="<dvtc>k__BackingField"){fake::Check(p.type->name=="fiq","Only position groups expose the spread flag");return &p.expanded;}throw std::runtime_error("Unexpected raw field");}
 Obj Api::Call(Obj self,const char* n,std::initializer_list<void*> args)const{
     using namespace fake;auto& o=Get(self);std::string name=n;std::vector<void*> a(args);
     if(name=="get_Count")return Box(int(o.type->name=="IntDict"?o.indexed.size():o.strings.size()));
@@ -132,30 +132,30 @@ Obj Api::Invoke(Method method,Obj self,std::initializer_list<void*> args)const{
         auto& root=Get(a[0]);auto p=*static_cast<Vec2*>(a[1]);
         return Box(m.name=="LocalToWorld"?Vec2{root.origin.x+p.x*root.scale.x,root.origin.y+p.y*root.scale.y}:Vec2{(p.x-root.origin.x)/root.scale.x,(p.y-root.origin.y)/root.scale.y});
     }
-    if(m.name=="bepx"){
-        Check(m.rva==0x1C3D080,"Map to pixel RVA");const auto zoom=*static_cast<double*>(a[3]);
+    if(m.name=="bfgt"){
+        Check(m.rva==0x1CBD150,"Map to pixel RVA");const auto zoom=*static_cast<double*>(a[3]);
         return Box(Vec2{float((*static_cast<float*>(a[0])+.5)*100*zoom),float((*static_cast<float*>(a[1])+.5)*100*zoom)});
     }
-    if(m.name=="bepv"){
-        Check(m.rva==0x1C3CE20,"Pixel to map RVA");auto p=*static_cast<Vec2*>(a[0]);auto& root=Get(a[2]);
+    if(m.name=="bfgr"){
+        Check(m.rva==0x1CBCE80,"Pixel to map RVA");auto p=*static_cast<Vec2*>(a[0]);auto& root=Get(a[2]);
         auto result=Box(Vec2{float(std::floor((p.x-root.origin.x)/root.scale.x/(100*root.zoom))),float(std::floor((p.y-root.origin.y)/root.scale.y/(100*root.zoom)))});
         if(onConvert)onConvert();return result;
     }
     auto& o=Get(self);
-    if(m.name=="beus"){
-        Check(m.rva==0x1BEA540&&a.size()==1&&*static_cast<bool*>(a[0]),"Native centering must request current player position");
+    if(m.name=="bflk"){
+        Check(m.rva==0x1C6EC10&&a.size()==1&&*static_cast<bool*>(a[0]),"Native centering must request current player position");
         Check(o.type->name=="CartographyBannerView","Never center the full map from the mini-map control");
         centeredViews.push_back(self);return nullptr;
     }
-    if(m.name=="bedd"){Check(m.rva==0x1B89290&&a.empty(),"Native hint size ABI");return Box(32.0f);} // fhw.bedd: the game's hint size, both views
-    if(m.name=="bexb"){
-        // fhw.bexb: the game's layer of a hint category, created on demand as a child of the map content.
-        Check(m.rva==0x1BF4EE0&&*static_cast<int*>(a[0])==24,"Only the game's position group layer is requested");
-        if(!o.refs["layer24"]){auto layer=Make("VisualElement");Attach(o.refs["dugq"],layer);o.refs["layer24"]=layer;Get(o.refs["<dugk>k__BackingField"]).refs["groupLayer"]=layer;}
+    if(m.name=="beuc"){Check(m.rva==0x1C08710&&a.empty(),"Native hint size ABI");return Box(32.0f);} // fkb.beuc: the game's hint size, both views
+    if(m.name=="bfnt"){
+        // fkb.bfnt: the game's layer of a hint category, created on demand as a child of the map content.
+        Check(m.rva==0x1C79540&&*static_cast<int*>(a[0])==24,"Only the game's position group layer is requested");
+        if(!o.refs["layer24"]){auto layer=Make("VisualElement");Attach(o.refs["dwcn"],layer);o.refs["layer24"]=layer;Get(o.refs["<dwch>k__BackingField"]).refs["groupLayer"]=layer;}
         return o.refs["layer24"];
     }
-    if(m.name==".ctor"&&m.type->name=="fgm"){
-        Check(m.rva==0x1C2F1F0&&a.size()==15&&*static_cast<int*>(a[6])==-1,"Native icon marker ctor ABI");
+    if(m.name==".ctor"&&m.type->name=="fis"){
+        Check(m.rva==0x1C227D0&&a.size()==15&&*static_cast<int*>(a[6])==-1,"Native icon marker ctor ABI");
         const float width=*static_cast<float*>(a[3]),height=*static_cast<float*>(a[4]);
         Check(width==32&&height==32,"The constructor receives the game's own hint size (fhw.bedd): the native placement sizes the root from it");
         o.numbers["size"]=width;
@@ -164,49 +164,49 @@ Obj Api::Invoke(Method method,Obj self,std::initializer_list<void*> args)const{
         Check(Get(a[11]).text.empty()&&*static_cast<uint32_t*>(a[12])==0&&*static_cast<bool*>(a[14]),"No caption or reference id; marker shown");
         Check(Get(a[13]).owned&&Get(a[13]).type->name=="VisualElement","The marker's layer is the mod's own hint layer");
         // The native constructor loads the item image onto the root itself.
-        auto root=Make("VisualElement",true);Get(root).picking=1;Get(root).numbers["icon"]=icon;o.refs["<dtwe>k__BackingField"]=root;o.numbers["icon"]=icon;o.clusterable=true;
+        auto root=Make("VisualElement",true);Get(root).picking=1;Get(root).numbers["icon"]=icon;o.refs["<dvsj>k__BackingField"]=root;o.numbers["icon"]=icon;o.clusterable=true;
         o.refs["id"]=a[0];o.refs["group"]=a[8];o.refs["manager"]=a[9];o.refs["layer"]=a[13];
         o.origin={*static_cast<float*>(a[1]),*static_cast<float*>(a[2])};o.zoom=*static_cast<double*>(a[5]);
         Get(Group(a[9],Get(a[8]).text,true)).strings[Get(a[0]).text]=self;++creates;return nullptr;
     }
-    if(m.name=="beem"){Check(m.rva==0x1B94B20,"Native group enable ABI");Get(o.refs["dttx"]).strings[Get(a[0]).text]=a[0];return nullptr;}
-    if(m.name=="beec"){auto group=Group(self,Get(a[1]).text);return group?Get(group).strings[Get(a[0]).text]:nullptr;}
-    if(m.name=="bedx"){
-        Check(m.rva==0x1B938F0&&o.type->name=="fga","Native position group registration ABI");
+    if(m.name=="bevl"){Check(m.rva==0x1C0E5E0,"Native group enable ABI");Get(o.refs["dvqc"]).strings[Get(a[0]).text]=a[0];return nullptr;}
+    if(m.name=="bevb"){auto group=Group(self,Get(a[1]).text);return group?Get(group).strings[Get(a[0]).text]:nullptr;}
+    if(m.name=="beuw"){
+        Check(m.rva==0x1C0D3B0&&o.type->name=="fig","Native position group registration ABI");
         auto& marker=Get(a[1]);Check(marker.clusterable,"Position groups accept only opted-in markers");
         Check(Key(*static_cast<Vec2*>(a[0]))==Key(Vec2{float(std::round(marker.origin.x/100-.5)),float(std::round(marker.origin.y/100-.5))}),"Group key must be the marker's map coordinates");
         Check(a[2]==o.refs["groupLayer"]&&a[2]!=nullptr,"Position groups live in the game's own group layer");
-        auto& groups=Get(o.refs["dtty"]).strings;auto& cluster=groups[Key(*static_cast<Vec2*>(a[0]))];
-        if(!cluster){cluster=Make("fgk",true);Get(cluster).refs["dtwz"]=Make("Label",true);Get(Get(cluster).refs["dtwz"]).text="";Get(cluster).refs["<dtww>k__BackingField"]=cluster;Attach(a[2],cluster);}
-        Get(Get(cluster).refs["dtwz"]).text=std::to_string(Get(cluster).strings.size()+1); // native: member count
+        auto& groups=Get(o.refs["dvqd"]).strings;auto& cluster=groups[Key(*static_cast<Vec2*>(a[0]))];
+        if(!cluster){cluster=Make("fiq",true);Get(cluster).refs["dvte"]=Make("Label",true);Get(Get(cluster).refs["dvte"]).text="";Get(cluster).refs["<dvtb>k__BackingField"]=cluster;Attach(a[2],cluster);}
+        Get(Get(cluster).refs["dvte"]).text=std::to_string(Get(cluster).strings.size()+1); // native: member count
         Check(!marker.refs["cluster"],"A marker joins one position group");
         Get(cluster).strings[Get(marker.refs["id"]).text]=a[1];marker.refs["cluster"]=cluster;++groupJoins;return nullptr;
     }
-    if(m.name=="bedz"){
-        Check(m.rva==0x1B93D00&&o.type->name=="fga","Native position group lookup ABI");
-        auto& groups=Get(o.refs["dtty"]).strings;auto it=groups.find(Key(*static_cast<Vec2*>(a[0])));return it==groups.end()?nullptr:it->second;
+    if(m.name=="beuy"){
+        Check(m.rva==0x1C0D800&&o.type->name=="fig","Native position group lookup ABI");
+        auto& groups=Get(o.refs["dvqd"]).strings;auto it=groups.find(Key(*static_cast<Vec2*>(a[0])));return it==groups.end()?nullptr:it->second;
     }
-    if(m.name=="bedy"){
-        Check(m.rva==0x1B93B40&&o.type->name=="fga","Native position group removal ABI");
+    if(m.name=="beux"){
+        Check(m.rva==0x1C0D600&&o.type->name=="fig","Native position group removal ABI");
         auto& marker=Get(a[0]);auto cluster=marker.refs["cluster"];if(!cluster)return nullptr; // native: no group contains it, nothing to do
         Get(cluster).strings.erase(Get(marker.refs["id"]).text);marker.refs["cluster"]=nullptr;++groupLeaves;
-        if(Get(cluster).strings.empty()){Detach(cluster);std::erase_if(Get(o.refs["dtty"]).strings,[&](const auto& entry){return entry.second==cluster;});}
+        if(Get(cluster).strings.empty()){Detach(cluster);std::erase_if(Get(o.refs["dvqd"]).strings,[&](const auto& entry){return entry.second==cluster;});}
         return nullptr;
     }
-    if(m.name=="beft"){
-        Check(m.rva==0x1C2F550&&o.type->name=="fgm"&&a.size()==3,"Native icon marker placement ABI");
+    if(m.name=="bews"){
+        Check(m.rva==0x1C22EA0&&o.type->name=="fis"&&a.size()==3,"Native icon marker placement ABI");
         Check(o.refs["cluster"]!=nullptr,"Position after joining the group so the group is placed too");
         Check(a[0]==o.refs["layer"],"The placement layer is the one given to the constructor (the native code ignores any other)");
         const double zoom=*static_cast<double*>(a[1]),scale=*static_cast<double*>(a[2]);
         Check(std::isfinite(zoom)&&zoom>0&&std::isfinite(scale)&&scale>0,"Finite positive zoom and scale");
         o.numbers["zoom"]=zoom;o.numbers["scale"]=scale;++placements;
-        Attach(a[0],o.refs["<dtwe>k__BackingField"]);return nullptr;
+        Attach(a[0],o.refs["<dvsj>k__BackingField"]);return nullptr;
     }
-    if(m.name=="begd"){
-        Check(m.rva==0x1C2F650&&o.type->name=="fgm","Native icon marker dispose ABI");
+    if(m.name=="bexc"){
+        Check(m.rva==0x1C22FA0&&o.type->name=="fis","Native icon marker dispose ABI");
         if(nativeRemoveFails)throw std::runtime_error("Synthetic dispose failure");
         Check(!o.refs["cluster"],"Dispose must follow position group removal");
-        auto root=o.refs["<dtwe>k__BackingField"];Detach(root);
+        auto root=o.refs["<dvsj>k__BackingField"];Detach(root);
         auto group=Group(o.refs["manager"],Get(o.refs["group"]).text);if(group)Get(group).strings.erase(Get(o.refs["id"]).text);++disposes;return nullptr;
     }
     throw std::runtime_error("Unexpected fake invocation: "+m.name);
@@ -229,22 +229,22 @@ using namespace fake;using namespace resourceMap;
 struct Fixture {
     Module state{std::filesystem::path{}};Obj service{},dictionary{},banner{},full{};uint64_t now=1000;
     Fixture(){module=&state;state.ready=true;state.servicesReady=true;state.settings.resourceMapEnabled=true;state.settings.resourceMapItems={1,2};
-        state.compositor.reset(Make("Compositor"));services["fng"]=Make("Player");
-        service=services["fkc"]=Make("fhk");dictionary=Make("IntDict");Get(service).refs["dueo"]=dictionary;
+        state.compositor.reset(Make("Compositor"));services["fpk"]=Make("Player");
+        service=services["fmh"]=Make("fjq");dictionary=Make("IntDict");Get(service).refs["dwat"]=dictionary;
         banner=View(0);full=View(1);nativeRemoveFails=false;creates=disposes=nativeWrites=groupJoins=groupLeaves=placements=0;onConvert={};centeredViews.clear();
         fakePlacements={{10,1,1,1,1,4,false},{10,1,1,1,2,2,false},{11,1,3,2,1,5,true},{20,2,1,1,1,99,false}};
     }
-    Obj View(int key){auto owner=Make(key?"fhw":"CartographyBannerView");auto root=Make("NativeRoot"),host=Make("NativeHost");Get(host).panel=Make("Panel");Attach(host,root);
-        auto world=Make("WorldMapData"),manager=Make("fga");Get(manager).refs["dttw"]=Make("StringDict");Get(manager).refs["dttx"]=Make("StringDict");Get(manager).refs["dtty"]=Make("StringDict");
-        Get(owner).refs={{"dugq",root},{"<dugi>k__BackingField",world},{"<dugk>k__BackingField",manager},{"dugv",service},{"dugy",services["fng"]}};
+    Obj View(int key){auto owner=Make(key?"fkb":"CartographyBannerView");auto root=Make("NativeRoot"),host=Make("NativeHost");Get(host).panel=Make("Panel");Attach(host,root);
+        auto world=Make("WorldMapData"),manager=Make("fig");Get(manager).refs["dvqb"]=Make("StringDict");Get(manager).refs["dvqc"]=Make("StringDict");Get(manager).refs["dvqd"]=Make("StringDict");
+        Get(owner).refs={{"dwcn",root},{"<dwcf>k__BackingField",world},{"<dwch>k__BackingField",manager},{"dwcs",service},{"dwcv",services["fpk"]}};
         Get(dictionary).indexed[key]=owner;return owner;}
-    Obj Root(Obj view){return Get(view).refs["dugq"];}
+    Obj Root(Obj view){return Get(view).refs["dwcn"];}
     void Tick(){now+=250;PumpRender(now);}
     ~Fixture(){nativeRemoveFails=false;onConvert={};RestoreRender();Check(!RenderCleanupPending(),"Renderer cleanup pending");state.compositor.reset();module=nullptr;Check(handles.empty(),"Renderer leaked GC roots");}
 };
-Obj MarkerRoot(Obj m){return Get(m).refs.at("<dtwe>k__BackingField");}
+Obj MarkerRoot(Obj m){return Get(m).refs.at("<dvsj>k__BackingField");}
 Obj MarkerLabel(Obj m){const auto& children=Get(MarkerRoot(m)).children;Check(children.size()==1,"One quantity label per native marker: the image is the root's own background");auto c=children.front();Check(Get(c).type->name=="Label","Quantity label missing");return c;}
-Obj ModLayer(Obj owner){for(auto c:Get(Get(owner).refs["dugq"]).children)if(Get(c).owned&&Get(c).type->name=="VisualElement")return c;return nullptr;}
+Obj ModLayer(Obj owner){for(auto c:Get(Get(owner).refs["dwcn"]).children)if(Get(c).owned&&Get(c).type->name=="VisualElement")return c;return nullptr;}
 int Display(Obj element){int value=0;const auto& styles=Get(element).styles;if(!styles.contains("display"))return 0;std::memcpy(&value,styles.at("display").data(),4);return value;}
 float StyleValue(Obj element,const char* name){float value=0;std::memcpy(&value,Get(element).styles.at(name).data(),4);return value;}
 int StyleUnit(Obj element,const char* name){int unit=0;std::memcpy(&unit,Get(element).styles.at(name).data()+4,4);return unit;}
@@ -306,32 +306,32 @@ void NativePositionGroups(){Fixture f;f.Tick();
 }
 void GroupTotalsAndSpread(){Fixture f;f.Tick();
     auto& groups=PositionGroups(f.full);const auto shared=groups.at("1,1"),single=groups.at("3,2");
-    Check(Get(Get(shared).refs["dtwz"]).text=="6","The collapsed group badge shows the cell's total quantity instead of the member count");
+    Check(Get(Get(shared).refs["dvte"]).text=="6","The collapsed group badge shows the cell's total quantity instead of the member count");
     std::vector<Obj> sharedMarkers,singleMarkers;
     for(auto m:LiveMarkers(f.full))(Get(m).refs.at("cluster")==shared?sharedMarkers:singleMarkers).push_back(m);
     Check(sharedMarkers.size()==2&&singleMarkers.size()==1,"Markers found per group");
     for(auto m:sharedMarkers)Check(Display(MarkerLabel(m))==1,"Per-resource badges stay hidden while the group is collapsed");
-    Check(Display(MarkerLabel(singleMarkers.front()))==0&&Get(Get(single).refs["dtwz"]).text=="1","A lone resource keeps its own badge and the game's own group badge");
+    Check(Display(MarkerLabel(singleMarkers.front()))==0&&Get(Get(single).refs["dvte"]).text=="1","A lone resource keeps its own badge and the game's own group badge");
     Get(shared).expanded=true;const auto before=writes;f.Tick();
     for(auto m:sharedMarkers)Check(Display(MarkerLabel(m))==0,"Per-resource badges show while the game spreads the group");
     Check(writes==before+2,"Spreading rewrites only the two badge displays");
-    Get(Get(shared).refs["dtwz"]).text="2";f.Tick();
-    Check(Get(Get(shared).refs["dtwz"]).text=="6","The game's own member-count refresh is overridden again by the total");
+    Get(Get(shared).refs["dvte"]).text="2";f.Tick();
+    Check(Get(Get(shared).refs["dvte"]).text=="6","The game's own member-count refresh is overridden again by the total");
     Get(shared).expanded=false;f.Tick();
     for(auto m:sharedMarkers)Check(Display(MarkerLabel(m))==1,"Collapsing hides the per-resource badges again");
     const auto settled=writes;f.Tick();Check(writes==settled,"A settled group causes no writes");
     // One of the game's own hints (a drill, an attitude) shares the cell: the
     // collapsed badge still shows the resource total, never the member count.
-    Get(shared).strings["drill"]=Make("fgm",true);Get(Get(shared).refs["dtwz"]).text="3";f.Tick();
-    Check(Get(Get(shared).refs["dtwz"]).text=="6","With a game hint in the group, the collapsed badge still shows the cell's resource total");
+    Get(shared).strings["drill"]=Make("fis",true);Get(Get(shared).refs["dvte"]).text="3";f.Tick();
+    Check(Get(Get(shared).refs["dvte"]).text=="6","With a game hint in the group, the collapsed badge still shows the cell's resource total");
     for(auto m:sharedMarkers)Check(Display(MarkerLabel(m))==1,"Per-resource badges stay hidden in a collapsed mixed group");
     Get(shared).expanded=true;f.Tick();for(auto m:sharedMarkers)Check(Display(MarkerLabel(m))==0,"A spread mixed group shows the per-resource badges");
-    Get(shared).expanded=false;Get(shared).strings.erase("drill");f.Tick();Check(Get(Get(shared).refs["dtwz"]).text=="6","The total stays once the game hint leaves");
+    Get(shared).expanded=false;Get(shared).strings.erase("drill");f.Tick();Check(Get(Get(shared).refs["dvte"]).text=="6","The total stays once the game hint leaves");
     // A lone resource stacked with a game hint: its quantity on the group
     // badge, its own badge only once the stack is spread.
     const auto lone=Get(MarkerLabel(singleMarkers.front())).text;
-    Get(single).strings["attitude"]=Make("fgm",true);Get(Get(single).refs["dtwz"]).text="2";f.Tick();
-    Check(Get(Get(single).refs["dtwz"]).text==lone&&Display(MarkerLabel(singleMarkers.front()))==1,"A lone resource stacked with a game hint shows its quantity on the group badge");
+    Get(single).strings["attitude"]=Make("fis",true);Get(Get(single).refs["dvte"]).text="2";f.Tick();
+    Check(Get(Get(single).refs["dvte"]).text==lone&&Display(MarkerLabel(singleMarkers.front()))==1,"A lone resource stacked with a game hint shows its quantity on the group badge");
     Get(single).expanded=true;f.Tick();Check(Display(MarkerLabel(singleMarkers.front()))==0,"Its own badge shows once the game spreads the stack");
     Get(single).expanded=false;Get(single).strings.erase("attitude");f.Tick();
     Check(Display(MarkerLabel(singleMarkers.front()))==0,"Alone again, the resource keeps its own badge");
@@ -339,13 +339,13 @@ void GroupTotalsAndSpread(){Fixture f;f.Tick();
     const auto created=creates;
     for(auto m:LiveMarkers(f.full)){auto group=Group(Get(m).refs["manager"],Get(Get(m).refs["group"]).text);Get(group).strings.erase(Get(Get(m).refs["id"]).text);Get(m).refs["cluster"]=nullptr;}
     groups.clear();f.Tick();
-    Check(creates==created+3&&LiveMarkers(f.full).size()==3&&groups.size()==2&&Get(Get(groups.at("1,1")).refs["dtwz"]).text=="6","After a native reset the markers and their groups are recreated with the total");
+    Check(creates==created+3&&LiveMarkers(f.full).size()==3&&groups.size()==2&&Get(Get(groups.at("1,1")).refs["dvte"]).text=="6","After a native reset the markers and their groups are recreated with the total");
 }
 void PanZoomAndWorld(){Fixture f;f.Tick();auto old=LiveMarkers(f.full).front();
     Get(f.Root(f.full)).origin={-5000,-5000};f.Tick();Check(LiveMarkers(f.full).empty(),"Viewport pan must cull offscreen cells");
-    Get(f.Root(f.full)).origin={};Get(Get(f.full).refs["<dugi>k__BackingField"]).world=2;f.Tick();Check(LiveMarkers(f.full).size()==1,"Viewed world must select correct map data");
+    Get(f.Root(f.full)).origin={};Get(Get(f.full).refs["<dwcf>k__BackingField"]).world=2;f.Tick();Check(LiveMarkers(f.full).size()==1,"Viewed world must select correct map data");
     Get(f.Root(f.banner)).scale={2,2};Get(f.Root(f.banner)).clip={0,0,300,300};f.Tick();Check(LiveMarkers(f.banner).size()==2,"Native panel scale/viewport query must cull correctly");
-    Check(!Get(old).refs["<dtwe>k__BackingField"]||!Panel(Get(old).refs["<dtwe>k__BackingField"]),"Old marker remained attached");
+    Check(!Get(old).refs["<dvsj>k__BackingField"]||!Panel(Get(old).refs["<dvsj>k__BackingField"]),"Old marker remained attached");
     // A level of detail change (zoom) re-places the reused markers like the game's refresh.
     const auto before=placements,created=creates;Get(f.full).zoom=2;f.Tick();
     Check(creates==created&&placements>before,"A zoom change re-places the existing markers without recreating them");
@@ -357,7 +357,7 @@ void HiddenReplacedStopped(){Fixture f;f.Tick();auto oldRoot=f.Root(f.banner);Ge
 void FailClosedAndRetry(){Fixture f;f.Tick();nativeRemoveFails=true;f.state.settings.resourceMapEnabled=false;f.state.settings.resourceMiniMapEnabled=false;f.Tick();Check(RenderCleanupPending(),"Failed cleanup must retain ownership");auto before=creates;
     f.state.settings.resourceMapEnabled=true;f.state.settings.resourceMiniMapEnabled=true;f.Tick();Check(creates==before,"No replacements while cleanup is pending");
     nativeRemoveFails=false;f.Tick();Check(LiveMarkers(f.banner).size()==3,"Cleanup recovery did not restore rendering");
-    onConvert=[&]{services["fkc"]=nullptr;};f.Tick();Check(!RenderCleanupPending(),"Stale service snapshot must clean rendered markers");
+    onConvert=[&]{services["fmh"]=nullptr;};f.Tick();Check(!RenderCleanupPending(),"Stale service snapshot must clean rendered markers");
 }
 void NativeRefreshAndCollision(){Fixture f;f.Tick();auto m=LiveMarkers(f.banner).front();auto& marker=Get(m);auto group=Group(marker.refs["manager"],Get(marker.refs["group"]).text);
     auto replacement=Make("ForeignMarker");Get(group).strings[Get(marker.refs["id"]).text]=replacement;

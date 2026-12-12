@@ -35,10 +35,10 @@ Obj Root(const Menu& menu) {
     return root && api.Call(root, "get_menuData") == menu.menu.get() ? root : nullptr;
 }
 bool Fresh(const Menu& menu) {
-    if (!Available() || api.Field(menu.maker.get(),"m_data")!=menu.entity.get() || module->cached.get()!=menu.cached.get() || module->FindService("fns")!=menu.roleplay.get() ||
-        module->FindService("fsr")!=menu.statics.get()) return false;
-    Ref context(api.Field(menu.roleplay.get(), "dqst"));
-    if (!context.get() || context.get()!=menu.context.get() || std::string(api.class_get_name(api.object_get_class(context.get()))) != "epk" ||
+    if (!Available() || api.Field(menu.maker.get(),"m_data")!=menu.entity.get() || module->cached.get()!=menu.cached.get() || module->FindService("fpx")!=menu.roleplay.get() ||
+        module->FindService("fuv")!=menu.statics.get()) return false;
+    Ref context(api.Field(menu.roleplay.get(), "dsou"));
+    if (!context.get() || context.get()!=menu.context.get() || std::string(api.class_get_name(api.object_get_class(context.get()))) != "erk" ||
         api.Invoke(rpService, context.get())!=menu.roleplay.get() || api.Invoke(staticService, context.get())!=menu.statics.get()) return false;
     Ref collection(api.Invoke(entities, context.get()));
     int64_t id = api.Value<int64_t>(api.Invoke(entityId, menu.entity.get()));
@@ -46,11 +46,11 @@ bool Fresh(const Menu& menu) {
     if (!collection.get() || collection.get()!=menu.collection.get() || !api.Value<bool>(api.Invoke(findEntity, collection.get(), {&id,&found})) || found!=menu.entity.get()) return false;
     Ref groups(api.Invoke(store,menu.statics.get()));
     found = nullptr;
-    return groups.get() && api.Value<bool>(api.Invoke(api.FindVerified(api.object_get_class(groups.get()),"baqa",2,0x3BC3150),groups.get(),{&id,&found})) && found==menu.group.get();
+    return groups.get() && api.Value<bool>(api.Invoke(api.FindVerified(api.object_get_class(groups.get()),"bbgf",2,0x37083F0),groups.get(),{&id,&found})) && found==menu.group.get();
 }
 int Highest(const Menu& menu) {
     if (!Fresh(menu)) return 0;
-    Ref variants(api.Field(menu.group.get(), "dqys"));
+    Ref variants(api.Field(menu.group.get(), "dsus"));
     struct Adjusted { int id, level; bool used = false; };
     std::vector<Adjusted> adjusted;
     if (Count(variants.get())>0) {
@@ -59,15 +59,15 @@ int Highest(const Menu& menu) {
         for (int i=0,n=Count(copy.get());i<n;++i) {
             Ref monster(api.Call(copy.get(),"get_Item",{&i}));
             if (!monster.get()) return 0;
-            adjusted.push_back({*static_cast<int*>(api.FieldAddress(monster.get(),"dcgq")),
-                *static_cast<int*>(api.FieldAddress(monster.get(),"dcgs")),false});
+            adjusted.push_back({*static_cast<int*>(api.FieldAddress(monster.get(),"ddvr")),
+                *static_cast<int*>(api.FieldAddress(monster.get(),"ddvt")),false});
         }
     }
     int highest=0; bool capturable=false, metadataMissing=false;
     auto add=[&](Obj monster) {
         if (!monster) throw std::runtime_error("Incomplete monster group");
-        int value=*static_cast<int*>(api.FieldAddress(monster,"dcgs"));
-        const int id=*static_cast<int*>(api.FieldAddress(monster,"dcgq"));
+        int value=*static_cast<int*>(api.FieldAddress(monster,"ddvt"));
+        const int id=*static_cast<int*>(api.FieldAddress(monster,"ddvr"));
         Ref data(captureData.Find(id));
         if (!data.get() || std::string(api.class_get_name(api.object_get_class(data.get()))) != "MonsterData") metadataMissing=true;
         else if (captureData.Eligible(data.get())) capturable=true;
@@ -77,8 +77,8 @@ int Highest(const Menu& menu) {
         if (value<=0 || value>10000) throw std::runtime_error("Invalid monster level");
         highest=std::max(highest,value);
     };
-    add(api.Field(menu.group.get(),"dqyq"));
-    Ref monsters(api.Field(menu.group.get(),"dqyr"));
+    add(api.Field(menu.group.get(),"dsuq"));
+    Ref monsters(api.Field(menu.group.get(),"dsur"));
     for (int i=0,n=Count(monsters.get());i<n;++i) add(api.Call(monsters.get(),"get_Item",{&i}));
     return capturable && !metadataMissing ? highest : 0;
 }
@@ -93,13 +93,13 @@ Obj CreateHook(Obj maker, Method method) {
         next->roleplay.reset(api.Field(maker,"m_rolePlayEntitiesService"));
         next->statics.reset(api.Field(maker,"m_staticInfoService"));
         if (!next->entity.get() || !next->statics.get() || !next->roleplay.get()) return result;
-        next->context.reset(api.Field(next->roleplay.get(),"dqst"));
-        if (!next->context.get() || std::string(api.class_get_name(api.object_get_class(next->context.get())))!="epk") return result;
+        next->context.reset(api.Field(next->roleplay.get(),"dsou"));
+        if (!next->context.get() || std::string(api.class_get_name(api.object_get_class(next->context.get())))!="erk") return result;
         next->collection.reset(api.Invoke(entities,next->context.get()));
         int64_t id=api.Value<int64_t>(api.Invoke(entityId,next->entity.get()));
         Ref groups(api.Invoke(store,next->statics.get()));
         Obj group=nullptr;
-        if (groups.get() && api.Value<bool>(api.Invoke(api.FindVerified(api.object_get_class(groups.get()),"baqa",2,0x3BC3150),groups.get(),{&id,&group}))) next->group.reset(group);
+        if (groups.get() && api.Value<bool>(api.Invoke(api.FindVerified(api.object_get_class(groups.get()),"bbgf",2,0x37083F0),groups.get(),{&id,&group}))) next->group.reset(group);
         const int highest=next->group.get() ? Highest(*next) : 0;
         if (highest == 0) return result;
         const auto* required=soul::RequiredStone(highest);
@@ -107,7 +107,7 @@ Obj CreateHook(Obj maker, Method method) {
         bool disabled=true; int icon=94;
         if (required) {
             next->required=required->genericId;
-            Ref inventory(module->FindService("fmo"));
+            Ref inventory(module->FindService("fos"));
             const auto contents=inventory.get()?soul::ReadInventory(inventory.get()):soul::InventorySnapshot{};
             const auto selected=soul::SelectStone(*required,contents);
             const auto power=std::to_string(required->power);
@@ -142,7 +142,7 @@ bool HandleSoulGroupMenuCallback(managed::Obj callback, managed::Obj view) {
             api.Value<bool>(api.Call(owned->item.get(),"get_disabled")) || !Fresh(*owned)) return true;
         const auto* required=soul::RequiredStone(Highest(*owned));
         if (!required || required->genericId!=owned->required) return true;
-        Ref inventory(module->FindService("fmo")); if (!inventory.get()) return true;
+        Ref inventory(module->FindService("fos")); if (!inventory.get()) return true;
         const auto selected=soul::SelectStone(*required,soul::ReadInventory(inventory.get()));
         if (selected.equipped || !selected.uid || !Fresh(*owned)) return true;
         owned->armed=false;
@@ -173,15 +173,15 @@ void InstallSoulGroupMenu() {
     const auto verify=[](const char* ns,const char* type,const char* name,int argc,uintptr_t rva) {
         return api.FindVerified(api.Class("Core.dll",ns,type),name,argc,rva);
     };
-    append=verify(MenuSpace,"DofusContextualMenu","AppendDefaultItem",13,0x16C8650);
-    entityId=verify("Core.Services.Entities.EntityInformationServices","EntityInfo","bajh",0,0x193DFF0);
-    store=verify("","ewa","bapo",0,0x733650);
-    variant=verify("","evh","bafy",1,0x192EE50);
-    entities=verify("","epk","xmg",0,0x68E2D0);
-    rpService=verify("","epk","xmp",0,0x947E20);
-    staticService=verify("","epk","xmi",0,0x733650);
-    findEntity=verify("","evv","bamm",2,0x1950980);
-    auto create=verify(MakerSpace,"MonsterGroupMenuMaker","CreateMenu",0,0x16D8CE0);
-    AddHook(create,0x16D8CE0,reinterpret_cast<void*>(&CreateHook),reinterpret_cast<void**>(&originalCreate));
+    append=verify(MenuSpace,"DofusContextualMenu","AppendDefaultItem",13,0x173EBC0);
+    entityId=verify("Core.Services.Entities.EntityInformationServices","EntityInfo","bazl",0,0x19CB650);
+    store=verify("","exz","bbft",0,0x719280);
+    variant=verify("","exg","bawf",1,0x19B0DB0);
+    entities=verify("","erk","ybv",0,0x6702C0);
+    rpService=verify("","erk","yce",0,0x937740);
+    staticService=verify("","erk","ybx",0,0x719280);
+    findEntity=verify("","exu","bbcq",2,0x19D0680);
+    auto create=verify(MakerSpace,"MonsterGroupMenuMaker","CreateMenu",0,0x1749430);
+    AddHook(create,0x1749430,reinterpret_cast<void*>(&CreateHook),reinterpret_cast<void**>(&originalCreate));
     installed=true;
 }

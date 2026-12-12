@@ -50,7 +50,7 @@ bool MenuAvailable() {
         module && module->ready && module->servicesReady && !module->stopped && !module->stopRequested &&
         module->settings.soulReminder && module->cached.get() == state.cached.get() &&
         module->compositor.get() == state.compositor.get() &&
-        module->FindService("fpt") == state.dependencies.get() && module->FindService("fpz") == state.contextService.get() &&
+        module->FindService("frw") == state.dependencies.get() && module->FindService("fsc") == state.contextService.get() &&
         state.window.get() && state.menuButton.get() && api.Call(state.window.get(), "get_panel") &&
         api.Call(state.menuButton.get(), "get_panel") == api.Call(state.window.get(), "get_panel") &&
         api.Field(state.header.get(), "rightButton") == state.menuButton.get() &&
@@ -357,13 +357,13 @@ void Create(Obj root, int x, int y) {
     state.x = state.inputX = state.savedX = std::clamp(x, 0, 100000);
     state.y = state.inputY = state.savedY = std::clamp(y, 0, 100000);
     if (!module) throw std::runtime_error("Soul panel session unavailable");
-    state.dependencies.reset(module->FindService("fpt"));
-    if (!state.dependencies.get() || api.object_get_class(state.dependencies.get()) != api.Class("Core.dll","","goc"))
+    state.dependencies.reset(module->FindService("frw"));
+    if (!state.dependencies.get() || api.object_get_class(state.dependencies.get()) != api.Class("Core.dll","","gqy"))
         throw std::runtime_error("Native widget dependencies unavailable");
-    state.cached.reset(api.Call(state.dependencies.get(), "bfri"));
-    state.input.reset(api.Call(state.dependencies.get(), "bfre"));
+    state.cached.reset(api.Call(state.dependencies.get(), "bghz"));
+    state.input.reset(api.Call(state.dependencies.get(), "bghv"));
     if (state.cached.get() != module->cached.get() || !state.input.get() ||
-        api.object_get_class(state.input.get()) != api.Class("Core.dll","","eqo"))
+        api.object_get_class(state.input.get()) != api.Class("Core.dll","","esm"))
         throw std::runtime_error("Native widget services do not match current session");
     bool no = false, yes = true;
     Ref title(api.string_new("Pierre d'\xC3\xA2me")), empty(api.string_new(""));
@@ -386,9 +386,9 @@ void Create(Obj root, int x, int y) {
     Pixels(state.window.get(), "width", 244);
     state.header.reset(api.Call(state.window.get(), "get_headerWidget"));
     state.compositor.reset(module->compositor.get());
-    state.contextService.reset(module->FindService("fpz"));
+    state.contextService.reset(module->FindService("fsc"));
     if (!state.contextService.get()) throw std::runtime_error("Soul panel context menu service unavailable");
-    int more = 202; // Native three-dot icon, FigmaIcons.moreActions.
+    int more = 204; // Native three-dot icon, FigmaIcons.moreActions.
     api.Call(state.window.get(), "set_headerIconRight", {&more});
     api.Call(state.header.get(), "set_showRightButton", {&yes});
     state.menuButton.reset(api.Field(state.header.get(), "rightButton"));
@@ -402,7 +402,7 @@ void Create(Obj root, int x, int y) {
     if (!state.header.get() || !state.dragger.get()) throw std::runtime_error("Soul panel native dragger unavailable");
     RetainManipulators("m_elementDraggers");
     RetainManipulators("m_resizerList");
-    const char* eventGetters[] = {"ydf","ydh","ydj","ydl"};
+    const char* eventGetters[] = {"yta","ytc","yte","ytg"};
     for (size_t i = 0; i < state.inputEvents.size(); ++i) {
         state.inputEvents[i].reset(api.Call(state.input.get(),eventGetters[i]));
         if (!state.inputEvents[i].get()) throw std::runtime_error("Native widget input event unavailable");
@@ -512,14 +512,14 @@ bool PanelMenusReady() { return detail::populateHooked; }
 bool PanelReady() { return detail::state.installed; }
 managed::Obj GetUiRoot() {
     using namespace managed;
-    const auto klass = managed::api.Class("Core.dll", "", "pq");
-    const auto method = managed::api.Find(klass, "pbs", 0);
-    managed::api.Native(method, 0x2E5A350);
+    const auto klass = managed::api.Class("Core.dll", "", "pv");
+    const auto method = managed::api.Find(klass, "piw", 0);
+    managed::api.Native(method, 0x2D90F00);
     Ref document(api.Invoke(method, nullptr));
-    Ref service(module ? module->FindService("fqp") : nullptr);
-    if (!document.get() || !service.get() || api.object_get_class(service.get())!=api.Class("Core.dll","","gmo")) return nullptr;
-    Ref layers(api.Field(service.get(),"dzrv"));
-    if (!layers.get() || api.object_get_class(layers.get())!=api.Class("Core.dll","","gmy") ||
+    Ref service(module ? module->FindService("fss") : nullptr);
+    if (!document.get() || !service.get() || api.object_get_class(service.get())!=api.Class("Core.dll","","gpm")) return nullptr;
+    Ref layers(api.Field(service.get(),"ebrh"));
+    if (!layers.get() || api.object_get_class(layers.get())!=api.Class("UnityEngine.UIElementsModule.dll","UnityEngine.UIElements","VisualElement") ||
         api.Call(layers.get(),"get_parent")!=document.get()) return nullptr;
     Ref hierarchy(api.Call(layers.get(),"get_hierarchy"));
     const int count=api.Value<int>(api.Call(hierarchy.get(),"get_childCount"));
@@ -539,65 +539,65 @@ void Panel::Install(void (*equip)(), void (*positionChanged)(int, int, uint64_t)
     if (!state.installed) {
         InstallItemView();
         auto slot=api.Class("Core.dll","Core.UILogic.Components.Slots","Slot");
-        api.Native(api.Find(slot,"get_slotType",0),0x1589A90);
-        api.Native(api.Find(slot,"get_slotSize",0),0x1650620);
+        api.Native(api.Find(slot,"get_slotType",0),0x15F3AB0);
+        api.Native(api.Find(slot,"get_slotSize",0),0x16CE560);
         auto window = api.Class("Core.dll", WindowSpace, "MagneticDragWindow");
-        api.Native(api.Find(window, ".ctor", 0), 0x15A49E0);
-        api.Native(api.Find(window, "Init", 1), 0x15A3C10);
-        api.Native(api.Find(window, "set_hasBackground", 1), 0x15A5040);
+        api.Native(api.Find(window, ".ctor", 0), 0x1610680);
+        api.Native(api.Find(window, "Init", 1), 0x160F8B0);
+        api.Native(api.Find(window, "set_hasBackground", 1), 0x1610CE0);
         auto base = api.Class("Core.dll", WindowSpace, "ResizableWindow");
         const std::pair<const char*,uintptr_t> setters[] = {
-            {"set_headerTitle",0x15B1800},{"set_headerIcon",0x15B1710},{"set_headerSize",0x15B1780},
-            {"set_headerIconRight",0x15B16D0},
-            {"set_headerShowCloseButton",0x15B1750},{"set_verticalResizable",0x15B18F0},
-            {"set_horizontalResizable",0x15B1840},{"set_cornerResizable",0x15B1530},
-            {"set_dragPosition",0x15B15D0},{"set_isUILocked",0x15B1860}};
+            {"set_headerTitle",0x163F150},{"set_headerIcon",0x163F060},{"set_headerSize",0x163F0D0},
+            {"set_headerIconRight",0x163F020},
+            {"set_headerShowCloseButton",0x163F0A0},{"set_verticalResizable",0x163F240},
+            {"set_horizontalResizable",0x163F190},{"set_cornerResizable",0x163EE80},
+            {"set_dragPosition",0x163EF20},{"set_isUILocked",0x163F1B0}};
         for (auto [name,rva] : setters) api.Native(api.Find(base,name,1),rva);
-        api.FindVerified(api.Class("Core.dll", FigmaSpace, "HeaderWidget"), "set_showRightButton", 1, 0x171F5A0);
+        api.FindVerified(api.Class("Core.dll", FigmaSpace, "HeaderWidget"), "set_showRightButton", 1, 0x17BA1E0);
         constexpr const char* menus = "Core.UILogic.Components.ContextMenu";
         auto manipulator = api.Class("Core.dll", menus, "DofusContextualMenuManipulator");
-        api.FindVerified(manipulator, ".ctor", 4, 0x16C25A0);
-        AddHook(api.FindVerified(manipulator, "OnContextualMenuEvent", 1, 0x16C1EC0), 0x16C1EC0,
+        api.FindVerified(manipulator, ".ctor", 4, 0x1738B20);
+        AddHook(api.FindVerified(manipulator, "OnContextualMenuEvent", 1, 0x1738440), 0x1738440,
             reinterpret_cast<void*>(&PopulateMenuHook), reinterpret_cast<void**>(&originalPopulate));
         populateHooked = true;
         auto menuClass = api.Class("Core.dll", menus, "DofusContextualMenu");
-        state.appendTitle = api.FindVerified(menuClass, "AppendTitle", 1, 0x16C9960);
-        state.appendSeparator = api.FindVerified(menuClass, "AppendSeparator", 0, 0x16C90D0);
-        state.appendMenu = api.FindVerified(api.Class("Core.dll", menus, "DofusContextualMenu"), "AppendDefaultItem", 13, 0x16C8650);
-        api.FindVerified(api.Class("Core.dll", menus, "DofusContextualMenuPopulateEvent"), "get_menu", 0, 0x11D9640);
+        state.appendTitle = api.FindVerified(menuClass, "AppendTitle", 1, 0x173FEC0);
+        state.appendSeparator = api.FindVerified(menuClass, "AppendSeparator", 0, 0x173F600);
+        state.appendMenu = api.FindVerified(api.Class("Core.dll", menus, "DofusContextualMenu"), "AppendDefaultItem", 13, 0x173EBC0);
+        api.FindVerified(api.Class("Core.dll", menus, "DofusContextualMenuPopulateEvent"), "get_menu", 0, 0x11F08D0);
         auto extensions = api.Class(UiImage, UiSpace, "VisualElementExtensions");
-        state.addManipulator = api.FindVerified(extensions, "AddManipulator", 2, 0x563CDD0);
-        state.removeManipulator = api.FindVerified(extensions, "RemoveManipulator", 2, 0x563E270);
-        api.Native(api.Find(base,"get_headerWidget",0),0x1576F30);
-        api.Native(api.Find(base,"get_contentContainer",0),0x1576F50);
-        auto dependencies = api.Class("Core.dll","","goc");
-        api.Native(api.Find(dependencies,"bfre",0),0x68E2C0);
-        api.Native(api.Find(dependencies,"bfri",0),0x683030);
-        auto input = api.Class("Core.dll","","eqo");
-        for (auto [name,rva] : {std::pair{"ydf",uintptr_t{0x69B450}}, {"ydh",uintptr_t{0x737440}},
-                {"ydj",uintptr_t{0x11D9640}}, {"ydl",uintptr_t{0x11D9600}}})
+        state.addManipulator = api.FindVerified(extensions, "AddManipulator", 2, 0x516DF60);
+        state.removeManipulator = api.FindVerified(extensions, "RemoveManipulator", 2, 0x516F400);
+        api.Native(api.Find(base,"get_headerWidget",0),0x15E68C0);
+        api.Native(api.Find(base,"get_contentContainer",0),0x15E68E0);
+        auto dependencies = api.Class("Core.dll","","gqy");
+        api.Native(api.Find(dependencies,"bghv",0),0x6702B0);
+        api.Native(api.Find(dependencies,"bghz",0),0x6654F0);
+        auto input = api.Class("Core.dll","","esm");
+        for (auto [name,rva] : {std::pair{"yta",uintptr_t{0x67D620}}, {"ytc",uintptr_t{0x71D190}},
+                {"yte",uintptr_t{0x11F08D0}}, {"ytg",uintptr_t{0x11F0890}}})
             api.Native(api.Find(input,name,0),rva);
-        api.Native(api.Find(api.Class("mscorlib.dll","System","Delegate"),"get_Target",0),0x68E2D0);
+        api.Native(api.Find(api.Class("mscorlib.dll","System","Delegate"),"get_Target",0),0x6702C0);
         state.unsubscribe = api.FindVerified(api.Class("Core.dll","Core.Engine.Inputs.Events","InputCustomEvent"),
-            "UnSubscribe",1,0x20E65D0);
+            "UnSubscribe",1,0x218E790);
         auto action = api.Class("Core.dll", FigmaSpace, "ListElementBasic");
-        api.Native(api.Find(action, ".ctor", 0), 0x1726060);
-        api.Native(api.Find(action, "set_listElementStyle", 1), 0x1726130);
+        api.Native(api.Find(action, ".ctor", 0), 0x17C0DB0);
+        api.Native(api.Find(action, "set_listElementStyle", 1), 0x17C0E80);
         auto mouse = api.Class(UiImage, UiSpace, "MouseCaptureController");
-        api.Native(api.Find(mouse, "HasMouseCapture", 1), 0x57717B0);
-        api.Native(api.Find(mouse, "ReleaseMouse", 1), 0x5771920);
-        api.NativeAt(0x165F920);
-        AddNativeHook(0x165F920, reinterpret_cast<void*>(&DragFlagHook), reinterpret_cast<void**>(&setDragging));
+        api.Native(api.Find(mouse, "HasMouseCapture", 1), 0x52A29C0);
+        api.Native(api.Find(mouse, "ReleaseMouse", 1), 0x52A2B30);
+        api.NativeAt(0x16BF1F0);
+        AddNativeHook(0x16BF1F0, reinterpret_cast<void*>(&DragFlagHook), reinterpret_cast<void**>(&setDragging));
         auto list = api.Class("Core.dll", FigmaSpace, "ListElementBase");
-        AddHook(api.Find(list, "<AssignClickAction>b__27_0", 0), 0x1725280,
+        AddHook(api.Find(list, "<AssignClickAction>b__27_0", 0), 0x17BFE80,
             reinterpret_cast<void*>(&ActionHook), reinterpret_cast<void**>(&originalAction));
         auto dragger = api.Class("Core.dll", DragSpace, "ElementDraggerWithBounds");
-        api.Native(api.Find(dragger,"RemoveSnapPreview",0),0x1662E90);
-        AddHook(api.Find(dragger,"NotifyDragCompleted",0),0x1661CE0,
+        api.Native(api.Find(dragger,"RemoveSnapPreview",0),0x16C2AF0);
+        AddHook(api.Find(dragger,"NotifyDragCompleted",0),0x16C1940,
             reinterpret_cast<void*>(&NotifyHook),reinterpret_cast<void**>(&originalNotify));
-        AddHook(api.Find(dragger, "OnMouseDown", 1), 0x1661E60,
+        AddHook(api.Find(dragger, "OnMouseDown", 1), 0x16C1AC0,
             reinterpret_cast<void*>(&DownHook), reinterpret_cast<void**>(&originalDown));
-        AddHook(api.Find(dragger, "OnMouseUp", 1), 0x16623B0,
+        AddHook(api.Find(dragger, "OnMouseUp", 1), 0x16C2010,
             reinterpret_cast<void*>(&UpHook), reinterpret_cast<void**>(&originalUp));
         state.installed = true;
     }
@@ -610,8 +610,8 @@ void Panel::Render(managed::Obj root, const PanelView& view, int x, int y, uint6
     if (!state.installed) throw std::runtime_error("Soul panel is not installed");
     if (!root || !api.Call(root, "get_panel")) { Hide(); return; }
     const bool replaced = state.dependencies.get() && (!module ||
-        module->FindService("fpt") != state.dependencies.get() || module->cached.get() != state.cached.get() ||
-        module->compositor.get() != state.compositor.get() || module->FindService("fpz") != state.contextService.get());
+        module->FindService("frw") != state.dependencies.get() || module->cached.get() != state.cached.get() ||
+        module->compositor.get() != state.compositor.get() || module->FindService("fsc") != state.contextService.get());
     if (state.cleanupPending || root != state.root.get() || replaced || (state.window.get() && !api.Call(state.window.get(), "get_panel"))) {
         Hide();
         if (state.window.get()) throw std::runtime_error("Soul panel cleanup pending");

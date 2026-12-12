@@ -16,7 +16,7 @@ using namespace managed;
 struct Class { std::string name; };
 struct MethodInfo { Class* klass; std::string name; int argc; };
 struct Object {
-    alignas(16) std::array<unsigned char, 0x200> bytes{};
+    alignas(16) std::array<unsigned char, 0x210> bytes{};
     Class* klass = nullptr;
     int64_t box = 0, id = 0;
     int flags = 1 | 0x80, team = 0;
@@ -80,13 +80,13 @@ struct Fixture {
     Obj fight, cached, information, context, character, entities, local, stateService, current;
     Fixture() {
         soul::ResetCapture(); failMethod.clear(); logs.clear(); stateQueries = 0; nullQueryResult = false;
-        fight = Make("fxc"); cached = Make("CachedDataService"); information = Make("fxj");
-        context = Make("fyb"); character = Make("esg"); entities = Make("evv");
-        local = Make("EntityInfo"); stateService = Make("ebs"); current = Make("FightState");
+        fight = Make("fzl"); cached = Make("CachedDataService"); information = Make("fzs");
+        context = Make("gal"); character = Make("eue"); entities = Make("exu");
+        local = Make("EntityInfo"); stateService = Make("edo"); current = Make("FightState");
         Set(fight, 0x18, context); Set(fight, 0xB0, true); Set(fight, 0xC0, information);
         Set(information, 0x64, 2); Set(information, 0x60, uint32_t{0});
         Set(context, 0x58, entities); Set(context, 0x60, stateService); Set(context, 0xF0, character);
-        Set(character, 0x128, Make("CharacterInformation")); Get(character).id = 0x12345678ABCDLL;
+        Set(character, 0x130, Make("CharacterInformation")); Get(character).id = 0x12345678ABCDLL;
         Get(entities).entities[Get(character).id] = local;
         Set(stateService, 0x20, context); Set(stateService, 0x40, current); Set(stateService, 0x10, true);
     }
@@ -122,12 +122,12 @@ Method Api::Find(Klass klass, const char* name, int argc) const {
 void* Api::Native(Method method, uintptr_t rva) const {
     const auto& m = *static_cast<const fake::MethodInfo*>(method);
     static const std::map<std::string, std::pair<uintptr_t, int>> expected{
-        {"fxc.bfzw", {0x733FC0, 0}}, {"fxc.bfzz", {0x11D9600, 0}},
-        {"fxj.bhxx", {0x947E00, 0}}, {"fxj.bhxv", {0x95BAC0, 0}},
-        {"esg.zcx", {0x18B07F0, 0}}, {"evv.bamm", {0x1950980, 2}},
-        {"EntityInfo.bajs", {0x193E4A0, 1}}, {"EntityInfo.bake", {0x193E960, 1}},
-        {"EntityInfo.bajy", {0x193E710, 2}}, {"ebs.vpl", {0x2738320, 0}},
-        {"FightState.vuk", {0x2745940, 2}}
+        {"fzl.bgqu", {0x719C80, 0}}, {"fzl.bgqx", {0x11F0890, 0}},
+        {"fzs.bipx", {0x937720, 0}}, {"fzs.bipv", {0x937700, 0}},
+        {"eue.zta", {0x1929C10, 0}}, {"exu.bbcq", {0x19D0680, 2}},
+        {"EntityInfo.bazw", {0x19CBB00, 1}}, {"EntityInfo.bbai", {0x19CBFC0, 1}},
+        {"EntityInfo.bbac", {0x19CBD70, 2}}, {"edo.wcj", {0x27B6680, 0}},
+        {"FightState.wib", {0x27BC4C0, 2}}
     };
     auto it = expected.find(m.klass->name + "." + m.name);
     fake::Check(it != expected.end() && it->second.first == rva && it->second.second == m.argc,
@@ -142,32 +142,32 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> values) co
     auto& object = fake::Get(self);
     fake::Check(object.klass == m.klass, "Wrong capture receiver type");
     if (m.name == fake::failMethod) throw std::runtime_error("Fixture native read unavailable");
-    if (m.name == "bfzw") return fake::Box(Read<bool>(self, 0xB0));
-    if (m.name == "bfzz") return Read<Obj>(self, 0xC0);
-    if (m.name == "bhxx") return fake::Box(Read<int>(self, 0x64));
-    if (m.name == "bhxv") return fake::Box(Read<uint32_t>(self, 0x60));
-    if (m.name == "zcx") return fake::Box(object.id);
-    if (m.name == "bamm") {
+    if (m.name == "bgqu") return fake::Box(Read<bool>(self, 0xB0));
+    if (m.name == "bgqx") return Read<Obj>(self, 0xC0);
+    if (m.name == "bipx") return fake::Box(Read<int>(self, 0x64));
+    if (m.name == "bipv") return fake::Box(Read<uint32_t>(self, 0x60));
+    if (m.name == "zta") return fake::Box(object.id);
+    if (m.name == "bbcq") {
         const auto id = *static_cast<int64_t*>(args.at(0));
         auto it = object.entities.find(id);
         *static_cast<Obj*>(args.at(1)) = it == object.entities.end() ? nullptr : it->second;
         return fake::Box(it != object.entities.end());
     }
-    if (m.name == "bajs") {
+    if (m.name == "bazw") {
         const int flag = *static_cast<int*>(args.at(0));
         return fake::Box((object.flags & flag) == flag);
     }
-    if (m.name == "bake") {
+    if (m.name == "bbai") {
         fake::Check(*static_cast<int*>(args.at(0)) == 1, "Wrong summon key");
         return fake::Box(object.summon);
     }
-    if (m.name == "bajy") {
+    if (m.name == "bbac") {
         fake::Check(*static_cast<int*>(args.at(0)) == 6, "Wrong team key");
         *static_cast<int8_t*>(args.at(1)) = static_cast<int8_t>(object.team);
         return fake::Box(object.hasTeam);
     }
-    if (m.name == "vpl") return Read<bool>(self, 0x10) ? Read<Obj>(self, 0x40) : nullptr;
-    if (m.name == "vuk") {
+    if (m.name == "wcj") return Read<bool>(self, 0x10) ? Read<Obj>(self, 0x40) : nullptr;
+    if (m.name == "wib") {
         ++fake::stateQueries;
         fake::Check(*static_cast<int*>(args.at(1)) == 2, "Wrong capture state ID");
         fake::lastEntityId = *static_cast<int64_t*>(args.at(0));
@@ -245,7 +245,7 @@ void UnavailableDataIsNotMissing() {
     Set(f.context, 0x60, Make("WrongType"));
     Check(f.Read() == CaptureState::Unknown, "Wrong state service must be Unknown");
     Set(f.context, 0x60, f.stateService);
-    Set(f.stateService, 0x20, Make("fyb"));
+    Set(f.stateService, 0x20, Make("gal"));
     Check(f.Read() == CaptureState::Unknown, "Mismatched service context must be Unknown");
     Set(f.stateService, 0x20, f.context);
     Set(f.stateService, 0x10, false);
@@ -255,10 +255,10 @@ void UnavailableDataIsNotMissing() {
     Set(f.stateService, 0x40, Make("WrongType"));
     Check(f.Read() == CaptureState::Unknown, "Wrong current state type must be Unknown");
     Set(f.stateService, 0x40, f.current);
-    const auto data = managed::Read<Obj>(f.character, 0x128);
-    Set(f.character, 0x128, Obj{nullptr});
+    const auto data = managed::Read<Obj>(f.character, 0x130);
+    Set(f.character, 0x130, Obj{nullptr});
     Check(f.Read() == CaptureState::Unknown, "Uninitialized character must be Unknown");
-    Set(f.character, 0x128, data);
+    Set(f.character, 0x130, data);
     const auto id = Get(f.character).id; Get(f.character).id = 0;
     Check(f.Read() == CaptureState::Unknown, "Zero local ID must be Unknown");
     Get(f.character).id = id; Get(f.entities).entities.clear();
@@ -286,7 +286,7 @@ void NewFightOrCharacterDoesNotInheritGreen() {
 }
 void ReadFailureIsUnknownAndRecoverable() {
     Fixture f; f.Active();
-    for (const char* method : {"bfzz", "zcx", "bamm", "bajy", "vpl", "vuk"}) {
+    for (const char* method : {"bgqx", "zta", "bbcq", "bbac", "wcj", "wib"}) {
         fake::failMethod = method;
         Check(f.Read() == CaptureState::Unknown, "Native read exception must be Unknown");
     }

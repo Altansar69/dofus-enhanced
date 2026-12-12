@@ -77,22 +77,22 @@ int main() {
         Initialize();treasureFixture=true;
         Module owner{std::filesystem::path{}};module=&owner;
         owner.ready=owner.servicesReady=true;owner.cached.reset(Make("Cache"));owner.compositor.reset(Make("Compositor"));
-        contextService=Make("ContextService");dependencies=Make("goc");input=Make("eqo");Get(dependencies).fields["cached"]=owner.cached.get();
-        for(const auto* key:{"ydf","ydh","ydj","ydl"}) {
+        contextService=Make("ContextService");dependencies=Make("gqy");input=Make("esm");Get(dependencies).fields["cached"]=owner.cached.get();
+        for(const auto* key:{"yta","ytc","yte","ytg"}) {
             auto event=Make("InputCustomEvent"),list=Make("List"),foreign=Make("Action");
             Get(foreign).fields["target"]=Make("ForeignDragger");Get(list).children={foreign};
             Get(event).fields["m_input"]=list;Get(input).fields[key]=event;
         }
         nativeRoot=Element("Document");Get(nativeRoot).fields["panel"]=Make("Panel");
-        auto layers=Element("gmy"),service=Make("gmo"),hud=Element("Root"),middle=Element("Root");
+        auto layers=Element("VisualElement"),service=Make("gpm"),hud=Element("Root"),middle=Element("Root");
         Get(hud).name="RootLow";Get(middle).name="RootMedium";
         Add(nativeRoot,layers);Add(layers,hud);Add(layers,middle);
-        Get(nativeRoot).fields["layersService"]=service;Get(service).fields["dzrv"]=layers;
+        Get(nativeRoot).fields["layersService"]=service;Get(service).fields["ebrh"]=layers;
         soul::Panel{}.Install(Equip,Save,HideModule);
         nativeClick::Install();toolsUi::Install();InstallTreasurePanel();TickTreasurePanel();
         Check(Get(middle).children.empty()&&fetches==0,"Opening settings must not start a panel or query");
         // Its top-bar button, the panel's only shortcut, follows treasureButton (1.16.1), read on the fly.
-        Check(toolsUi::Shortcuts().size()==1&&toolsUi::Shortcuts()[0].key=="treasure"&&toolsUi::Shortcuts()[0].icon==317,"The panel's top-bar button, shown by default");
+        Check(toolsUi::Shortcuts().size()==1&&toolsUi::Shortcuts()[0].key=="treasure"&&toolsUi::Shortcuts()[0].icon==321,"The panel's top-bar button, shown by default");
         owner.settings.treasureButton=false;Check(toolsUi::Shortcuts().empty(),"Unticked, the button leaves the top bar");
         owner.settings.treasureButton=true;Check(toolsUi::Shortcuts().size()==1,"Ticked again, it comes back");
         OpenTreasureOverlay({});TickTreasurePanel();
@@ -109,7 +109,7 @@ int main() {
         Get(inputs[0]).text="-25";Get(inputs[1]).text="-36";Get(inputs[2]).text="epee";
         Click(FindText(window,"Rechercher les indices"));AwaitResult();
         Check(fetches==1,"Exactly one explicit request");
-        auto result=FindText(window,"Épée\n[-24,-36] · 1 carte(s)");Check(!!result&&Get(result).type->name=="ListElementBasic"&&Get(result).enums["set_icon"]==317,"Native result row must show next coordinates with the treasure icon");
+        auto result=FindText(window,"Épée\n[-24,-36] · 1 carte(s)");Check(!!result&&Get(result).type->name=="ListElementBasic"&&Get(result).enums["set_icon"]==321,"Native result row must show next coordinates with the treasure icon");
         Check(FindText(window,"1 indice")!=nullptr,"Result counter");
         Click(result);Check(Get(inputs[0]).text=="-24"&&Get(inputs[1]).text=="-36","Selection prepares next start");
         Check(fetches==1,"Selecting result must not automate the next search");
@@ -119,7 +119,7 @@ int main() {
         Click(CloseButton(window));TickTreasurePanel();
         Check(!Panel(window)&&!TreasurePanelCleanupPending(),"The native close button detaches the window");
         owner.settings.treasureButton=true;
-        for(const auto* key:{"ydf","ydh","ydj","ydl"})
+        for(const auto* key:{"yta","ytc","yte","ytg"})
             Check(Get(Get(Get(input).fields[key]).fields["m_input"]).children.size()==1,"Only foreign input delegate remains");
         // Running hunt: the panel starts from the player's map and the game's own step.
         positionAvailable=true;fakeStep={true,3,1,4,2,0,0,"Crâne décoré"};

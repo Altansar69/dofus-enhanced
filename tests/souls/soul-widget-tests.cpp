@@ -56,11 +56,11 @@ Obj Call(Obj self,const std::string& name,std::initializer_list<void*> arguments
     if(name=="RemoveFromHierarchy"){auto p=o.fields["parent"];if(p)std::erase(Get(p).children,self);o.fields["parent"]=nullptr;return nullptr;}
     throw std::runtime_error("Unexpected widget call "+name);
 }
-void Setup(){service=Make("gml");root=Make("WidgetControls");auto manager=Make("WidgetManager"),binding=Make("WidgetManagerBinding");nativeToggle=Make("DofusToggleButtonCustom");
+void Setup(){service=Make("gpj");root=Make("WidgetControls");auto manager=Make("WidgetManager"),binding=Make("WidgetManagerBinding");nativeToggle=Make("DofusToggleButtonCustom");
     menuToggle=Make("DofusToggleButtonCustom");nativeItem=Make("NativeItem");tipService=Make("TooltipService");
     bindingBox=binding;Get(binding).bindingValue[9]=nativeToggle;Get(binding).bindingValue[14]=menuToggle;
     Get(nativeToggle).ints["set_toggleSize"]=0;Get(menuToggle).ints["set_toggleSize"]=2;Get(menuToggle).dimensions={{"width",36.f},{"height",36.f}};
-    Get(service).fields["<dzqi>k__BackingField"]=manager;Get(manager).fields["dzyi"]=binding;
+    Get(service).fields["<ebpv>k__BackingField"]=manager;Get(manager).fields["ebxm"]=binding;
     for(auto o:{nativeToggle,menuToggle,nativeItem})Get(o).fields["parent"]=root;
     Get(root).children={nativeToggle,menuToggle,nativeItem};}
 Obj TooltipFor(Obj control){for(const auto& o:objects)if(o->type=="TooltipManipulator"&&o->fields["target"]==control)return o.get();throw std::runtime_error("Missing native tooltip");}
@@ -106,7 +106,7 @@ Obj Api::Field(Obj o,const char* n)const{return fake::Get(o).fields[n];}
 }
 namespace toolsUi {
 // The tools whose top-bar button is on (an option can switch one off).
-std::vector<Shortcut> tools{{"treasure","Chasse au trésor · DofusDB",317},{"notebook","Carnet personnel",225}};
+std::vector<Shortcut> tools{{"treasure","Chasse au trésor · DofusDB",321},{"notebook","Carnet personnel",227}};
 std::vector<Shortcut> Shortcuts(){return tools;}
 bool Visible(const char* key){return std::string(key)=="notebook"?fake::notebook:fake::treasure;}
 bool Toggle(const char* key){
@@ -118,10 +118,10 @@ Module* module=nullptr;
 bool HandleSpousePartyWidgetToggle(managed::Obj) { return false; }
 bool HandlePartyTravelWidgetToggle(managed::Obj) { return false; }
 Module::Module(std::filesystem::path p):folder(p){}
-managed::Obj Module::FindService(const char* n)const{if(std::string(n)=="fou")return fake::tipService;fake::Check(std::string(n)=="frm","Only widget or tooltip service expected");return fake::service;}
+managed::Obj Module::FindService(const char* n)const{if(std::string(n)=="fqy")return fake::tipService;fake::Check(std::string(n)=="ftq","Only widget or tooltip service expected");return fake::service;}
 void Module::Change(Settings s,bool save){fake::Check(save,"Widget choice must persist");settings=s;++fake::changes;}
 void Log(const std::string& m){fake::logs.push_back(m);}
-void AddHook(managed::Method,uintptr_t rva,void* h,void** original){fake::Check(rva==0x1706A20,"Toggle ABI");fake::toggle=reinterpret_cast<fake::ToggleFn>(h);*original=reinterpret_cast<void*>(&fake::Native);}
+void AddHook(managed::Method,uintptr_t rva,void* h,void** original){fake::Check(rva==0x17A1B60,"Toggle ABI");fake::toggle=reinterpret_cast<fake::ToggleFn>(h);*original=reinterpret_cast<void*>(&fake::Native);}
 int main(){using namespace fake;try{Init();InstallSoulWidget();{
     Module owner{"offline"};module=&owner;owner.ready=true;owner.servicesReady=true;owner.compositor.reset(Make("Compositor"));Setup();
     TickSoulWidget();auto b=Owned();TickSoulWidget();Check(Owned()==b,"No duplicated toggle per tick");
@@ -132,7 +132,7 @@ int main(){using namespace fake;try{Init();InstallSoulWidget();{
     Check(!Get(b).fields.contains("set_tooltip"),"Do not rely on unused Unity tooltip property");
     auto treasureButton=Get(root).children[2],noteButton=Get(root).children[3];
     for(auto c:{treasureButton,noteButton})Check(Get(c).dimensions["width"]==36&&Get(c).floatValue==0,"Tool buttons match native size without shrinking");
-    Check(Get(treasureButton).ints["set_iconValue"]==317&&Get(noteButton).ints["set_iconValue"]==225&&
+    Check(Get(treasureButton).ints["set_iconValue"]==321&&Get(noteButton).ints["set_iconValue"]==227&&
         Get(TooltipFor(noteButton)).text.find("Carnet personnel")!=std::string::npos,"Registered native tool icons and tooltip captions");
     toggle(noteButton,nullptr);Check(notebook&&!treasure&&Get(noteButton).ints["isOn"]&&changes==0,"Notebook toggles without changing soul preference");
     refuseNotebook=true;toggle(noteButton,nullptr);Check(notebook&&Get(noteButton).ints["isOn"]&&toolToggles==1,"Dirty notebook close refusal preserves selected button");
@@ -159,10 +159,10 @@ int main(){using namespace fake;try{Init();InstallSoulWidget();{
     {   // A tool's button switched off in the options leaves the bar at the next
         // refresh; switched back on, it returns in its place.
         auto notebookTool=toolsUi::tools.back();toolsUi::tools.pop_back();TickSoulWidget();
-        Check(Get(root).children.size()==5&&Get(Get(root).children[2]).ints["set_iconValue"]==317&&Get(root).children[3]==menuToggle,
+        Check(Get(root).children.size()==5&&Get(Get(root).children[2]).ints["set_iconValue"]==321&&Get(root).children[3]==menuToggle,
             "A tool button switched off leaves the bar, the others keep their place");
         toolsUi::tools.push_back(notebookTool);TickSoulWidget();
-        Check(Get(root).children.size()==6&&Get(Get(root).children[3]).ints["set_iconValue"]==225&&Get(root).children[4]==menuToggle,
+        Check(Get(root).children.size()==6&&Get(Get(root).children[3]).ints["set_iconValue"]==227&&Get(root).children[4]==menuToggle,
             "Switched back on, the button returns beside the others");
         auto stale=Get(root).children[3];toolsUi::tools.pop_back();const int before=toolToggles;toggle(stale,nullptr);
         Check(toolToggles==before,"A button switched off but not yet removed opens nothing");
@@ -177,8 +177,8 @@ int main(){using namespace fake;try{Init();InstallSoulWidget();{
         owner.settings.soulButton=false;toggle(soul,nullptr);
         Check(changes==settingChanges&&owner.settings.soulReminder==reminder&&foreign==natives,"Capture d’âme switched off but not yet removed toggles nothing");
         int adds=tooltipAdds;TickSoulWidget();
-        Check(Get(root).children.size()==5&&Get(root).children[0]==nativeToggle&&Get(Get(root).children[1]).ints["set_iconValue"]==317&&
-            Get(Get(root).children[2]).ints["set_iconValue"]==225&&Get(root).children[3]==menuToggle&&Get(root).children[4]==nativeItem,
+        Check(Get(root).children.size()==5&&Get(root).children[0]==nativeToggle&&Get(Get(root).children[1]).ints["set_iconValue"]==321&&
+            Get(Get(root).children[2]).ints["set_iconValue"]==227&&Get(root).children[3]==menuToggle&&Get(root).children[4]==nativeItem,
             "Capture d’âme hidden: the tool buttons keep their order right before Menu");
         Check(tooltipAdds==adds+2&&!Get(soul).fields["parent"]&&owner.settings.soulReminder==reminder&&changes==settingChanges,
             "The bar is rebuilt without Capture d’âme; the alert stays as it is");

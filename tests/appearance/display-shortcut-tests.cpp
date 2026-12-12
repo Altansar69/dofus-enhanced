@@ -197,7 +197,7 @@ void NativeShow(Obj dropdown, Method) {
 Obj NewOwner(Obj cached, Obj root) {
     const auto owner = Make("MapInfoUI"), binding = Make("MapInfoBinding");
     Get(owner).refs["cached"] = cached;
-    Get(owner).refs["dzyi"] = binding;
+    Get(owner).refs["ebxm"] = binding;
     Get(binding).refs["creature"] = root;
     const auto group = Get(root).refs["parent"];
     const auto toolbar = group ? Get(group).refs["parent"] : nullptr;
@@ -308,12 +308,12 @@ void* Api::Native(Method method, uintptr_t rva) const {
     const auto& info = *static_cast<const fake::MethodInfo*>(method);
     const auto& name = info.name;
     fake::Check(rva != 0 && !name.empty(), "Native shortcut method must be pinned");
-    if (name=="bfsu") fake::Check(info.klass->name=="ghz" && info.argc==2 && rva==0x1F9F140,
+    if (name=="bgjm") fake::Check(info.klass->name=="gkx" && info.argc==2 && rva==0x2048630,
         "Persistent UI lookup must match the saved native contract");
     return reinterpret_cast<void*>(rva);
 }
 Method Api::FindVerified(Klass klass, const char* name, int argc, uintptr_t rva) const {
-    fake::Check(std::string(name)=="TryGetValue" && argc==2 && rva==0x55C4490, "Theme lookup must use the Color overload");
+    fake::Check(std::string(name)=="TryGetValue" && argc==2 && rva==0x50F5680, "Theme lookup must use the Color overload");
     auto method=Find(klass,name,argc); Native(method,rva); return method;
 }
 Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) const {
@@ -357,15 +357,15 @@ Obj Api::Call(Obj self, const char* methodName, std::initializer_list<void*> arg
         if (after) throw std::runtime_error("Synthetic shortcut operation failure after mutation");
         return result;
     };
-    if (name=="bfsu") {
-        Check(value.klass->name=="ghz" && args.size()==2 && *static_cast<int*>(arguments[0])==4,
+    if (name=="bgjm") {
+        Check(value.klass->name=="gkx" && args.size()==2 && *static_cast<int*>(arguments[0])==4,
             "Only the existing MapInfo window may be requested");
         ++hubLookups;
         const auto result=value.refs["mapInfo"];
         *static_cast<Obj*>(arguments[1])=result;
         return done(Box(result!=nullptr));
     }
-    if (name == "blrn") return done(value.refs.at("cached"));
+    if (name == "bmlz") return done(value.refs.at("cached"));
     if (name == "get_tg_creature") return done(value.refs.at("creature"));
     if (name == "get_ctr_buttonsToHide") return done(value.refs.at("group"));
     if (name == "get_ctr_buttons") return done(value.refs.at("toolbar"));
@@ -481,7 +481,7 @@ Obj Api::Field(Obj self, const char* name) const {
 void* Api::FieldAddress(Obj self, const char* fieldName) const {
     auto& value = fake::Get(fake::Resolve(self));
     const std::string name = fieldName;
-    if (name == "dzyi") return value.refs.at("dzyi");
+    if (name == "ebxm") return value.refs.at("ebxm");
     if (name == "selectedIndex") return &value.integers[name];
     if (name == "m_activated") return &value.booleans["activated"];
     if (name == "hasMouseWheel" || name == "closeOnSelection") return &value.booleans[name];
@@ -495,23 +495,23 @@ Module::Module(std::filesystem::path path) : folder(std::move(path)) {}
 bool Module::InCombat() const { return fake::combat; }
 void Module::Change(Settings next, bool) { ++fake::changes; settings = next; }
 managed::Obj Module::FindService(const char* name) const {
-    fake::Check(std::string(name)=="fqw","Shortcut must query only the persistent UI hub");
+    fake::Check(std::string(name)=="fsz","Shortcut must query only the persistent UI hub");
     return fake::persistentHub;
 }
 void Log(const std::string& message) { fake::logs.push_back(message); }
 void AddHook(managed::Method, uintptr_t rva, void* replacement, void** original) {
-    if (rva == 0x1718510) {
+    if (rva == 0x17AB930) {
         fake::showHook=reinterpret_cast<fake::NoArgFn>(replacement);*original=reinterpret_cast<void*>(fake::NativeShow);
-    } else if (rva == 0x2C293E0) {
+    } else if (rva == 0x2CE1E20) {
         fake::enableHook = reinterpret_cast<fake::NoArgFn>(replacement);
         *original = reinterpret_cast<void*>(fake::NativeEnable);
-    } else if (rva == 0x2C29090) {
+    } else if (rva == 0x2CE1AD0) {
         fake::contextHook = reinterpret_cast<fake::EventFn>(replacement);
         *original = reinterpret_cast<void*>(fake::NativeContext);
-    } else if (rva == 0x2C2AF60) {
+    } else if (rva == 0x2CE3A00) {
         fake::refreshHook = reinterpret_cast<fake::EventFn>(replacement);
         *original = reinterpret_cast<void*>(fake::NativeRefresh);
-    } else if (rva == 0x2C28DC0) {
+    } else if (rva == 0x2CE1800) {
         fake::clickHook = reinterpret_cast<fake::NoArgFn>(replacement);
         *original = reinterpret_cast<void*>(fake::NativeClick);
     } else throw std::runtime_error("Unexpected shortcut hook address");
@@ -570,7 +570,7 @@ void FaceThemeTracksScopeAndRejectsInvalidColor() {
 }
 void AlreadyOpenToolbarNeedsNoClick() {
     Fixture f;
-    persistentHub=Make("ghz"); Get(persistentHub).refs["mapInfo"]=f.owner;
+    persistentHub=Make("gkx"); Get(persistentHub).refs["mapInfo"]=f.owner;
     TickDisplayShortcut(1);
     const auto dropdown=f.Dropdown();
     Check(dropdown && dropdownsCreated==1 && changes==0 && originalClicks==0 && originalEnables==0,
@@ -587,7 +587,7 @@ void DiscoveryWaitsForServiceAndAttachment() {
     TickDisplayShortcut(1);
     Check(hubLookups==0 && !f.Dropdown(),"Discovery must wait for current services");
     f.state.servicesReady=true;
-    persistentHub=Make("ghz");
+    persistentHub=Make("gkx");
     TickDisplayShortcut(2);
     Get(persistentHub).refs["mapInfo"]=f.owner;
     Get(f.parent).refs["panel"]=nullptr;
@@ -605,7 +605,7 @@ void DiscoveryIsolationAndReplacement() {
     persistentHub=Make("OtherService");
     TickDisplayShortcut(1);
     Check(hubLookups==0 && !f.Dropdown(),"Unexpected service implementation must not be queried");
-    persistentHub=Make("ghz"); Get(persistentHub).refs["mapInfo"]=Make("OtherWindow");
+    persistentHub=Make("gkx"); Get(persistentHub).refs["mapInfo"]=Make("OtherWindow");
     TickDisplayShortcut(251);
     Check(!f.Dropdown(),"Unrelated window must not be treated as MapInfoUI");
     Get(persistentHub).refs["mapInfo"]=NewOwner(Make("OtherAccount"),f.root);
@@ -638,7 +638,7 @@ void DiscoveryIsolationAndReplacement() {
 }
 void UnattachedPendingOwnerCanBeReplaced() {
     Fixture f;
-    persistentHub=Make("ghz"); Get(persistentHub).refs["mapInfo"]=f.owner;
+    persistentHub=Make("gkx"); Get(persistentHub).refs["mapInfo"]=f.owner;
     Detach(f.root);
     TickDisplayShortcut(1);
     Check(dropdownsCreated==0,"Detached pending window must not be modified");
@@ -884,7 +884,7 @@ void ReplacementBindingCannotUseOldSelection() {
     StyleSnapshot replacementStyles;
     SaveStyles(replacementStyles, replacement);
     SaveStyles(replacementStyles, nativeChild);
-    const auto binding = Get(f.owner).refs.at("dzyi");
+    const auto binding = Get(f.owner).refs.at("ebxm");
     Get(binding).refs["creature"] = replacement;
     Get(oldDropdown).integers["selectedIndex"] = 0;
     TickDisplayShortcut();
@@ -945,7 +945,7 @@ void LayoutFailureAndForeignStyleIsolation() {
     }
     {
         Fixture f;
-        Get(Get(f.owner).refs.at("dzyi")).refs["toolbar"]=f.viewport;
+        Get(Get(f.owner).refs.at("ebxm")).refs["toolbar"]=f.viewport;
         enableHook(f.owner,nullptr);TickDisplayShortcut();
         Check(!f.Dropdown(),"Unexpected native hierarchy must fail without modifying unrelated containers");
         f.CheckNativeTree();CheckStyles(f.originalStyles);

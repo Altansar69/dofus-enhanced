@@ -14,9 +14,9 @@ Method currentMap{}, mapInfo{}, subarea{}, world{}, inputGetter{}, lengthValid{}
 Method zoneName{}; // Optional: without it, a position added from a map is titled with its coordinates.
 Klass characterClass{}, windowsClass{}, chatClass{}, inputClass{}, bindingClass{};
 bool nativeReady = false; // InstallNative completed: the contracts above are the pinned client's
-// Map pins: the game's flag messages (ccn adds or moves a flag, cco removes
-// one), handled by its cartography controller fhk (the fkc service) exactly as
-// when the message bus delivers them; fhk.beop gives its map views.
+// Map pins: the game's flag messages (cdk adds or moves a flag, cdl removes
+// one), handled by its cartography controller fjq (the fmh service) exactly as
+// when the message bus delivers them; fjq.bffn gives its map views.
 Klass cartographyClass{}, flagClass{}, unflagClass{};
 Method flagCtor{}, unflagCtor{}, addFlag{}, removeFlag{}, mapView{};
 bool pinsReady = false;
@@ -25,7 +25,7 @@ Klass manipulatorClass{};
 Method manipulatorCtor{}, addManipulator{}, removeManipulator{}, menuOf{}, appendTitle{}, appendItem{}, itemCallback{}, stopPropagation{};
 bool rowMenusReady = false;
 // FigmaIcons of the row menu: zaap (travel), flag (show the pin), eyeSlashed (hide it).
-constexpr int IconTravel = 336, IconShow = 145, IconHide = 137;
+constexpr int IconTravel = 340, IconShow = 145, IconHide = 137;
 // System.ReadOnlySpan<char>: a managed char pointer and a length, passed by value.
 struct CharSpan { const wchar_t* data; int32_t length; };
 void Ready() {
@@ -50,17 +50,17 @@ void CheckPosition(const Entry& entry) {
     Validate(checked);
 }
 void InstallPins() {
-    cartographyClass = api.Class("Core.dll", "", "fhk");
-    flagClass = api.Class("Core.dll", "", "ccn"); unflagClass = api.Class("Core.dll", "", "cco");
-    // fhw.duiw: the flags of a map view, by world map id then flag id; fhw.duix:
-    // the Phoenix flag of a ghost, which fhw.beuw then uses for any new flag.
-    Field(api.Class("Core.dll", "", "fhw"), "duiw", 0x1F8);
-    Field(api.Class("Core.dll", "", "fhw"), "duix", 0x200);
-    flagCtor = api.FindVerified(flagClass, ".ctor", 10, 0x2637270);
-    unflagCtor = api.FindVerified(unflagClass, ".ctor", 2, 0x26373F0);
-    addFlag = api.FindVerified(cartographyClass, "beoo", 1, 0x1C37520);
-    removeFlag = api.FindVerified(cartographyClass, "beon", 1, 0x1C373D0);
-    mapView = api.FindVerified(cartographyClass, "beop", 1, 0x1C376D0);
+    cartographyClass = api.Class("Core.dll", "", "fjq");
+    flagClass = api.Class("Core.dll", "", "cdk"); unflagClass = api.Class("Core.dll", "", "cdl");
+    // fkb.dweq: the flags of a map view, by world map id then flag id; fkb.dwer:
+    // the Phoenix flag of a ghost, which fkb.bflo then uses for any new flag.
+    Field(api.Class("Core.dll", "", "fkb"), "dweq", 0x1E0);
+    Field(api.Class("Core.dll", "", "fkb"), "dwer", 0x1E8);
+    flagCtor = api.FindVerified(flagClass, ".ctor", 10, 0x26AEE20);
+    unflagCtor = api.FindVerified(unflagClass, ".ctor", 2, 0x26AEFA0);
+    addFlag = api.FindVerified(cartographyClass, "bffm", 1, 0x1CB8120);
+    removeFlag = api.FindVerified(cartographyClass, "bffl", 1, 0x1CB7FD0);
+    mapView = api.FindVerified(cartographyClass, "bffn", 1, 0x1CB82D0);
 }
 bool PopulateRowMenu(Obj owner, Obj event);
 bool RowMenuCallback(Obj callback, Obj view);
@@ -70,47 +70,47 @@ void InstallRowMenus() {
     constexpr const char* ui = "UnityEngine.UIElementsModule.dll";
     constexpr const char* uiSpace = "UnityEngine.UIElements";
     manipulatorClass = api.Class("Core.dll", menus, "DofusContextualMenuManipulator");
-    manipulatorCtor = api.FindVerified(manipulatorClass, ".ctor", 4, 0x16C25A0);
+    manipulatorCtor = api.FindVerified(manipulatorClass, ".ctor", 4, 0x1738B20);
     auto extensions = api.Class(ui, uiSpace, "VisualElementExtensions");
-    addManipulator = api.FindVerified(extensions, "AddManipulator", 2, 0x563CDD0);
-    removeManipulator = api.FindVerified(extensions, "RemoveManipulator", 2, 0x563E270);
-    menuOf = api.FindVerified(api.Class("Core.dll", menus, "DofusContextualMenuPopulateEvent"), "get_menu", 0, 0x11D9640);
+    addManipulator = api.FindVerified(extensions, "AddManipulator", 2, 0x516DF60);
+    removeManipulator = api.FindVerified(extensions, "RemoveManipulator", 2, 0x516F400);
+    menuOf = api.FindVerified(api.Class("Core.dll", menus, "DofusContextualMenuPopulateEvent"), "get_menu", 0, 0x11F08D0);
     auto menuClass = api.Class("Core.dll", menus, "DofusContextualMenu");
-    appendTitle = api.FindVerified(menuClass, "AppendTitle", 1, 0x16C9960);
-    appendItem = api.FindVerified(menuClass, "AppendDefaultItem", 13, 0x16C8650);
-    itemCallback = api.FindVerified(api.Class("Core.dll", menus, "ContextMenuItem"), "get_m_callback", 0, 0x16C0A30);
-    stopPropagation = api.FindVerified(api.Class(ui, uiSpace, "EventBase"), "StopPropagation", 0, 0x57351A0);
+    appendTitle = api.FindVerified(menuClass, "AppendTitle", 1, 0x173FEC0);
+    appendItem = api.FindVerified(menuClass, "AppendDefaultItem", 13, 0x173EBC0);
+    itemCallback = api.FindVerified(api.Class("Core.dll", menus, "ContextMenuItem"), "get_m_callback", 0, 0x172D4E0);
+    stopPropagation = api.FindVerified(api.Class(ui, uiSpace, "EventBase"), "StopPropagation", 0, 0x5266370);
     soul::SetAuxiliaryPanelMenus(PopulateRowMenu, RowMenuCallback);
 }
 }
 void InstallNative() {
-    characterClass = api.Class("Core.dll", "", "esg");
-    windowsClass = api.Class("Core.dll", "", "ghz");
+    characterClass = api.Class("Core.dll", "", "eue");
+    windowsClass = api.Class("Core.dll", "", "gkx");
     chatClass = api.Class("Core.dll", "Core.UILogic.Chat", "ChatView");
     inputClass = api.Class("Core.dll", "Core.UILogic.Components.Figma", "TextInput");
     bindingClass = api.Class("Core.dll", "Core.UILogic.Bindings", "ChatviewBinding");
-    Field(windowsClass, "dyvx", 0x258);
-    currentMap = api.FindVerified(characterClass, "zeo", 0, 0x18516B0);
+    Field(windowsClass, "eavb", 0x258);
+    currentMap = api.FindVerified(characterClass, "zux", 0, 0x73E870);
     constexpr const char* image = "Ankama.Dofus.Core.DataCenter.dll";
     constexpr const char* space = "Core.DataCenter.Metadata.World";
     auto info = api.Class(image, space, "MapInformationData");
     Field(info, "posX", 0x18); Field(info, "posY", 0x1A);
     Field(api.Class(image, space, "WorldPoint"), "m_mapId", 0x10);
-    mapInfo = api.FindVerified(info, "GetMapInformationById", 1, 0x7B5980);
-    subarea = api.FindVerified(info, "get_subArea", 0, 0x7B5C30);
-    world = api.FindVerified(api.Class(image, space, "SubAreaData"), "get_worldmapId", 0, 0x7C27C0);
+    mapInfo = api.FindVerified(info, "GetMapInformationById", 1, 0x7A5A40);
+    subarea = api.FindVerified(info, "get_subArea", 0, 0x7A5CF0);
+    world = api.FindVerified(api.Class(image, space, "SubAreaData"), "get_worldmapId", 0, 0x7B2620);
     auto worldClass = api.Class(image, space, "WorldMapData");
-    worldById = api.FindVerified(worldClass, "GetWorldMapById", 1, 0x7C54D0);
-    worldName = api.FindVerified(worldClass, "get_name", 0, 0x7C5560);
-    inputGetter = api.FindVerified(bindingClass, "get_ti_chatInput", 0, 0x2E80F70);
-    lengthValid = api.FindVerified(chatClass, "IsTextLengthValid", 1, 0x2D589E0);
-    append = api.FindVerified(chatClass, "AppendTextToInputAndFocus", 1, 0x2D543C0);
+    worldById = api.FindVerified(worldClass, "GetWorldMapById", 1, 0x7B5350);
+    worldName = api.FindVerified(worldClass, "get_name", 0, 0x7B53E0);
+    inputGetter = api.FindVerified(bindingClass, "get_ti_chatInput", 0, 0x2F54210);
+    lengthValid = api.FindVerified(chatClass, "IsTextLengthValid", 1, 0x2E30B80);
+    append = api.FindVerified(chatClass, "AppendTextToInputAndFocus", 1, 0x2E2C660);
     // The channel ChatView's own SendToGuild/Party/TeamShortcut set before
     // validating the input, read back by TrySendMessage.
     Field(chatClass, "m_sendingChannel", 0x1EC);
-    trySend = api.FindVerified(chatClass, "TrySendMessage", 1, 0x2D636B0);
+    trySend = api.FindVerified(chatClass, "TrySendMessage", 1, 0x2E3B4B0);
     // Optional parts: each one that does not match disables only itself.
-    try { zoneName = api.FindVerified(api.Class(image, space, "SubAreaData"), "get_name", 0, 0x7C26E0); }
+    try { zoneName = api.FindVerified(api.Class(image, space, "SubAreaData"), "get_name", 0, 0x7B2540); }
     catch (const std::exception& error) { zoneName = nullptr; Log(std::string("NOTEBOOK_ZONE_NAME_UNAVAILABLE ") + error.what()); }
     try { InstallPins(); pinsReady = true; }
     catch (const std::exception& error) { pinsReady = false; Log(std::string("NOTEBOOK_PIN_UNAVAILABLE ") + error.what()); }
@@ -123,11 +123,11 @@ namespace {
 struct Chat { Ref compositor, service, view, input; };
 Chat OpenChat(const char* closed) {
     Chat chat;
-    chat.compositor.reset(module->compositor.get()); chat.service.reset(module->FindService("fqw"));
+    chat.compositor.reset(module->compositor.get()); chat.service.reset(module->FindService("fsz"));
     if (!chat.service.get() || api.object_get_class(chat.service.get()) != windowsClass) throw std::runtime_error("Chat indisponible.");
-    chat.view.reset(api.Field(chat.service.get(), "dyvx"));
+    chat.view.reset(api.Field(chat.service.get(), "eavb"));
     if (!chat.view.get() || api.object_get_class(chat.view.get()) != chatClass) throw std::runtime_error("Chat indisponible.");
-    Ref binding(api.Field(chat.view.get(), "dzyi"));
+    Ref binding(api.Field(chat.view.get(), "ebxm"));
     if (!binding.get() || api.object_get_class(binding.get()) != bindingClass) throw std::runtime_error("Chat indisponible.");
     chat.input.reset(api.Invoke(inputGetter, api.object_unbox(binding.get())));
     if (!chat.input.get() || api.object_get_class(chat.input.get()) != inputClass || !api.Call(chat.input.get(), "get_panel") ||
@@ -137,14 +137,14 @@ Chat OpenChat(const char* closed) {
 }
 void SameChat(const Chat& chat) {
     Ready();
-    if (module->compositor.get() != chat.compositor.get() || module->FindService("fqw") != chat.service.get() ||
-        api.Field(chat.service.get(), "dyvx") != chat.view.get() || !api.Call(chat.input.get(), "get_panel"))
+    if (module->compositor.get() != chat.compositor.get() || module->FindService("fsz") != chat.service.get() ||
+        api.Field(chat.service.get(), "eavb") != chat.view.get() || !api.Call(chat.input.get(), "get_panel"))
         throw std::runtime_error("Le chat a changé. Réessaie.");
 }
 }
 Entry CurrentPosition() {
     Ready();
-    Ref compositor(module->compositor.get()), character(module->FindService("fng"));
+    Ref compositor(module->compositor.get()), character(module->FindService("fpk"));
     if (!character.get() || api.object_get_class(character.get()) != characterClass)
         throw std::runtime_error("Position actuelle indisponible.");
     Ref location(api.Invoke(currentMap, character.get()));
@@ -160,7 +160,7 @@ Entry CurrentPosition() {
     result.world = api.Value<int>(api.Invoke(world, area.get()));
     Ready();
     Ref after(api.Invoke(currentMap, character.get()));
-    if (module->compositor.get() != compositor.get() || module->FindService("fng") != character.get() ||
+    if (module->compositor.get() != compositor.get() || module->FindService("fpk") != character.get() ||
         !after.get() || managed::Read<int64_t>(after.get(), FieldAt("Core.DataCenter.Metadata.World.WorldPoint", "m_mapId", 0x10)) != map)
         throw std::runtime_error("La carte a changé. Réessaie.");
     return result;
@@ -249,7 +249,7 @@ constexpr float PinColor[4] = {0.25f, 0.7f, 1.f, 1.f};
 Obj Cartography() {
     Ready();
     if (!pinsReady) throw std::runtime_error("Repères de carte indisponibles.");
-    const auto service = module->FindService("fkc");
+    const auto service = module->FindService("fmh");
     if (!service || api.object_get_class(service) != cartographyClass) throw std::runtime_error("Carte du jeu indisponible.");
     return service;
 }
@@ -273,7 +273,7 @@ bool PinShown(const Entry& entry) {
     for (int kind = 0; kind < 2; ++kind) {
         Ref view(api.Invoke(mapView, cartography.get(), {&kind}));
         if (!view.get()) continue;
-        Ref worlds(api.Field(view.get(), "duiw"));
+        Ref worlds(api.Field(view.get(), "dweq"));
         int key = entry.world;
         if (!worlds.get() || !api.Value<bool>(api.Call(worlds.get(), "ContainsKey", {&key}))) continue;
         Ref flags(api.Call(worlds.get(), "get_Item", {&key}));
@@ -286,10 +286,10 @@ void ShowPin(const Entry& entry) {
     CheckPosition(entry);
     Ref cartography(Cartography());
     // A ghost's map shows its Phoenix flag, and the game then draws any new flag
-    // with the Phoenix's own object (fhw.beuw, fhw.duix): no pin meanwhile.
+    // with the Phoenix's own object (fkb.bflo, fkb.dwer): no pin meanwhile.
     for (int kind = 0; kind < 2; ++kind) {
         Ref view(api.Invoke(mapView, cartography.get(), {&kind}));
-        if (view.get() && api.Field(view.get(), "duix"))
+        if (view.get() && api.Field(view.get(), "dwer"))
             throw std::runtime_error("Repère impossible tant que ton personnage est un fantôme (drapeau du Phénix sur la carte).");
     }
     // One flag per position: a flag left on another world (edited entry) goes first.
@@ -459,7 +459,7 @@ bool RowMenuCallback(Obj callback, Obj view) {
     return true;
 }
 // The rows' populate event reaches this module only through the soul panel's
-// hook on DofusContextualMenuManipulator.OnContextualMenuEvent (0x16C1EC0).
+// hook on DofusContextualMenuManipulator.OnContextualMenuEvent (0x1738440).
 // Without that hook a right-click would bring an empty menu (the game then
 // throws adding its null root): the rows get no menu.
 bool PopulateHooked() { return soul::PanelMenusReady(); }
@@ -474,7 +474,7 @@ bool AttachRowMenu(Obj row) {
     }
     try {
         Ready();
-        Ref service(module->FindService("fpz"));
+        Ref service(module->FindService("fsc"));
         if (!service.get()) throw std::runtime_error("Notebook row menu service unavailable");
         Ref manipulator(api.object_new(manipulatorClass));
         if (!manipulator.get()) throw std::runtime_error("Notebook row menu unavailable");

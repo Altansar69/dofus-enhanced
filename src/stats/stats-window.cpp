@@ -23,8 +23,8 @@ constexpr const char* Title = "Statistiques";
 // experience, kamas, job (récolte et artisanat), crossedSwords, spell, zaap
 // (téléportations); the reset's: reset, then trash for Confirmer, as the
 // options' reset in 1.15.0.
-constexpr int IconChart = 77, IconReset = 249, IconTrash = 316;
-constexpr int PartIcons[stats::PartCount] = {172, 134, 180, 179, 103, 284, 336};
+constexpr int IconChart = 77, IconReset = 251, IconTrash = 320;
+constexpr int PartIcons[stats::PartCount] = {173, 134, 181, 180, 103, 288, 340};
 // Enums of the pinned snapshot: DisplayStyle, FlexDirection.Row, Align.FlexStart
 // and Center, Justify.FlexEnd, Wrap.Wrap, WhiteSpace.Normal, Position.Absolute,
 // TextAnchor.MiddleRight; HeaderWidget.ComponentSizeEnum.large, DofusTab.TabSize.medium
@@ -213,7 +213,7 @@ Obj Root() {
 }
 bool Current() {
     return Session() && state.window.get() && !state.cleanup && state.cached.get() == module->cached.get() &&
-        state.compositor.get() == module->compositor.get() && state.dependencies.get() == module->FindService("fpt") &&
+        state.compositor.get() == module->compositor.get() && state.dependencies.get() == module->FindService("frw") &&
         api.Call(state.window.get(), "get_parent") == state.root.get() && api.Call(state.window.get(), "get_panel");
 }
 // A section's lines, as many as it can show (stats::PartSize), filled by ShowFigures.
@@ -365,12 +365,12 @@ void Retain(const char* field) {
     for (int i = 0; i < count; ++i) state.manipulators.emplace_back(api.Call(list.get(), "get_Item", {&i}));
 }
 void Create(Obj root) {
-    state.root.reset(root); state.dependencies.reset(module->FindService("fpt"));
-    if (!state.dependencies.get() || api.object_get_class(state.dependencies.get()) != api.Class("Core.dll", "", "goc"))
+    state.root.reset(root); state.dependencies.reset(module->FindService("frw"));
+    if (!state.dependencies.get() || api.object_get_class(state.dependencies.get()) != api.Class("Core.dll", "", "gqy"))
         throw std::runtime_error("Statistics native dependencies unavailable");
-    state.cached.reset(api.Call(state.dependencies.get(), "bfri")); state.compositor.reset(module->compositor.get());
-    Ref input(api.Call(state.dependencies.get(), "bfre"));
-    if (state.cached.get() != module->cached.get() || !input.get() || api.object_get_class(input.get()) != api.Class("Core.dll", "", "eqo"))
+    state.cached.reset(api.Call(state.dependencies.get(), "bghz")); state.compositor.reset(module->compositor.get());
+    Ref input(api.Call(state.dependencies.get(), "bghv"));
+    if (state.cached.get() != module->cached.get() || !input.get() || api.object_get_class(input.get()) != api.Class("Core.dll", "", "esm"))
         throw std::runtime_error("Statistics native session mismatch");
     state.window.reset(api.New(api.Class("Core.dll", Components, "MagneticDragWindow")));
     Obj window = state.window.get();
@@ -392,7 +392,7 @@ void Create(Obj root) {
     Ref draggers(api.Field(window, "m_registeredElementDraggers"));
     state.dragger.reset(api.Call(draggers.get(), "get_Item", {state.header.get()}));
     Retain("m_elementDraggers"); Retain("m_resizerList");
-    const char* getters[] = {"ydf", "ydh", "ydj", "ydl"};
+    const char* getters[] = {"yta", "ytc", "yte", "ytg"};
     for (size_t i = 0; i < 4; ++i) state.inputEvents[i].reset(api.Call(input.get(), getters[i]));
     api.Call(window, "Init", {state.dependencies.get()});
     Ref content(toolsUi::ScrollBody(window, root, true));
@@ -438,50 +438,50 @@ void InstallStatsWindow() {
     // window itself, its header, drag and input contracts are the soul
     // panel's, checked by InstallSoulHelper first.
     auto tab = api.Class("Core.dll", Figma, "DofusTab");
-    api.FindVerified(tab, ".ctor", 0, 0x17047B0); api.FindVerified(tab, "set_text", 1, 0x17050E0); api.FindVerified(tab, "set_size", 1, 0x1704F40);
-    api.FindVerified(tab, "set_fontCase", 1, 0x17049B0); api.FindVerified(tab, "get_isOn", 0, 0x1704940); api.FindVerified(tab, "SetValueWithoutNotify", 1, 0x1703360);
+    api.FindVerified(tab, ".ctor", 0, 0x179F8C0); api.FindVerified(tab, "set_text", 1, 0x17A0200); api.FindVerified(tab, "set_size", 1, 0x17A0060);
+    api.FindVerified(tab, "set_fontCase", 1, 0x179FAD0); api.FindVerified(tab, "get_isOn", 0, 0x179FA50); api.FindVerified(tab, "SetValueWithoutNotify", 1, 0x179E470);
     auto button = api.Class("Core.dll", Figma, "DofusButtonCustom");
-    api.FindVerified(button, ".ctor", 0, 0x16FF0E0); api.FindVerified(button, "set_icon", 1, 0x16FF9D0); api.FindVerified(button, "set_text", 1, 0x16FFFE0);
-    api.FindVerified(button, "set_mainStyle", 1, 0x16FFC00); api.FindVerified(button, "set_size", 1, 0x16FFD20); api.FindVerified(button, "set_status", 1, 0x16FFDF0);
+    api.FindVerified(button, ".ctor", 0, 0x179A030); api.FindVerified(button, "set_icon", 1, 0x179A9D0); api.FindVerified(button, "set_text", 1, 0x179AFE0);
+    api.FindVerified(button, "set_mainStyle", 1, 0x179AC00); api.FindVerified(button, "set_size", 1, 0x179AD20); api.FindVerified(button, "set_status", 1, 0x179ADF0);
     auto section = api.Class("Core.dll", Figma, "SectionHeader");
-    api.FindVerified(section, ".ctor", 5, 0x1737930); api.FindVerified(section, "set_title", 1, 0x17381E0); api.FindVerified(section, "set_icon", 1, 0x1737C30);
-    api.FindVerified(section, "set_isOpen", 1, 0x1737D20); api.FindVerified(section, "set_canBeOpened", 1, 0x1737AC0); api.FindVerified(section, "AddSubContent", 1, 0x1735D90);
+    api.FindVerified(section, ".ctor", 5, 0x17CB980); api.FindVerified(section, "set_title", 1, 0x17B9000); api.FindVerified(section, "set_icon", 1, 0x17CBC80);
+    api.FindVerified(section, "set_isOpen", 1, 0x17CBD70); api.FindVerified(section, "set_canBeOpened", 1, 0x17CBB10); api.FindVerified(section, "AddSubContent", 1, 0x17C9DB0);
     auto divider = api.Class("Core.dll", Figma, "Divider");
-    api.FindVerified(divider, ".ctor", 0, 0x16FD600); api.FindVerified(divider, "set_componentStyle", 1, 0x16FD7B0); api.FindVerified(divider, "set_orientation", 1, 0x16FDB50);
-    api.FindVerified(api.Class("Core.dll", Components, "ResizableWindow"), "set_headerShowCloseButton", 1, 0x15B1750);
+    api.FindVerified(divider, ".ctor", 0, 0x17984D0); api.FindVerified(divider, "set_componentStyle", 1, 0x1798680); api.FindVerified(divider, "set_orientation", 1, 0x1798A20);
+    api.FindVerified(api.Class("Core.dll", Components, "ResizableWindow"), "set_headerShowCloseButton", 1, 0x163F0A0);
     auto element = api.Class(Ui, UiSpace, "VisualElement");
-    api.FindVerified(element, ".ctor", 0, 0x55BC890); api.FindVerified(element, "Add", 1, 0x55A72B0); api.FindVerified(element, "RemoveFromHierarchy", 0, 0x55AF3B0);
-    api.FindVerified(element, "BringToFront", 0, 0x55A80C0); api.FindVerified(element, "get_parent", 0, 0x55BE960); api.FindVerified(element, "get_panel", 0, 0x55BE950);
-    api.FindVerified(element, "get_style", 0, 0x55BEC80); api.FindVerified(element, "get_resolvedStyle", 0, 0x55BEAC0);
-    api.FindVerified(element, "set_name", 1, 0x55C0E50); api.FindVerified(element, "set_tooltip", 1, 0x55C1290);
-    api.FindVerified(api.Class(Ui, UiSpace, "Label"), ".ctor", 0, 0x56F0F40);
+    api.FindVerified(element, ".ctor", 0, 0x50EDA80); api.FindVerified(element, "Add", 1, 0x50D84A0); api.FindVerified(element, "RemoveFromHierarchy", 0, 0x50E05A0);
+    api.FindVerified(element, "BringToFront", 0, 0x50D92B0); api.FindVerified(element, "get_parent", 0, 0x50EFB50); api.FindVerified(element, "get_panel", 0, 0x50EFB40);
+    api.FindVerified(element, "get_style", 0, 0x50EFE70); api.FindVerified(element, "get_resolvedStyle", 0, 0x50EFCB0);
+    api.FindVerified(element, "set_name", 1, 0x50F2040); api.FindVerified(element, "set_tooltip", 1, 0x50F2480);
+    api.FindVerified(api.Class(Ui, UiSpace, "Label"), ".ctor", 0, 0x52220F0);
     auto text = api.Class(Ui, UiSpace, "TextElement");
-    api.FindVerified(text, "set_text", 1, 0x5612F60); api.FindVerified(text, "set_enableRichText", 1, 0x56129C0);
-    api.FindVerified(api.Class(Ui, UiSpace, "ResolvedStyleAccess"), "get_width", 0, 0x55A1C40);
+    api.FindVerified(text, "set_text", 1, 0x51442F0); api.FindVerified(text, "set_enableRichText", 1, 0x5143D50);
+    api.FindVerified(api.Class(Ui, UiSpace, "ResolvedStyleAccess"), "get_width", 0, 0x50D2E30);
     // The inline styles written: each property's getter (its current value) and setter.
     auto styleAccess = api.Class(Ui, UiSpace, "InlineStyleAccess");
     const struct { const char* name; int argc; uintptr_t rva; } styles[] = {
-        {"UnityEngine.UIElements.IStyle.get_display", 0, 0x5598A50}, {"UnityEngine.UIElements.IStyle.set_display", 1, 0x559AFD0},
-        {"UnityEngine.UIElements.IStyle.get_flexDirection", 0, 0x5598BA0}, {"UnityEngine.UIElements.IStyle.set_flexDirection", 1, 0x559B260},
-        {"UnityEngine.UIElements.IStyle.get_alignItems", 0, 0x5598440}, {"UnityEngine.UIElements.IStyle.set_alignItems", 1, 0x559A050},
-        {"UnityEngine.UIElements.IStyle.get_justifyContent", 0, 0x5598D60}, {"UnityEngine.UIElements.IStyle.set_justifyContent", 1, 0x559B5E0},
-        {"UnityEngine.UIElements.IStyle.get_flexWrap", 0, 0x5598C50}, {"UnityEngine.UIElements.IStyle.set_flexWrap", 1, 0x559B430},
-        {"UnityEngine.UIElements.IStyle.get_whiteSpace", 0, 0x5599E90}, {"UnityEngine.UIElements.IStyle.set_whiteSpace", 1, 0x559DB50},
-        {"UnityEngine.UIElements.IStyle.get_unityTextAlign", 0, 0x5599B90}, {"UnityEngine.UIElements.IStyle.set_unityTextAlign", 1, 0x559D6B0},
-        {"UnityEngine.UIElements.IStyle.get_position", 0, 0x5599210}, {"UnityEngine.UIElements.IStyle.set_position", 1, 0x559C090},
-        {"UnityEngine.UIElements.IStyle.get_flexGrow", 0, 0x5598C30}, {"UnityEngine.UIElements.IStyle.set_flexGrow", 1, 0x559B310},
-        {"UnityEngine.UIElements.IStyle.get_flexShrink", 0, 0x5598C40}, {"UnityEngine.UIElements.IStyle.set_flexShrink", 1, 0x559B3A0},
-        {"UnityEngine.UIElements.IStyle.get_fontSize", 0, 0x5598CE0}, {"UnityEngine.UIElements.IStyle.set_fontSize", 1, 0x559B4E0},
-        {"UnityEngine.UIElements.IStyle.get_color", 0, 0x55989B0}, {"UnityEngine.UIElements.IStyle.set_color", 1, 0x559ADB0},
-        {"UnityEngine.UIElements.IStyle.get_width", 0, 0x5599F20}, {"UnityEngine.UIElements.IStyle.set_width", 1, 0x559DBD0},
-        {"UnityEngine.UIElements.IStyle.get_minWidth", 0, 0x5599030}, {"UnityEngine.UIElements.IStyle.set_minWidth", 1, 0x559BBF0},
-        {"UnityEngine.UIElements.IStyle.get_minHeight", 0, 0x5598FF0}, {"UnityEngine.UIElements.IStyle.set_minHeight", 1, 0x559BB50},
-        {"UnityEngine.UIElements.IStyle.get_paddingLeft", 0, 0x5599150}, {"UnityEngine.UIElements.IStyle.set_paddingLeft", 1, 0x559BEB0},
-        {"UnityEngine.UIElements.IStyle.get_paddingRight", 0, 0x5599190}, {"UnityEngine.UIElements.IStyle.set_paddingRight", 1, 0x559BF50},
-        {"UnityEngine.UIElements.IStyle.get_paddingTop", 0, 0x55991D0}, {"UnityEngine.UIElements.IStyle.set_paddingTop", 1, 0x559BFF0},
-        {"UnityEngine.UIElements.IStyle.get_paddingBottom", 0, 0x5599110}, {"UnityEngine.UIElements.IStyle.set_paddingBottom", 1, 0x559BE10}};
+        {"UnityEngine.UIElements.IStyle.get_display", 0, 0x50C9C40}, {"UnityEngine.UIElements.IStyle.set_display", 1, 0x50CC1C0},
+        {"UnityEngine.UIElements.IStyle.get_flexDirection", 0, 0x50C9D90}, {"UnityEngine.UIElements.IStyle.set_flexDirection", 1, 0x50CC450},
+        {"UnityEngine.UIElements.IStyle.get_alignItems", 0, 0x50C9630}, {"UnityEngine.UIElements.IStyle.set_alignItems", 1, 0x50CB240},
+        {"UnityEngine.UIElements.IStyle.get_justifyContent", 0, 0x50C9F50}, {"UnityEngine.UIElements.IStyle.set_justifyContent", 1, 0x50CC7D0},
+        {"UnityEngine.UIElements.IStyle.get_flexWrap", 0, 0x50C9E40}, {"UnityEngine.UIElements.IStyle.set_flexWrap", 1, 0x50CC620},
+        {"UnityEngine.UIElements.IStyle.get_whiteSpace", 0, 0x50CB080}, {"UnityEngine.UIElements.IStyle.set_whiteSpace", 1, 0x50CED40},
+        {"UnityEngine.UIElements.IStyle.get_unityTextAlign", 0, 0x50CAD80}, {"UnityEngine.UIElements.IStyle.set_unityTextAlign", 1, 0x50CE8A0},
+        {"UnityEngine.UIElements.IStyle.get_position", 0, 0x50CA400}, {"UnityEngine.UIElements.IStyle.set_position", 1, 0x50CD280},
+        {"UnityEngine.UIElements.IStyle.get_flexGrow", 0, 0x50C9E20}, {"UnityEngine.UIElements.IStyle.set_flexGrow", 1, 0x50CC500},
+        {"UnityEngine.UIElements.IStyle.get_flexShrink", 0, 0x50C9E30}, {"UnityEngine.UIElements.IStyle.set_flexShrink", 1, 0x50CC590},
+        {"UnityEngine.UIElements.IStyle.get_fontSize", 0, 0x50C9ED0}, {"UnityEngine.UIElements.IStyle.set_fontSize", 1, 0x50CC6D0},
+        {"UnityEngine.UIElements.IStyle.get_color", 0, 0x50C9BA0}, {"UnityEngine.UIElements.IStyle.set_color", 1, 0x50CBFA0},
+        {"UnityEngine.UIElements.IStyle.get_width", 0, 0x50CB110}, {"UnityEngine.UIElements.IStyle.set_width", 1, 0x50CEDC0},
+        {"UnityEngine.UIElements.IStyle.get_minWidth", 0, 0x50CA220}, {"UnityEngine.UIElements.IStyle.set_minWidth", 1, 0x50CCDE0},
+        {"UnityEngine.UIElements.IStyle.get_minHeight", 0, 0x50CA1E0}, {"UnityEngine.UIElements.IStyle.set_minHeight", 1, 0x50CCD40},
+        {"UnityEngine.UIElements.IStyle.get_paddingLeft", 0, 0x50CA340}, {"UnityEngine.UIElements.IStyle.set_paddingLeft", 1, 0x50CD0A0},
+        {"UnityEngine.UIElements.IStyle.get_paddingRight", 0, 0x50CA380}, {"UnityEngine.UIElements.IStyle.set_paddingRight", 1, 0x50CD140},
+        {"UnityEngine.UIElements.IStyle.get_paddingTop", 0, 0x50CA3C0}, {"UnityEngine.UIElements.IStyle.set_paddingTop", 1, 0x50CD1E0},
+        {"UnityEngine.UIElements.IStyle.get_paddingBottom", 0, 0x50CA300}, {"UnityEngine.UIElements.IStyle.set_paddingBottom", 1, 0x50CD000}};
     for (const auto& style : styles) api.FindVerified(styleAccess, style.name, style.argc, style.rva);
-    unsubscribe = api.FindVerified(api.Class("Core.dll", "Core.Engine.Inputs.Events", "InputCustomEvent"), "UnSubscribe", 1, 0x20E65D0);
+    unsubscribe = api.FindVerified(api.Class("Core.dll", "Core.Engine.Inputs.Events", "InputCustomEvent"), "UnSubscribe", 1, 0x218E790);
     nativeClick::AddHandler(Action);
     // The top-bar button, after the notebook's, while « Bouton dans la barre
     // du haut » is ticked; the ⋯ menu's « Masquer le module » closes the window.
@@ -508,7 +508,7 @@ void RestoreStatsWindow() {
             *static_cast<bool*>(api.FieldAddress(state.dragger.get(), "m_active")) = false;
             api.Invoke(api.Find(mouse, "ReleaseMouse", 1), nullptr, {state.header.get()});
             // Only the window that still owns capture may clear the drag flag.
-            reinterpret_cast<void(*)(bool, Method)>(api.NativeAt(0x165F920))(false, nullptr);
+            reinterpret_cast<void(*)(bool, Method)>(api.NativeAt(0x16BF1F0))(false, nullptr);
         }
         if (state.dragger.get()) api.Call(state.dragger.get(), "RemoveSnapPreview");
         bool locked = true; int none = 0;

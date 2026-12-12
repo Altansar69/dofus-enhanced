@@ -16,8 +16,8 @@
 // icon. Its tooltip gives the member's last position known to the game; a
 // click travels there: the mod's route (StartChatTravel) with « Remplacer
 // l’autopilote du jeu » ticked, else the game's own autopilot to a position
-// (esg.zhy, what the map's « Voyager jusqu’à cette position » calls through
-// fhw.betn). Nothing is sent without a click.
+// (eue.zyh, what the map's « Voyager jusqu’à cette position » calls through
+// fkb.bfkg). Nothing is sent without a click.
 //
 // The position: the game's party member (lg) keeps each member's world
 // coordinates and subarea, written from the server's party member information
@@ -34,7 +34,7 @@ constexpr const char* Figma = "Core.UILogic.Components.Figma";
 constexpr const char* Tooltips = "Core.UILogic.Components.Tooltips";
 constexpr const char* DataImage = "Ankama.Dofus.Core.DataCenter.dll";
 constexpr const char* WorldSpace = "Core.DataCenter.Metadata.World";
-constexpr int IconZaap = 336; // FigmaIcons.zaap
+constexpr int IconZaap = 340; // FigmaIcons.zaap
 struct Position {
     int x = 0, y = 0, world = -1, subArea = 0;
     std::string zone;
@@ -91,16 +91,16 @@ bool ContainsSlot(Obj display, Obj slot) {
 // The game's party display and the services the buttons were made with.
 bool SharedCurrent() {
     return shared.display.get() && module->cached.get() == shared.cached.get() && module->compositor.get() == shared.compositor.get() &&
-        module->FindService("fqv") == shared.hub.get() && api.Field(shared.hub.get(), "dytb") == shared.display.get() &&
-        module->FindService("fne") == shared.party.get() && module->FindService("fou") == shared.tooltipService.get() &&
-        module->FindService("fng") == shared.character.get() &&
+        module->FindService("fsy") == shared.hub.get() && api.Field(shared.hub.get(), "easd") == shared.display.get() &&
+        module->FindService("fpi") == shared.party.get() && module->FindService("fqy") == shared.tooltipService.get() &&
+        module->FindService("fpk") == shared.character.get() &&
         !*static_cast<bool*>(api.FieldAddress(shared.display.get(), "isArenaParty"));
 }
 int64_t PlayerId() { return api.Value<int64_t>(api.Invoke(playerId, shared.character.get())); }
 // Null for another accepted member that gets the button, else why not.
 const char* Ineligible(Obj member, int64_t self) {
     if (!Is(member, memberClass)) return Is(member, companionClass) ? "companion" : "member-type";
-    if (!*static_cast<bool*>(api.FieldAddress(member, "ddku"))) return "guest";
+    if (!*static_cast<bool*>(api.FieldAddress(member, "dfaf"))) return "guest";
     const auto id = api.Value<int64_t>(api.Invoke(memberId, member));
     if (id <= 0) return "member-id";
     if (id == self) return "self";
@@ -129,9 +129,9 @@ void DataError(const char* what, const std::exception& e) {
 // error leaves this member's position unknown (greyed), the other buttons kept.
 Position ReadPosition(Obj member) {
     Position p;
-    p.x = *static_cast<int32_t*>(api.FieldAddress(member, "ddll"));
-    p.y = *static_cast<int32_t*>(api.FieldAddress(member, "ddlm"));
-    p.subArea = *static_cast<int16_t*>(api.FieldAddress(member, "ddln"));
+    p.x = *static_cast<int32_t*>(api.FieldAddress(member, "dfaw"));
+    p.y = *static_cast<int32_t*>(api.FieldAddress(member, "dfax"));
+    p.subArea = *static_cast<int16_t*>(api.FieldAddress(member, "dfay"));
     if (p.subArea <= 0 || std::abs(p.x) > 10000 || std::abs(p.y) > 10000) return p;
     try {
         Ref root(api.Invoke(subAreas, nullptr));
@@ -163,7 +163,7 @@ Position Here() {
     } catch (const std::exception& e) { DataError("PARTY_TRAVEL_HERE_ERROR", e); p = {}; }
     return p;
 }
-// The maps the game knows at those coordinates in that world (esg.zid, which
+// The maps the game knows at those coordinates in that world (eue.zym, which
 // both the mod's route and the game's autopilot resolve the destination with).
 int Maps(Entry& e, const Position& p) {
     const auto key = std::to_string(p.x) + "," + std::to_string(p.y) + "," + std::to_string(p.world);
@@ -215,7 +215,7 @@ void Refresh(Entry& e, size_t index, const Position& here) {
     const std::string state = std::string(why ? why : "ready") + (p.known ? " x=" + std::to_string(p.x) + " y=" + std::to_string(p.y) +
         " world=" + std::to_string(p.world) : " subarea=" + std::to_string(p.subArea));
     if (state != e.state) { e.state = state; Log("PARTY_TRAVEL_BUTTON button=" + std::to_string(index) + " " + state); }
-    const auto name = api.String(api.Field(e.member.get(), "ddkt"));
+    const auto name = api.String(api.Field(e.member.get(), "dfae"));
     std::string tip = "Aller jusqu’à " + (name.empty() ? std::string("ce membre") : name);
     if (p.known) {
         tip += " — " + Coordinates(p) + (p.zone.empty() ? "" : " " + p.zone);
@@ -281,18 +281,18 @@ bool Visible(Obj element) {
 }
 struct Candidate { Ref slot, member, root, portrait; };
 void Discover() {
-    Ref hub(module->FindService("fqv"));
+    Ref hub(module->FindService("fsy"));
     if (!Is(hub.get(), hubClass)) { DiscoveryState(hub.get() ? "hub-type" : "hub-missing"); return; }
-    Ref display(api.Field(hub.get(), "dytb"));
+    Ref display(api.Field(hub.get(), "easd"));
     if (!Is(display.get(), displayClass)) { DiscoveryState(display.get() ? "display-type" : "display-missing"); return; }
     if (*static_cast<bool*>(api.FieldAddress(display.get(), "isArenaParty"))) { DiscoveryState("arena-party"); return; }
-    Ref character(module->FindService("fng"));
+    Ref character(module->FindService("fpk"));
     if (!Is(character.get(), characterClass)) { DiscoveryState("character-missing"); return; }
-    Ref tooltips(module->FindService("fou"));
+    Ref tooltips(module->FindService("fqy"));
     if (!tooltips.get()) { DiscoveryState("tooltip-service-missing"); return; }
     shared.hub.reset(hub.get()); shared.display.reset(display.get()); shared.character.reset(character.get());
     shared.cached.reset(module->cached.get()); shared.compositor.reset(module->compositor.get());
-    shared.party.reset(module->FindService("fne")); shared.tooltipService.reset(tooltips.get());
+    shared.party.reset(module->FindService("fpi")); shared.tooltipService.reset(tooltips.get());
 }
 }
 void RestorePartyTravelWidget() {
@@ -336,7 +336,7 @@ bool HandlePartyTravelWidgetToggle(managed::Obj owner) {
                 StartChatTravel({p.x, p.y, p.world});
             } else {
                 // Unticked, or no route of the mod: the game's own autopilot to a position, the call behind the
-                // map's « Voyager jusqu’à cette position » (fhw.betn) and /travel.
+                // map's « Voyager jusqu’à cette position » (fkb.bfkg) and /travel.
                 Log("PARTY_TRAVEL_REQUEST route=game native=esg.zhy " + where);
                 int x = p.x, y = p.y, world = p.world; bool immediate = true;
                 api.Invoke(autopilot, shared.character.get(), {&x, &y, &world, &immediate});
@@ -410,41 +410,41 @@ void TickPartyTravelWidget() {
 }
 void InstallPartyTravelWidget() {
     try {
-        hubClass = api.Class("Core.dll", "", "ghu");
+        hubClass = api.Class("Core.dll", "", "gkr");
         displayClass = api.Class("Core.dll", "Core.UILogic.Party", "PartyDisplayUi");
         slotClass = api.Class("Core.dll", "Core.UILogic.Party", "PartyMember");
         bindingClass = api.Class("Core.dll", "Core.UILogic.Bindings", "PartyMemberItemBinding");
         toggleClass = api.Class("Core.dll", Figma, "DofusToggleButtonCustom");
-        memberClass = api.Class("Core.dll", "", "lg");
-        companionClass = api.Class("Core.dll", "", "lf"); // lf : lg, the party's companion entities
-        characterClass = api.Class("Core.dll", "", "esg");
+        memberClass = api.Class("Core.dll", "", "li");
+        companionClass = api.Class("Core.dll", "", "lh"); // lf : lg, the party's companion entities
+        characterClass = api.Class("Core.dll", "", "eue");
         mapInfoClass = api.Class(DataImage, WorldSpace, "MapInformationData");
         subRootClass = api.Class(DataImage, WorldSpace, "SubAreasDataRoot");
         subAreaClass = api.Class(DataImage, WorldSpace, "SubAreaData");
         dataCenterClass = api.Class(DataImage, "Core.DataCenter", "DataCenterModule");
         tooltipClass = api.Class("Core.dll", Tooltips, "TooltipManipulator");
-        // Checked offsets of the pinned 3.7.14.18 layout (contracts-new.json).
-        RequireField(memberClass, "ddkt", 0x18); RequireField(memberClass, "ddku", 0x20);
-        RequireField(memberClass, "ddll", 0x68); RequireField(memberClass, "ddlm", 0x6C); RequireField(memberClass, "ddln", 0x70);
+        // Checked offsets of the pinned 3.8.4.8 layout (contracts-new.json).
+        RequireField(memberClass, "dfae", 0x18); RequireField(memberClass, "dfaf", 0x20);
+        RequireField(memberClass, "dfaw", 0x68); RequireField(memberClass, "dfax", 0x6C); RequireField(memberClass, "dfay", 0x70);
         RequireField(mapInfoClass, "posX", 0x18); RequireField(mapInfoClass, "posY", 0x1A);
-        getRoot = api.FindVerified(bindingClass, "get_member", 0, 0x2F52590);
-        getPortrait = api.FindVerified(bindingClass, "get_parentMember", 0, 0x2F52640);
-        tooltipCtor = api.FindVerified(tooltipClass, ".ctor", 6, 0x15D16E0);
-        hideTooltip = api.FindVerified(api.Class("Core.dll", Tooltips, "BaseTooltipManipulator"), "HideTooltip", 0, 0x15BEC30);
+        getRoot = api.FindVerified(bindingClass, "get_member", 0, 0x153B670);
+        getPortrait = api.FindVerified(bindingClass, "get_parentMember", 0, 0x153B720);
+        tooltipCtor = api.FindVerified(tooltipClass, ".ctor", 6, 0x1646260);
+        hideTooltip = api.FindVerified(api.Class("Core.dll", Tooltips, "BaseTooltipManipulator"), "HideTooltip", 0, 0x1637DA0);
         auto extensions = api.Class("UnityEngine.UIElementsModule.dll", Ui, "VisualElementExtensions");
-        addManipulator = api.FindVerified(extensions, "AddManipulator", 2, 0x563CDD0);
-        removeManipulator = api.FindVerified(extensions, "RemoveManipulator", 2, 0x563E270);
-        memberId = api.FindVerified(memberClass, "oab", 0, 0x68E2B0);
-        playerId = api.FindVerified(characterClass, "zcx", 0, 0x18B07F0);
-        autopilot = api.FindVerified(characterClass, "zhy", 4, 0x18B2B20);
-        resolve = api.FindVerified(characterClass, "zid", 3, 0x18B2F60);
-        currentMap = api.FindVerified(characterClass, "zeo", 0, 0x18516B0);
-        mapInfo = api.FindVerified(mapInfoClass, "GetMapInformationById", 1, 0x7B5980);
-        mapSubArea = api.FindVerified(mapInfoClass, "get_subArea", 0, 0x7B5C30);
-        subAreas = api.FindVerified(dataCenterClass, "get_subAreasDataRoot", 0, 0x7B31C0);
-        subAreaById = api.FindVerified(subRootClass, "GetSubAreaById", 1, 0x7C27E0);
-        subAreaWorld = api.FindVerified(subAreaClass, "get_worldmapId", 0, 0x7C27C0);
-        subAreaName = api.FindVerified(subAreaClass, "get_name", 0, 0x7C26E0);
+        addManipulator = api.FindVerified(extensions, "AddManipulator", 2, 0x516DF60);
+        removeManipulator = api.FindVerified(extensions, "RemoveManipulator", 2, 0x516F400);
+        memberId = api.FindVerified(memberClass, "ogv", 0, 0x6702A0);
+        playerId = api.FindVerified(characterClass, "zta", 0, 0x1929C10);
+        autopilot = api.FindVerified(characterClass, "zyh", 4, 0x192C0D0);
+        resolve = api.FindVerified(characterClass, "zym", 3, 0x192C4D0);
+        currentMap = api.FindVerified(characterClass, "zux", 0, 0x73E870);
+        mapInfo = api.FindVerified(mapInfoClass, "GetMapInformationById", 1, 0x7A5A40);
+        mapSubArea = api.FindVerified(mapInfoClass, "get_subArea", 0, 0x7A5CF0);
+        subAreas = api.FindVerified(dataCenterClass, "get_subAreasDataRoot", 0, 0x7A3240);
+        subAreaById = api.FindVerified(subRootClass, "GetSubAreaById", 1, 0x7B2640);
+        subAreaWorld = api.FindVerified(subAreaClass, "get_worldmapId", 0, 0x7B2620);
+        subAreaName = api.FindVerified(subAreaClass, "get_name", 0, 0x7B2540);
         // The single shared Toggle hook is installed by SoulWidget, which hands this button's clicks here.
         if (!SoulWidgetAvailable()) throw std::runtime_error("Soul widget unavailable");
         installed = true;

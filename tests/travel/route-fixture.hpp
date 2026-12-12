@@ -30,7 +30,7 @@ struct FixtureEdge {
     uint32_t from = 0, to = 0;
     int criterion = -1;           // the first transition's criterion class (-1: none)
     int transitions = 1;
-    bool laterCriterion = false;  // a criterion on a later transition only (ens.wvs ignores it)
+    bool laterCriterion = false;  // a criterion on a later transition only (eps.xle ignores it)
     int64_t toMap = 0;            // this edge's copy of its destination disagrees: its map (0: agrees)
     int32_t toZone = -1;          // ... or its zone (-1: agrees)
 };
@@ -43,7 +43,7 @@ struct World {
     std::vector<int64_t> maps;                              // in first-appearance order (the m_vertices order)
     std::unordered_map<int64_t, std::vector<uint32_t>> zones;  // map -> vertices, in uid order
     std::vector<int64_t> emptyMaps;                          // keys of m_vertices without a zone
-    std::unordered_map<int64_t, int> subarea;               // map -> subarea, when known (the ens.wvt rule)
+    std::unordered_map<int64_t, int> subarea;               // map -> subarea, when known (the eps.xlf rule)
     std::vector<int64_t> split;                              // maps with several zones
     int criterionClasses = 0;
     size_t Vertices() const { return map.size(); }
@@ -124,8 +124,8 @@ inline uint64_t Mix(uint64_t x) {
     x = (x ^ (x >> 27)) * 0x94D049BB133111EBull;
     return x ^ (x >> 31);
 }
-// The game's filters as the tests simulate them. ens.wvs: the character meets a
-// criterion class or not (salt: the character's state). ens.wvt: a move into
+// The game's filters as the tests simulate them. eps.xle: the character meets a
+// criterion class or not (salt: the character's state). eps.xlf: a move into
 // another subarea is refused when that subarea is closed to automatic travel
 // (salt: which ones); without subarea data (the game's graph fixture), a few
 // edges refused at random.
@@ -285,7 +285,7 @@ inline void Count(int64_t n, int limit, const char* context) {
     if (n < 0 || n > limit) throw std::runtime_error(std::string("Route ") + context + " count=" + std::to_string(n) + " limit=" + std::to_string(limit));
 }
 // departures: the choices after Begin's sort. asked: the edges given to the
-// native filters, in order (ens.wvs, then ens.wvt when wvs allowed).
+// native filters, in order (eps.xle, then eps.xlf when wvs allowed).
 inline Result Search(const Graph& graph, const std::vector<int64_t>& departures, int64_t target, int64_t current, int currentZone,
                      bool templeAllowed, const Filter& wvs, const Filter& wvt, std::vector<size_t>* asked = nullptr) {
     struct Node { int distance; size_t source; uint64_t uid; Vertex vertex; };
@@ -474,7 +474,7 @@ struct Case {
     int currentZone = -1;
     bool temple = true;
     std::vector<brute::Shortcut> shortcuts;
-    uint64_t salt = 0;  // the character's state for ens.wvs
+    uint64_t salt = 0;  // the character's state for eps.xle
 };
 // Neighbourhood of a vertex within `steps` edges (to pick nearby targets).
 inline std::vector<uint32_t> Around(const World& world, uint32_t from, int steps) {

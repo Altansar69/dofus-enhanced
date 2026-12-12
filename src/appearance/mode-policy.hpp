@@ -95,16 +95,16 @@ inline unsigned MiniatureCategoryMask(const Settings& settings) {
 
 // « Animations » (combat only). The native reads of the account option
 // DofusOptionsContainer.allowSpellEffects the mod may answer false for, by
-// their return address in the pinned build: FightSequence.biwv then leaves the
+// their return address in the pinned build: FightSequence.bjqo then leaves the
 // spell projectile/effect steps (gqa, gpz, gpw, gqb) out of the sequence;
-// dyq.uus and dzj.uxg pick the game's reduced cast animation for a caster with
+// eal.vgj and ebe.vjb pick the game's reduced cast animation for a caster with
 // a positive (player) ID. Every other read keeps the account value.
 enum class SpellEffectsRead { Other, EffectSteps, CasterAnimation };
 inline SpellEffectsRead ClassifySpellEffectsRead(uintptr_t callerRva) {
     switch (callerRva) {
-    case 0x1EBC4CC: return SpellEffectsRead::EffectSteps;     // FightSequence.biwv
-    case 0x26E11AD:                                            // dyq.uus
-    case 0x26F17AA: return SpellEffectsRead::CasterAnimation; // dzj.uxg
+    case 0x1F54BAC: return SpellEffectsRead::EffectSteps;     // FightSequence.bjqo
+    case 0x2740BC0:                                            // eal.vgj
+    case 0x2770FFF: return SpellEffectsRead::CasterAnimation; // ebe.vjb
     default: return SpellEffectsRead::Other;
     }
 }
@@ -117,11 +117,11 @@ inline bool OverrideSpellEffectsRead(const Settings& settings, uintptr_t callerR
     return false;
 }
 // Provenance of a fighter animation step (gpy), recorded by its constructor
-// hook: the death step built by dwp.uia, any other step, or a step built before
+// hook: the death step built by dyj.utl, any other step, or a step built before
 // the hooks were installed (Unknown, possibly a death).
 enum class AnimationStepKind { Ordinary, Death, Unknown };
 // Instant movements or waits keep the death step native: its own end event
-// (Animated+0x238) makes dwp.uko dispose of the dead fighter's rendered entity,
+// (Animated+0x238) makes dyj.uwb dispose of the dead fighter's rendered entity,
 // which base completion does not emit, and those instant paths were verified
 // with the native death only. Without them a death is skipped like before 1.12.0.
 inline bool InstantCombatVisuals(const Settings& settings) {

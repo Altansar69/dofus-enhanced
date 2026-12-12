@@ -30,10 +30,10 @@ void CloseTooltip(ItemState& state) {
     // Check the actual builder before removing by name, including when the
     // session changed. Never close a tooltip another UI replaced ours with.
     if (state.tooltip.get() && state.tooltipService.get() && state.tooltipName.get()) {
-        Ref current(api.Call(state.tooltipService.get(), "bfqc", {state.tooltipName.get()}));
+        Ref current(api.Call(state.tooltipService.get(), "bggt", {state.tooltipName.get()}));
         if (current.get() == state.tooltip.get()) {
             bool force = false;
-            api.Call(state.tooltipService.get(), "bfps", {state.tooltipName.get(), &force});
+            api.Call(state.tooltipService.get(), "bggj", {state.tooltipName.get(), &force});
         }
     }
     state.tooltip.reset(); state.tooltipService.reset(); state.tooltipName.reset();
@@ -75,30 +75,30 @@ void SafeCursor(ItemState& state) {
 }
 void ShowTooltip(ItemState& state) {
     if (!state.entered || !Visible(state)) return;
-    Ref tooltipService(module->FindService("fou"));
-    Ref dependencies(module->FindService(state.spell ? "frc" : "fqm"));
-    Ref criteria(module->FindService("fkq"));
+    Ref tooltipService(module->FindService("fqy"));
+    Ref dependencies(module->FindService(state.spell ? "ftg" : "fsp"));
+    Ref criteria(module->FindService("fmu"));
     if (!tooltipService.get() || !dependencies.get() || !criteria.get())
         throw std::runtime_error("Item tooltip services unavailable");
     if (state.tooltip.get()) {
         if (state.tooltipService.get() == tooltipService.get() &&
             state.compositor.get() == module->compositor.get() &&
             state.dependencies.get() == dependencies.get() && state.criteria.get() == criteria.get() &&
-            api.Call(tooltipService.get(), "bfqc", {state.tooltipName.get()}) == state.tooltip.get()) return;
+            api.Call(tooltipService.get(), "bggt", {state.tooltipName.get()}) == state.tooltip.get()) return;
         CloseTooltip(state);
     }
-    auto serviceClass = api.Class("Core.dll", "", "gbr");
+    auto serviceClass = api.Class("Core.dll", "", "gej");
     if (!api.class_is_assignable_from(serviceClass, api.object_get_class(tooltipService.get())))
         throw std::runtime_error("Unsupported tooltip service");
     const auto tooltipName = state.spell ? "dofus_miniatures_capture_spell" : TooltipName;
     Ref name(api.string_new(tooltipName));
-    if (api.Call(tooltipService.get(), "bfqc", {name.get()}))
+    if (api.Call(tooltipService.get(), "bggt", {name.get()}))
         throw std::runtime_error("Item tooltip name is already owned");
     auto builderClass = api.Class("Core.dll", BuilderSpace, state.spell ? "SpellTooltipBuilder" : "ItemTooltipBuilder");
     auto positionClass = api.Class("Core.dll", PositionSpace, "TooltipPositioning");
     // Metadata order selects the (VisualElement) positioning constructor and
     // the factory overload taking TooltipPositioning; verify both exact RVAs.
-    api.Native(api.Find(positionClass, ".ctor", 1), 0x1658110);
+    api.Native(api.Find(positionClass, ".ctor", 1), 0x16B31F0);
     Ref position(api.New(positionClass, {state.slot.get()}));
     if(state.spell) {
         int source=1,tooltip=7; // TopCenter of slot, BottomCenter of tooltip.
@@ -108,15 +108,15 @@ void ShowTooltip(ItemState& state) {
     Ref builder;
     if (state.spell) {
         auto infoClass = api.Class("Core.dll", BuilderSpace, "SpellTooltipInfo");
-        auto infoCtor = api.FindVerified(infoClass, ".ctor", 2, 0x16399C0);
+        auto infoCtor = api.FindVerified(infoClass, ".ctor", 2, 0x16AEFF0);
         Ref info(api.object_new(infoClass));
         api.Invoke(infoCtor, info.get(), {state.item.get(), nullptr});
-        auto ctor = api.FindVerified(builderClass, ".ctor", 4, 0x16394B0);
+        auto ctor = api.FindVerified(builderClass, ".ctor", 4, 0x16AEAC0);
         builder.reset(api.object_new(builderClass));
         api.Invoke(ctor, builder.get(), {info.get(), dependencies.get(), criteria.get(), position.get()});
     } else {
         auto factory = api.Find(builderClass, "CreateItemTooltip", 9);
-        api.Native(factory, 0x1601D30);
+        api.Native(factory, 0x168CD90);
         bool no = false;
         builder.reset(api.Invoke(factory, nullptr, {dependencies.get(), criteria.get(), state.item.get(),
             position.get(), &no, &no, &no, nullptr, &no}));
@@ -126,7 +126,7 @@ void ShowTooltip(ItemState& state) {
     state.tooltip.reset(builder.get()); state.tooltipService.reset(tooltipService.get());
     state.tooltipName.reset(name.get()); state.compositor.reset(module->compositor.get());
     state.dependencies.reset(dependencies.get()); state.criteria.reset(criteria.get());
-    Ref registered(api.Call(tooltipService.get(), "bfpo", {builder.get()}));
+    Ref registered(api.Call(tooltipService.get(), "bggf", {builder.get()}));
     if (!registered.get() || api.String(registered.get()) != tooltipName)
         throw std::runtime_error("Native item tooltip registration failed");
     state.dirty = false;
@@ -172,32 +172,32 @@ void RefreshHook(Obj owner, Method method) {
 void InstallItemView() {
     if (itemState.installed) return;
     auto position=api.Class("Core.dll",PositionSpace,"TooltipPositioning");
-    api.Native(api.Find(position,"set_sourcePlacementOrigin",1),0x7C42E0);
-    api.Native(api.Find(position,"set_tooltipPlacementOrigin",1),0x74F210);
+    api.Native(api.Find(position,"set_sourcePlacementOrigin",1),0x7B4140);
+    api.Native(api.Find(position,"set_tooltipPlacementOrigin",1),0x7B4150);
     auto cursor = api.Class("Core.dll", "Core.UILogic", "DofusCursor");
-    setCursor = api.FindVerified(cursor, "SetCursor", 4, 0x27C88D0);
-    removeCursor = api.FindVerified(cursor, "RemoveCursor", 2, 0x27C8700);
+    setCursor = api.FindVerified(cursor, "SetCursor", 4, 0x287D5C0);
+    removeCursor = api.FindVerified(cursor, "RemoveCursor", 2, 0x287D1E0);
     auto slot = api.Class("Core.dll", SlotSpace, "Slot");
-    api.Native(api.Find(slot, ".ctor", 0), 0x16502D0);
-    api.Native(api.Find(slot, "set_data", 1), 0x1650650);
-    api.Native(api.Find(slot, "set_slotSize", 1), 0x1650EE0);
-    api.Native(api.Find(slot, "set_slotType", 1), 0x1650FE0);
-    api.Native(api.Find(slot, "DisableDrag", 0), 0x164C7B0);
-    auto service = api.Class("Core.dll", "", "gbr");
-    api.Native(api.Find(service, "bfpo", 1), 0x1EDA940);
-    api.Native(api.Find(service, "bfps", 2), 0x1EDB4A0);
-    api.Native(api.Find(service, "bfqc", 1), 0x1EDC3B0);
+    api.Native(api.Find(slot, ".ctor", 0), 0x16CE210);
+    api.Native(api.Find(slot, "set_data", 1), 0x16CE590);
+    api.Native(api.Find(slot, "set_slotSize", 1), 0x16CEE20);
+    api.Native(api.Find(slot, "set_slotType", 1), 0x16CEF20);
+    api.Native(api.Find(slot, "DisableDrag", 0), 0x16CA6F0);
+    auto service = api.Class("Core.dll", "", "gej");
+    api.Native(api.Find(service, "bggf", 1), 0x1F6F310);
+    api.Native(api.Find(service, "bggj", 2), 0x1F6FED0);
+    api.Native(api.Find(service, "bggt", 1), 0x1F70DE0);
     auto builder = api.Class("Core.dll", BuilderSpace, "ItemTooltipBuilder");
-    api.Native(api.Find(builder, "UpdateContent", 2), 0x16096A0);
-    AddHook(api.Find(slot, "OnMouseEnter", 1), 0x164DB60,
+    api.Native(api.Find(builder, "UpdateContent", 2), 0x16948A0);
+    AddHook(api.Find(slot, "OnMouseEnter", 1), 0x16CBAA0,
         reinterpret_cast<void*>(&EnterHook), reinterpret_cast<void**>(&originalEnter));
-    AddHook(api.Find(slot, "OnMouseLeave", 1), 0x164DBF0,
+    AddHook(api.Find(slot, "OnMouseLeave", 1), 0x16CBB30,
         reinterpret_cast<void*>(&LeaveHook), reinterpret_cast<void**>(&originalLeave));
-    AddHook(api.Find(slot, "OnDetachedFromPanel", 1), 0x164D7E0,
+    AddHook(api.Find(slot, "OnDetachedFromPanel", 1), 0x16CB720,
         reinterpret_cast<void*>(&DetachHook), reinterpret_cast<void**>(&originalDetach));
-    AddHook(api.Find(slot, "OnClick", 1), 0x164D230,
+    AddHook(api.Find(slot, "OnClick", 1), 0x16CB170,
         reinterpret_cast<void*>(&ClickHook), reinterpret_cast<void**>(&originalClick));
-    AddHook(api.Find(slot, "Refresh", 0), 0x164E900,
+    AddHook(api.Find(slot, "Refresh", 0), 0x16CC840,
         reinterpret_cast<void*>(&RefreshHook), reinterpret_cast<void**>(&originalRefresh));
     itemState.installed = true;
 }

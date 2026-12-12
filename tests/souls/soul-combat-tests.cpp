@@ -15,7 +15,7 @@ using namespace managed;
 struct Class { std::string name; };
 struct MethodInfo { Class* klass; std::string name; int argc; };
 struct Object {
-    alignas(16) std::array<unsigned char, 0x200> bytes{};
+    alignas(16) std::array<unsigned char, 0x210> bytes{};
     Class* klass = nullptr;
     std::map<int, int> integers;
     int flags = 0, team = 0;
@@ -83,14 +83,14 @@ struct Fixture {
     Obj fight, cached, info, context, character, entities, local, enemy, location, map;
     Fixture() {
         soul::ResetCombat(); monsters.clear(); maps.clear(); originalCalls = 0;
-        fight = Make("fxc"); cached = Make("CachedDataService"); info = Make("fxj");
-        context = Make("fyb"); character = Make("esg"); entities = Make("evv");
+        fight = Make("fzl"); cached = Make("CachedDataService"); info = Make("fzs");
+        context = Make("gal"); character = Make("eue"); entities = Make("exu");
         Set(fight, 0x18, context); Set(fight, 0xC0, info); Set(fight, 0xB0, true);
         Set(context, 0x58, entities); Set(context, 0xF0, character);
-        Set(character, 0x128, Make("CharacterInformation")); Get(character).id = 1234567890123LL;
-        location = Make("tk"); Get(location).id = 9876543210LL;
+        Set(character, 0x130, Make("CharacterInformation")); Get(character).id = 1234567890123LL;
+        location = Make("tq"); Get(location).id = 9876543210LL;
         map = Make("MapInformationData"); maps[Get(location).id] = map;
-        Set(character, 0x1A0, location);
+        Set(character, 0x1B8, location);
         Set(info, 0x64, 1); Set(info, 0x60, uint32_t{0}); Set(info, 0x68, 4);
         local = Entity(1 | 0x80, 0, 0, 200); Get(entities).byId[Get(character).id] = local;
         enemy = Entity(1 | 8, 1, 42, 51);
@@ -142,34 +142,34 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> values) co
         return it == fake::maps.end() ? nullptr : it->second;
     }
     auto& object = fake::Get(self);
-    if (m.name == "bfzw") return fake::Box(Read<bool>(self, 0xB0));
-    if (m.name == "bfzz") return Read<Obj>(self, 0xC0);
-    if (m.name == "bhxx") return fake::Box(Read<int>(self, 0x64));
-    if (m.name == "bhxv") return fake::Box(Read<uint32_t>(self, 0x60));
-    if (m.name == "bhxz") return fake::Box(Read<int>(self, 0x68));
-    if (m.name == "zcx") return fake::Box(object.id);
-    if (m.name == "zeo") return Read<Obj>(self, 0x1A0);
+    if (m.name == "bgqu") return fake::Box(Read<bool>(self, 0xB0));
+    if (m.name == "bgqx") return Read<Obj>(self, 0xC0);
+    if (m.name == "bipx") return fake::Box(Read<int>(self, 0x64));
+    if (m.name == "bipv") return fake::Box(Read<uint32_t>(self, 0x60));
+    if (m.name == "bipz") return fake::Box(Read<int>(self, 0x68));
+    if (m.name == "zta") return fake::Box(object.id);
+    if (m.name == "zux") return Read<Obj>(self, 0x1B8);
     if (m.name == "get_mapId") return fake::Box(object.id);
     if (m.name == "get_allowSoulCapture") return fake::Box(object.captureAllowed);
-    if (m.name == "baml") return self;
-    if (m.name == "bamm") {
+    if (m.name == "bbcp") return self;
+    if (m.name == "bbcq") {
         auto it = object.byId.find(*static_cast<int64_t*>(args.at(0)));
         *static_cast<Obj*>(args.at(1)) = it == object.byId.end() ? nullptr : it->second;
         return fake::Box(it != object.byId.end());
     }
-    if (m.name == "bajs") {
+    if (m.name == "bazw") {
         int flag = *static_cast<int*>(args.at(0)); return fake::Box((object.flags & flag) == flag);
     }
-    if (m.name == "bajy") {
+    if (m.name == "bbac") {
         fake::Check(*static_cast<int*>(args.at(0)) == 6, "Wrong combat team key");
         *static_cast<int8_t*>(args.at(1)) = static_cast<int8_t>(object.team);
         return fake::Box(object.hasTeam);
     }
-    if (m.name == "bake") {
+    if (m.name == "bbai") {
         fake::Check(*static_cast<int*>(args.at(0)) == 1, "Wrong combat summon key");
         return fake::Box(object.summon);
     }
-    if (m.name == "baks") {
+    if (m.name == "bbaw") {
         auto it = object.integers.find(*static_cast<int*>(args.at(0)));
         if (it != object.integers.end()) *static_cast<int*>(args.at(1)) = it->second;
         return fake::Box(it != object.integers.end());
@@ -181,7 +181,7 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> values) co
 }
 }
 void AddHook(managed::Method, uintptr_t rva, void* replacement, void** original) {
-    fake::Check(rva == 0x1E18FF0, "Unexpected combat hook");
+    fake::Check(rva == 0x1EA2AA0, "Unexpected combat hook");
     fake::phaseHook = reinterpret_cast<fake::PhaseFn>(replacement);
     *original = reinterpret_cast<void*>(fake::NativePhase);
 }
@@ -299,12 +299,12 @@ void PvpIdentityAndUnknownKinds() {
     Get(f.enemy).flags = 1 | 0x80;
     Check(f.Read().state == CombatState::Hidden, "Initial PvP not hidden");
     Get(f.enemy).flags = 1 | 8;
-    f.info = Make("fxj"); Set(f.fight, 0xC0, f.info);
+    f.info = Make("fzs"); Set(f.fight, 0xC0, f.info);
     Set(f.info, 0x64, 1); Set(f.info, 0x68, 4);
     Check(f.Read().state == CombatState::Ready, "New information owner retained PvP latch");
     Get(f.enemy).flags = 1 | 0x80; Check(f.Read().state == CombatState::Hidden, "Changed roster not hidden");
     Get(f.enemy).flags = 1 | 8;
-    f.context = Make("fyb"); Set(f.context, 0x58, f.entities); Set(f.context, 0xF0, f.character);
+    f.context = Make("gal"); Set(f.context, 0x58, f.entities); Set(f.context, 0xF0, f.character);
     Set(f.fight, 0x18, f.context);
     Check(f.Read().state == CombatState::Ready, "New fight context retained PvP latch");
     Get(f.enemy).flags = 1 | 0x80; Check(f.Read().state == CombatState::Hidden, "Second PvP not hidden");
@@ -334,9 +334,9 @@ void MapPermissionAndMissingData() {
     maps[Get(f.location).id] = Make("UnrelatedData");
     Check(f.Read().state == CombatState::Hidden, "Unrelated metadata authorized capture");
     maps[Get(f.location).id] = f.map;
-    Set(f.character, 0x1A0, static_cast<Obj>(nullptr));
+    Set(f.character, 0x1B8, static_cast<Obj>(nullptr));
     Check(f.Read().state == CombatState::Hidden, "Missing current map retained capture popup");
-    Set(f.character, 0x1A0, f.location);
+    Set(f.character, 0x1B8, f.location);
     Check(f.Read().state == CombatState::Fighting, "Restored map and eligible roster were not accepted");
     Get(f.location).id = 0;
     Check(f.Read().state == CombatState::Hidden, "Invalid map ID displayed capture popup");

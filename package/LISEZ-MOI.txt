@@ -10,7 +10,17 @@ all game rights belong to Ankama. I do not know whether using this mod is
 allowed by Ankama's terms: a ban cannot be completely ruled out. Use it at
 your own risk; the software is provided "as is", without any warranty.
 
-DOFUS ENHANCED — Dofus Unity 3.7.14.18 — VERSION 1.24.1
+DOFUS ENHANCED — Dofus Unity 3.8.4.8 — VERSION 1.25.0
+
+VERSION 1.25.0 : DOFUS 3.8.4.8
+- Adaptation au client 3.8.4.8 (mise à jour du jeu de décembre 2026).
+  Les adresses natives et leurs signatures de contrôle sont recalculées
+  pour ce client exact ; les classes, méthodes et champs utilisés par le
+  mod y sont vérifiés un à un.
+- Le jeu n’affiche plus de prix de zaap : la bulle de la carte et les
+  trajets du mod n’en tiennent plus compte.
+- Aucun réglage modifié : tes préférences, le carnet et les statistiques
+  sont conservés.
 
 VERSION 1.24.1 : D’OÙ VIENNENT LES À-COUPS DU JEU
 - Tant que « Afficher les FPS et la mémoire » est cochée, le mod note dans
@@ -2435,7 +2445,7 @@ https://github.com/Altansar69/dofus-enhanced. Recompiler avec Visual Studio
 C++ x64, CMake et Ninja : build.ps1, puis ctest --test-dir build
 --output-on-failure. Les binaires propriétaires de Dofus ne sont pas fournis.
 
-Version ciblée : 3.7.14.18
+Version ciblée : 3.8.4.8
 GameAssembly.dll SHA256 :
 70b3861ded2ffa4a963bb6eaac8ff3c470c2f062e641601628c95f60411e8663
 global-metadata.dat SHA256 :

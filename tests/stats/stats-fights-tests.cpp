@@ -19,7 +19,7 @@
 #include <vector>
 
 // Real stats-fights.cpp linked against a managed fixture laid out as IL2CPP
-// lays its objects (the class first, then the fields at their pinned 3.7.14.18
+// lays its objects (the class first, then the fields at their pinned 3.8.4.8
 // offsets): no game, process, file or network. The store is a fake that
 // records what the tracker would count; the hook is called as the game would.
 namespace fake {
@@ -37,7 +37,7 @@ struct MethodInfo { Class* klass; std::string name; int argc; };
 struct Raw {
     Class* klass = nullptr;
     void* monitor = nullptr;
-    alignas(8) unsigned char fields[0x1C0]{};
+    alignas(8) unsigned char fields[0x1D0]{};
 };
 static_assert(offsetof(Raw, fields) == 0x10, "IL2CPP fields start after the object header");
 std::vector<std::unique_ptr<Class>> types;
@@ -45,7 +45,7 @@ std::map<std::string, Class*> classes;
 std::vector<std::unique_ptr<MethodInfo>> methods;
 std::vector<std::unique_ptr<Raw>> objects;
 std::map<Obj, std::vector<Obj>> lists;
-std::map<Obj, std::pair<uint32_t, int>> itemInfo;   // an item's type and quantity, as mc.mzb and mc.myo return them
+std::map<Obj, std::pair<uint32_t, int>> itemInfo;   // an item's type and quantity, as me.nfu and me.nfh return them
 std::map<int, Obj> dungeonMaps;                     // GetDungeonByMapId
 Obj dungeonRoot = nullptr;
 std::map<GCHandle, Obj> handles;
@@ -104,33 +104,33 @@ template<class T> Obj Box(T value) { auto box = Make("Box"); Set<T>(box, 0x10, v
 Obj List(std::vector<Obj> items) { auto list = Make("List"); lists[list] = std::move(items); return list; }
 void Initialize() {
     for (const auto name : {"Box", "List", "Compositor", "Other"}) Define("", "", name);
-    // Pinned 3.7.14.18 contracts (work/r127-analysis/contracts-new.json).
-    Define("Core.dll", "", "esg", {{"dpzj", 0x128}, {"dqab", 0x1A0}});
-    Define("Core.dll", "", "z", {{"dbrl", 0x10}, {"dbrm", 0x18}, {"dbrn", 0x20}});
-    Define("Core.dll", "", "exf", {{"drih", 0x18}});
-    Define("Core.dll", "", "fxc", {{"dwan", 0xB0}, {"<dwaq>k__BackingField", 0xC8}});
-    Define("Core.dll", "", "fzf", {{"dwqq", 0x18}});
-    Define("Core.dll", "", "fyz", {{"<dwon>k__BackingField", 0x10}, {"dwoo", 0x14}, {"dwop", 0x18}, {"dwoq", 0x1C},
-        {"dwou", 0x30}, {"dwpa", 0x60}, {"dwpb", 0x68}});
-    Define("Core.dll", "", "fze", {{"dwpw", 0x10}, {"dwpy", 0x20}, {"dwqa", 0x23}, {"dwqb", 0x28}, {"dwqd", 0x34}, {"dwql", 0x60}});
-    Define("Core.dll", "", "fzg", {{"dwqv", 0x10}});
-    Define("Core.dll", "", "dt", {{"dcbc", 0x10}, {"dcbd", 0x14}, {"dcbe", 0x18}, {"dcbf", 0x1C}, {"dcbg", 0x20}, {"dcbh", 0x24}, {"dcbi", 0x28}});
-    Define("Core.dll", "", "mc");
-    Define("Core.dll", "", "mg", {}, "mc");
-    Define("Core.dll", "", "gau");
+    // Pinned 3.8.4.8 contracts (work/r135-analysis/contracts-new.json).
+    Define("Core.dll", "", "eue", {{"drvh", 0x130}, {"drwc", 0x1B8}});
+    Define("Core.dll", "", "z", {{"ddgj", 0x10}, {"ddgk", 0x18}, {"ddgl", 0x20}});
+    Define("Core.dll", "", "eze", {{"dtdp", 0x18}});
+    Define("Core.dll", "", "fzl", {{"dxxi", 0xB0}, {"<dxxl>k__BackingField", 0xC8}});
+    Define("Core.dll", "", "gby", {{"dyov", 0x18}});
+    Define("Core.dll", "", "gbs", {{"<dymo>k__BackingField", 0x10}, {"dymp", 0x14}, {"dymq", 0x18}, {"dymr", 0x1C},
+        {"dymv", 0x30}, {"dynb", 0x60}, {"dync", 0x68}});
+    Define("Core.dll", "", "gbx", {{"dynx", 0x10}, {"dynz", 0x20}, {"dyob", 0x23}, {"dyoc", 0x28}, {"dyoe", 0x34}, {"dyom", 0x60}});
+    Define("Core.dll", "", "gbz", {{"dypa", 0x10}});
+    Define("Core.dll", "", "dt", {{"ddqd", 0x10}, {"ddqe", 0x14}, {"ddqf", 0x18}, {"ddqg", 0x1C}, {"ddqh", 0x20}, {"ddqi", 0x24}, {"ddqj", 0x28}});
+    Define("Core.dll", "", "me");
+    Define("Core.dll", "", "mg", {}, "me");
+    Define("Core.dll", "", "gdm");
     Define(DataCenter, WorldSpace, "WorldPoint", {{"m_mapId", 0x10}});
-    Define("Core.dll", "", "tk", {}, "WorldPoint");
+    Define("Core.dll", "", "tq", {}, "WorldPoint");
     Define(DataCenter, "Core.DataCenter", "DataCenterModule");
     Define(DataCenter, WorldSpace, "DungeonsDataRoot");
     Define(DataCenter, WorldSpace, "DungeonData", {{"id", 0x10}, {"mapIds", 0x20}, {"bosses", 0x50}});
-    Define(Protocol, "", "jsq", {{"ercq", 0x18}, {"ercs", 0x20}, {"ered", 0x28}, {"eree", 0x30}});
-    Define(Protocol, "", "jsp", {}, {}, "jsq");
-    Define(Protocol, "", "jrw", {{"eqwy", 0x20}, {"eqxe", 0x28}, {"eqxj", 0x38}, {"eqxm", 0x40}, {"eqxn", 0x48}}, {}, "jsp");
-    Define(Protocol, "", "jrv", {}, {}, "jrw");
-    Define(Protocol, "", "jrq", {{"eqvi", 0x18}, {"eqvk", 0x1C}}, {}, "jrv");
-    Define(Protocol, "", "jrz", {{"eqyb", 0x18}, {"eqyd", 0x20}}, {}, "jsp");
-    Define(Protocol, "", "jsd", {{"eqyu", 0x18}, {"eqyw", 0x1C}, {"eqyz", 0x20}, {"eqzd", 0x30}, {"eqzf", 0x38}, {"eqzh", 0x40}}, {}, "jsp");
-    Define(Protocol, "", "jse", {{"eqzo", 0x20}}, {}, "jsp");
+    Define(Protocol, "", "jwy", {{"etjn", 0x20}, {"etjl", 0x18}, {"etkz", 0x28}, {"etla", 0x30}});
+    Define(Protocol, "", "jwx", {}, {}, "jwy");
+    Define(Protocol, "", "jvw", {{"etct", 0x38}, {"etcv", 0x40}, {"etcp", 0x30}, {"etcy", 0x48}, {"etcz", 0x50}}, {}, "jwx");
+    Define(Protocol, "", "jvv", {}, {}, "jvw");
+    Define(Protocol, "", "jvq", {{"etaq", 0x18}, {"etay", 0x30}}, {}, "jvv");
+    Define(Protocol, "", "jwb", {{"etdq", 0x18}}, {}, "jwx");
+    Define(Protocol, "", "jwd", {{"eteb", 0x18}, {"etei", 0x28}, {"etee", 0x1C}, {"eteo", 0x38}, {"etem", 0x30}, {"etek", 0x2C}}, {}, "jwx");
+    Define(Protocol, "", "jse", {{"etes", 0x18}}, {}, "jwx");
     api.object_get_class = [](Obj object) -> Klass { return Get(object).klass; };
     api.class_is_assignable_from = [](Klass expected, Klass actual) {
         for (auto type = static_cast<Class*>(actual); type; type = type->parent) if (type == expected) return true;
@@ -154,16 +154,16 @@ void Initialize() {
     };
     api.field_get_offset = [](void* field) -> size_t { return *static_cast<size_t*>(field); };
 }
-// The character service (esg) with its character (z) and position (tk), and the
-// fight service (exf.drih = fxc) whose report owner (fzf) shows the last report.
+// The character service (eue) with its character (z) and position (tk), and the
+// fight service (eze.dtdp = fzl) whose report owner (gby) shows the last report.
 struct World {
     Obj service, fight, history, character, info, position;
     explicit World(int64_t id = 1001) {
-        service = Make("exf"); fight = Make("fxc"); history = Make("fzf"); character = Make("esg"); info = Make("z"); position = Make("tk");
+        service = Make("eze"); fight = Make("fzl"); history = Make("gby"); character = Make("eue"); info = Make("z"); position = Make("tq");
         Set<Obj>(service, 0x18, fight); Set<Obj>(fight, 0xC8, history); Set<Obj>(history, 0x18, nullptr);
-        Set<Obj>(character, 0x128, info); Set<Obj>(character, 0x1A0, position);
+        Set<Obj>(character, 0x130, info); Set<Obj>(character, 0x1B8, position);
         Become(id); At(0);
-        services = {{"fsl", service}, {"fng", character}};
+        services = {{"fup", service}, {"fpk", character}};
     }
     void Become(int64_t id) { Set<int64_t>(info, 0x10, id); }
     void Show(Obj report) { Set<Obj>(history, 0x18, report); }
@@ -171,11 +171,11 @@ struct World {
     void At(int64_t map) { Set<int64_t>(position, 0x10, map); }
     Obj Shown() const { return *reinterpret_cast<Obj*>(static_cast<unsigned char*>(history) + 0x18); }
 };
-// fzi.bipl's report (flag 2 set, 4 for a spectator) and fzi.bipi's results: id,
+// gcb.bjjg's report (flag 2 set, 4 for a spectator) and gcb.bjjd's results: id,
 // outcome (1 defeat, 2 draw, 3 victory), kind (1 character, 2 monster) and loot.
-Obj Item(uint32_t type, int quantity, const std::string& klass = "mc") { auto item = Make(klass); itemInfo[item] = {type, quantity}; return item; }
+Obj Item(uint32_t type, int quantity, const std::string& klass = "me") { auto item = Make(klass); itemInfo[item] = {type, quantity}; return item; }
 Obj Fighter(int64_t id, int16_t outcome = 3, int32_t kind = 1, std::vector<Obj> loot = {}) {
-    auto fighter = Make("fze"), gains = Make("fzg");
+    auto fighter = Make("gbx"), gains = Make("gbz");
     Set<int64_t>(fighter, 0x10, id); Set<int16_t>(fighter, 0x20, outcome); Set<bool>(fighter, 0x23, true);
     Set<Obj>(fighter, 0x28, gains); Set<int32_t>(fighter, 0x34, kind);
     Set<int64_t>(fighter, 0x60, 4321); // the fight's experience: never counted here
@@ -191,7 +191,7 @@ Obj Statistics(int32_t dealt, int32_t taken, int32_t healed, int32_t finished) {
     return figures;
 }
 Obj Report(int32_t type, std::vector<Obj> fighters, int32_t ms = 90000, int32_t turns = 6, uint8_t flags = 2, Obj statistics = nullptr) {
-    auto report = Make("fyz");
+    auto report = Make("gbs");
     Set<uint8_t>(report, 0x10, flags); Set<int32_t>(report, 0x14, type); Set<int32_t>(report, 0x18, ms); Set<int32_t>(report, 0x1C, turns);
     Set<Obj>(report, 0x30, List(std::move(fighters))); Set<Obj>(report, 0x60, statistics);
     return report;
@@ -205,27 +205,27 @@ void Dungeon(int id, std::vector<int> maps, std::vector<int> bosses) {
     Set<Obj>(dungeon, 0x50, List(std::move(ids)));
     for (const int map : maps) dungeonMaps[map] = dungeon;
 }
-// The fight actions gau.bixl receives (jsq) and their bodies.
-Obj Action(int64_t source, int32_t which, Obj body, const std::string& klass = "jsq") {
+// The fight actions gdm.bjre receives (jwy) and their bodies.
+Obj Action(int64_t source, int32_t which, Obj body, const std::string& klass = "jwy") {
     auto message = Make(klass);
-    Set<int32_t>(message, 0x18, 22); Set<int64_t>(message, 0x20, source); Set<Obj>(message, 0x28, body); Set<int32_t>(message, 0x30, which);
+    Set<int64_t>(message, 0x18, source); Set<int32_t>(message, 0x20, 22); Set<Obj>(message, 0x28, body); Set<int32_t>(message, 0x30, which);
     return message;
 }
-// A cast (jrw) of a spell (case 2, jrq: its level's id eqvi at 0x18, the
-// spell's id eqvk at 0x1C) or of a weapon (case 9, its id boxed), announced
-// in the fight log (eqwy at 0x20) or not.
-Obj Cast(int32_t spell, int32_t kind = 2, int32_t level = 9100, bool announced = true) {
-    auto cast = Make("jrw"), data = Make("jrq");
-    Set<uint8_t>(cast, 0x20, announced ? 1 : 0); Set<int64_t>(cast, 0x28, -7); Set<int32_t>(cast, 0x38, 1);
-    Set<Obj>(cast, 0x40, kind == 2 ? data : Box<int32_t>(spell)); Set<int32_t>(cast, 0x48, kind);
-    Set<int32_t>(data, 0x18, level); Set<int32_t>(data, 0x1C, spell);
+// A cast (jvw) of a spell (case 5, jvq: its level's id etaq at 0x18, the
+// spell's id etay at 0x30) or of a weapon (another case, its id boxed), announced
+// in the fight log (etct at 0x38) or not.
+Obj Cast(int32_t spell, int32_t kind = 5, int32_t level = 9100, bool announced = true) {
+    auto cast = Make("jvw"), data = Make("jvq");
+    Set<uint8_t>(cast, 0x38, announced ? 1 : 0); Set<int64_t>(cast, 0x40, -7); Set<int32_t>(cast, 0x30, 1);
+    Set<Obj>(cast, 0x48, kind == 5 ? data : Box<int32_t>(spell)); Set<int32_t>(cast, 0x50, kind);
+    Set<int32_t>(data, 0x18, level); Set<int32_t>(data, 0x30, spell);
     return cast;
 }
-Obj Death(int64_t dead) { auto death = Make("jrz"); Set<int64_t>(death, 0x18, -3); Set<int64_t>(death, 0x20, dead); return death; }
+Obj Death(int64_t dead) { auto death = Make("jwb"); Set<int64_t>(death, 0x18, dead); return death; }
 Obj Loss(int64_t target, int32_t life, int32_t element, int32_t shield = 0, bool present = false) {
-    auto loss = Make("jsd");
-    Set<int32_t>(loss, 0x18, present ? 1 : 0); Set<int32_t>(loss, 0x1C, 15); Set<int32_t>(loss, 0x20, shield);
-    Set<int32_t>(loss, 0x30, element); Set<int64_t>(loss, 0x38, target); Set<int32_t>(loss, 0x40, life);
+    auto loss = Make("jwd");
+    Set<int32_t>(loss, 0x18, present ? 1 : 0); Set<int32_t>(loss, 0x28, 15); Set<int32_t>(loss, 0x1C, shield);
+    Set<int32_t>(loss, 0x38, element); Set<int64_t>(loss, 0x30, target); Set<int32_t>(loss, 0x2C, life);
     return loss;
 }
 }
@@ -249,8 +249,8 @@ Method Api::FindVerified(Klass klass, const char* name, int argc, uintptr_t rva)
     auto& type = *static_cast<fake::Class*>(klass);
     const auto key = type.name + "." + name;
     static const std::map<std::string, std::pair<int, uintptr_t>> expected{
-        {"mc.mzb", {0, 0x2933160}}, {"mc.myo", {0, 0x8535F0}}, {"DataCenterModule.get_dungeonsDataRoot", {0, 0x7ADF40}},
-        {"DungeonsDataRoot.GetDungeonByMapId", {1, 0x7B3E30}}, {"gau.bixl", {1, 0x1E8CFB0}}};
+        {"me.nfu", {0, 0x29A4AF0}}, {"me.nfh", {0, 0x89A680}}, {"DataCenterModule.get_dungeonsDataRoot", {0, 0x79DDE0}},
+        {"DungeonsDataRoot.GetDungeonByMapId", {1, 0x7A3EB0}}, {"gdm.bjre", {1, 0x1F26A80}}};
     if (key == fake::fail) throw std::runtime_error("Verified method unavailable");
     const auto found = expected.find(key);
     fake::Check(found != expected.end() && found->second == std::pair(argc, rva), "Statistics native outside the pinned contract");
@@ -275,8 +275,8 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> values) co
         const auto found = dungeonMaps.find(*static_cast<int*>(args.at(0)));
         return found == dungeonMaps.end() ? nullptr : found->second;
     }
-    if (m.name == "mzb") return Box<uint32_t>(itemInfo.at(self).first);
-    if (m.name == "myo") return Box<int32_t>(itemInfo.at(self).second);
+    if (m.name == "nfu") return Box<uint32_t>(itemInfo.at(self).first);
+    if (m.name == "nfh") return Box<int32_t>(itemInfo.at(self).second);
     throw std::runtime_error("Unexpected statistics method: " + m.name);
 }
 Obj Api::Call(Obj self, const char* name, std::initializer_list<void*> values) const {
@@ -305,7 +305,7 @@ void Log(const std::string& line) { fake::logs.push_back(line); }
 void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** original) {
     using namespace fake;
     const auto& m = *static_cast<const MethodInfo*>(method);
-    Check(rva == 0x1E8CFB0 && m.klass->name == "gau" && m.name == "bixl" && m.argc == 1, "Only gau.bixl, through its verified method");
+    Check(rva == 0x1F26A80 && m.klass->name == "gdm" && m.name == "bjre" && m.argc == 1, "Only gau.bixl, through its verified method");
     if (failHook) throw std::runtime_error("Injected hook failure");
     ++hooks;
     listener = method;
@@ -395,26 +395,26 @@ void Fresh() {
 void InstallContract() {
     // A moved field, an unverified native or a refused hook disables that part
     // only, without throwing; each part installs once, the hook at most once.
-    fail = "z.dbrl"; InstallStatsFights();
+    fail = "z.ddgj"; InstallStatsFights();
     Check(Logged("STATS_FIGHTS_DISABLED stage=character") && hooks == 0 && verifications == 0, "Without its character nothing installs");
     { World world; world.Show(Report(4, {Fighter(1001)})); lookups = 0; Tick(2);
       Check(lookups == 0 && counters.empty(), "A disabled tracker reads nothing"); }
-    fail = "fyz.dwpa"; failHook = true; InstallStatsFights();
+    fail = "gbs.dynb"; failHook = true; InstallStatsFights();
     Check(Logged("STATS_FIGHTS_DISABLED stage=report") && Logged("STATS_FIGHTS_DISABLED stage=actions") && hooks == 0 &&
           !Logged("STATS_FIGHTS_DISABLED stage=dungeons"), "A moved report field and a refused hook disable their own part");
     fail = "DungeonData.bosses"; failHook = false; InstallStatsFights();
     Check(Logged("STATS_FIGHTS_DISABLED stage=dungeons") && hooks == 1, "Dungeons are optional; the hook is created once its contract holds");
     earlier.insert(earlier.end(), logs.begin(), logs.end()); logs.clear();
-    for (const char* moved : {"jsd.eqzh", "nested.jrq", "gau.bixl", "esg.dpzj", "fyz.dwou"}) { fail = moved; InstallStatsFights(); }
+    for (const char* moved : {"jwd.etek", "nested.jrq", "gdm.bjre", "eue.drvh", "gbs.dymv"}) { fail = moved; InstallStatsFights(); }
     Check(logs.empty() && hooks == 1, "An installed part is never tried again");
     fail.clear(); InstallStatsFights();
     Check(logs.empty() && hooks == 1, "The pinned client contract is accepted, the hook created once");
-    Check(layouts == std::set<std::string>{"esg.dpzj", "z.dbrl", "exf.drih", "fxc.dwan", "fxc.<dwaq>k__BackingField", "fzf.dwqq",
-        "fyz.<dwon>k__BackingField", "fyz.dwoo", "fyz.dwop", "fyz.dwoq", "fyz.dwou", "fyz.dwpa", "fze.dwpw", "fze.dwpy", "fze.dwqb",
-        "fze.dwqd", "fzg.dwqv", "dt.dcbc", "dt.dcbd", "dt.dcbg", "esg.dqab", "WorldPoint.m_mapId", "DungeonData.id",
-        "DungeonData.bosses", "jsq.ercs", "jsq.ered", "jsq.eree", "jrw.eqwy", "jrw.eqxm", "jrw.eqxn", "jrq.eqvk", "jrz.eqyd", "jsd.eqyu", "jsd.eqyz",
-        "jsd.eqzd", "jsd.eqzf", "jsd.eqzh"}, "Every field read has its pinned offset checked by name, never the fight's experience");
-    Check(guarded == std::set<uintptr_t>{0x2933160, 0x8535F0, 0x7ADF40, 0x7B3E30, 0x1E8CFB0},
+    Check(layouts == std::set<std::string>{"eue.drvh", "z.ddgj", "eze.dtdp", "fzl.dxxi", "fzl.<dxxl>k__BackingField", "gby.dyov",
+        "gbs.<dymo>k__BackingField", "gbs.dymp", "gbs.dymq", "gbs.dymr", "gbs.dymv", "gbs.dynb", "gbx.dynx", "gbx.dynz", "gbx.dyoc",
+        "gbx.dyoe", "gbz.dypa", "dt.ddqd", "dt.ddqe", "dt.ddqh", "eue.drwc", "WorldPoint.m_mapId", "DungeonData.id",
+        "DungeonData.bosses", "jwy.etjl", "jwy.etkz", "jwy.etla", "jvw.etct", "jvw.etcy", "jvw.etcz", "jvq.etay", "jwb.etdq", "jwd.eteb", "jwd.etee",
+        "jwd.eteo", "jwd.etem", "jwd.etek"}, "Every field read has its pinned offset checked by name, never the fight's experience");
+    Check(guarded == std::set<uintptr_t>{0x29A4AF0, 0x89A680, 0x79DDE0, 0x7A3EB0, 0x1F26A80},
           "Exactly the item accessors, the dungeon lookups and gau.bixl, each behind a signature guard");
     const auto verified = verifications;
     InstallStatsFights();
@@ -500,7 +500,7 @@ void StartedBeforeCounting() {
     // A reconnection during a fight (a new report owner, the same character seen
     // outside before): the fight began while counting, it counts.
     world.Fighting(true); Tick();
-    Set<Obj>(world.fight, 0xC8, Make("fzf")); world.history = *reinterpret_cast<Obj*>(static_cast<unsigned char*>(world.fight) + 0xC8);
+    Set<Obj>(world.fight, 0xC8, Make("gby")); world.history = *reinterpret_cast<Obj*>(static_cast<unsigned char*>(world.fight) + 0xC8);
     Set<Obj>(world.history, 0x18, nullptr); Tick();
     world.Show(Report(1, {Fighter(1001)})); world.Fighting(false); Tick();
     Check(Counted(1001, Counter::FightsPvp) == 1, "A fight across a reconnection counts once");
@@ -509,7 +509,7 @@ void CountingOff() {
     Fresh(); World world; Tick();
     counting = false; lookups = 0;
     world.Fighting(true); Tick(); world.Show(Report(4, {Fighter(1001)})); world.Fighting(false); Tick(3);
-    Send(Action(1001, 2, Cast(3456))); Send(Action(-5, 3, Death(1001)));
+    Send(Action(1001, 19, Cast(3456))); Send(Action(-5, 6, Death(1001)));
     Check(lookups == 0 && counters.empty() && tables.empty(), "Counting off: nothing read, nothing counted");
     counting = true; Tick(2);
     Check(counters.empty(), "A fight that ended while counting was off never counts");
@@ -537,8 +537,8 @@ void Characters() {
     world.Become(1003); world.Fighting(true); Tick();
     world.Show(Report(4, {Fighter(1003)})); world.Fighting(false); Tick();
     Check(Counted(1003, Counter::FightsPve) == 0 && Logged("STATS_FIGHT_SKIPPED reason=started type=4"), "Nor a fight already running at login");
-    // No character (esg.dpzj null): nothing read further, nothing counted.
-    Set<Obj>(world.character, 0x128, nullptr); world.Show(Report(4, {Fighter(1003)})); lookups = 0; Tick(2);
+    // No character (eue.drvh null): nothing read further, nothing counted.
+    Set<Obj>(world.character, 0x130, nullptr); world.Show(Report(4, {Fighter(1003)})); lookups = 0; Tick(2);
     Check(lookups == 2 && Counted(1003, Counter::FightsPve) == 0, "Without a character the fight service is not even read");
 }
 void ServerStatistics() {
@@ -644,46 +644,46 @@ void Dungeons() {
 }
 void Actions() {
     Fresh(); World world;
-    Send(Action(1001, 2, Cast(3456)));
+    Send(Action(1001, 19, Cast(3456)));
     Check(tables.empty(), "Nothing before the pump has read the character");
     Tick();
-    Send(Action(1001, 2, Cast(3456)));
-    Send(Action(1001, 2, Cast(3456)));
-    Send(Action(1001, 2, Cast(201)));
-    Send(Action(1001, 2, Cast(3456, 9)));         // a weapon hit
-    auto weapon = Cast(3456); Set<int32_t>(weapon, 0x48, 9);
-    Send(Action(1001, 2, weapon));                // a weapon case, whatever its body holds
-    Send(Action(2002, 2, Cast(3456)));            // another fighter's spell
-    Send(Action(1001, 2, Cast(0)));               // no spell
-    Send(Action(1001, 2, Death(1001)));           // another body for that case
+    Send(Action(1001, 19, Cast(3456)));
+    Send(Action(1001, 19, Cast(3456)));
+    Send(Action(1001, 19, Cast(201)));
+    Send(Action(1001, 19, Cast(3456, 9)));         // a weapon hit
+    auto weapon = Cast(3456); Set<int32_t>(weapon, 0x50, 9);
+    Send(Action(1001, 19, weapon));                // a weapon case, whatever its body holds
+    Send(Action(2002, 19, Cast(3456)));            // another fighter's spell
+    Send(Action(1001, 19, Cast(0)));               // no spell
+    Send(Action(1001, 19, Death(1001)));           // another body for that case
     Send(Action(1001, 25, Cast(3456)));           // a triggered spell (case 25), not a cast
     Check(tables.empty() && counters.empty(), "The hook only reads the casts: the pump counts them");
     Tick();
     Check(Counted(1001, Counter::SpellCasts) == 3 && Entry(1001, Table::Spells, 3456) == 2 && Entry(1001, Table::Spells, 201) == 1 &&
           Entry(1001, Table::Spells, 0) == 0, "The character's own spell casts, by spell id, at the next tick");
-    Send(Action(-12, 3, Death(1001)));
-    Send(Action(1001, 3, Death(-12)));            // the character kills: not a death
-    Send(Action(-12, 3, Loss(1001, 50, 1)));      // another body for that case
+    Send(Action(-12, 6, Death(1001)));
+    Send(Action(1001, 6, Death(-12)));            // the character kills: not a death
+    Send(Action(-12, 6, Loss(1001, 50, 1)));      // another body for that case
     Check(Counted(1001, Counter::Deaths) == 1, "The character's own deaths");
-    Send(Action(1001, 37, Loss(-12, 1200, 2)));                 // fire
-    Send(Action(1001, 37, Loss(-13, 300, 3, 500, true)));       // water: life and shield
-    Send(Action(1001, 37, Loss(-13, 100, 4, 900, false)));      // air: a shield value without its bit is none
-    Send(Action(1001, 37, Loss(-14, 2000, 6)));                 // best element: no element, still a hit
-    Send(Action(1001, 37, Loss(-15, 70, 0)));                   // neutral
-    Send(Action(1001, 37, Loss(1001, 5000, 1)));                // itself
-    Send(Action(-12, 37, Loss(1001, 4000, 1)));                 // taken
-    Send(Action(-12, 37, Loss(-13, 3000, 1)));                  // between two other fighters
-    Send(Action(1001, 37, Loss(-12, -50, 1)));                  // nothing lost
-    Send(Action(1001, 37, Loss(-12, 100000001, 1)));            // beyond bounds
-    Send(Action(1001, 37, Death(-12)));                         // another body for that case
+    Send(Action(1001, 1, Loss(-12, 1200, 2)));                 // fire
+    Send(Action(1001, 1, Loss(-13, 300, 3, 500, true)));       // water: life and shield
+    Send(Action(1001, 1, Loss(-13, 100, 4, 900, false)));      // air: a shield value without its bit is none
+    Send(Action(1001, 1, Loss(-14, 2000, 6)));                 // best element: no element, still a hit
+    Send(Action(1001, 1, Loss(-15, 70, 0)));                   // neutral
+    Send(Action(1001, 1, Loss(1001, 5000, 1)));                // itself
+    Send(Action(-12, 1, Loss(1001, 4000, 1)));                 // taken
+    Send(Action(-12, 1, Loss(-13, 3000, 1)));                  // between two other fighters
+    Send(Action(1001, 1, Loss(-12, -50, 1)));                  // nothing lost
+    Send(Action(1001, 1, Loss(-12, 100000001, 1)));            // beyond bounds
+    Send(Action(1001, 1, Death(-12)));                         // another body for that case
     Send(Action(1001, 39, Loss(-12, 100, 1)));                  // the heal case
     Check(Entry(1001, Table::Elements, 2) == 1200 && Entry(1001, Table::Elements, 3) == 800 && Entry(1001, Table::Elements, 4) == 100 &&
           Entry(1001, Table::Elements, 0) == 70 && Entry(1001, Table::Elements, 1) == 0 && Entry(1001, Table::Elements, 6) == 0,
           "Damage the character deals to others, by element (life and shield)");
     Check(Best(1001) == 2000, "The biggest hit, whatever its element");
     const auto before = handled.size();
-    std::vector<Obj> sent{Action(1001, 37, nullptr), Make("Other"), nullptr, Action(1001, 37, Loss(-12, 100, 0), "Other"),
-        Action(1001, 2, Cast(77))};
+    std::vector<Obj> sent{Action(1001, 1, nullptr), Make("Other"), nullptr, Action(1001, 1, Loss(-12, 100, 0), "Other"),
+        Action(1001, 19, Cast(77))};
     for (const auto message : sent) Send(message);
     Tick();
     Check(handled.size() == before + sent.size() && Entry(1001, Table::Spells, 77) == 1 && Entry(1001, Table::Elements, 0) == 70,
@@ -694,32 +694,32 @@ void Actions() {
     Fight(world, Report(4, {Fighter(1001)}));
     Check(Logged("STATS_FIGHT type=4 kind=pve win=1 ms=90000 turns=6 monsters=0 souls=0 dungeon=0 casts=4 others=0 hits=5 deaths=1"),
           "The fight's line carries the hook's counts");
-    Send(Action(1001, 3, Death(1001)));
+    Send(Action(1001, 6, Death(1001)));
     Fight(world, Report(4, {Fighter(1001, 1)}));
     Check(Last("STATS_FIGHT type=") == "STATS_FIGHT type=4 kind=pve win=0 ms=90000 turns=6 monsters=0 souls=0 dungeon=0 casts=0 others=0 hits=0 deaths=1",
           "Each fight's line carries only its own counts");
     // Counting off, a stopping module, no character, another thread, a failing store, a restore: nothing.
     const int64_t spells = Counted(1001, Counter::SpellCasts);
     const size_t calls = handled.size();
-    counting = false; Send(Action(1001, 2, Cast(3456))); counting = true;
-    module->stopped = true; Send(Action(1001, 2, Cast(3456))); module->stopped = false;
-    module->stopRequested = true; Send(Action(1001, 2, Cast(3456))); module->stopRequested = false;
-    Set<Obj>(world.character, 0x128, nullptr); Tick(); Send(Action(1001, 2, Cast(3456)));
-    Set<Obj>(world.character, 0x128, world.info); Tick();
-    for (int i = 0; i < 2; ++i) std::thread([] { Send(Action(1001, 2, Cast(3456))); }).join();
+    counting = false; Send(Action(1001, 19, Cast(3456))); counting = true;
+    module->stopped = true; Send(Action(1001, 19, Cast(3456))); module->stopped = false;
+    module->stopRequested = true; Send(Action(1001, 19, Cast(3456))); module->stopRequested = false;
+    Set<Obj>(world.character, 0x130, nullptr); Tick(); Send(Action(1001, 19, Cast(3456)));
+    Set<Obj>(world.character, 0x130, world.info); Tick();
+    for (int i = 0; i < 2; ++i) std::thread([] { Send(Action(1001, 19, Cast(3456))); }).join();
     Tick();
     Check(Lines("STATS_FIGHTS_THREAD") == 1, "Another thread: never counted, one line");
-    storeThrows = true; Send(Action(-12, 3, Death(1001))); storeThrows = false;
+    storeThrows = true; Send(Action(-12, 6, Death(1001))); storeThrows = false;
     Check(Logged("STATS_FIGHTS_ERROR stage=action") && Counted(1001, Counter::Deaths) == 2, "A failing store never escapes the hook");
-    storeThrows = true; Send(Action(1001, 2, Cast(3456))); Tick(); storeThrows = false;
+    storeThrows = true; Send(Action(1001, 19, Cast(3456))); Tick(); storeThrows = false;
     Check(Logged("STATS_FIGHTS_ERROR stage=spell") && !Lines("STATS_FIGHTS_ERROR stage=read"), "Nor the pump's count of the spells");
-    RestoreStatsFights(); Send(Action(1001, 2, Cast(3456))); Tick();
+    RestoreStatsFights(); Send(Action(1001, 19, Cast(3456))); Tick();
     Check(Counted(1001, Counter::SpellCasts) == spells && handled.size() == calls + 9, "The game's handler always runs, the hook counts nothing");
-    Send(Action(1001, 2, Cast(3456))); Tick();
+    Send(Action(1001, 19, Cast(3456))); Tick();
     Check(Counted(1001, Counter::SpellCasts) == spells + 1, "Counting again once the pump has read the character");
 }
-// The spell of a cast: jrq.eqvk, the id gau.bixd gives SpellData.GetById,
-// SpellCastInFightManager and the fight log (never jrq.eqvi, its level's id),
+// The spell of a cast: jvq.etay, the id gdm.bjqw gives SpellData.GetById,
+// SpellCastInFightManager and the fight log (never jvq.etaq, its level's id),
 // counted at the next tick only when the game's data says it is a class's own
 // spell. The server casts in the character's name the Dofus Pourpre's
 // « Pourpre Profond » (8395) each time it is attacked and the Dofus Émeraude's
@@ -727,10 +727,10 @@ void Actions() {
 void Spells() {
     Fresh(); World world; Tick();
     kindCalls = 0;
-    Send(Action(1001, 2, Cast(13107, 2, 13110)));   // an Iop spell, its level's id another class spell's id
-    Send(Action(1001, 2, Cast(8395, 2, 13107)));    // « Pourpre Profond », its level's id a class spell's id
-    Send(Action(1001, 2, Cast(8393)));              // « Vert Émeraude »
-    Send(Action(1001, 2, Cast(8395)));
+    Send(Action(1001, 19, Cast(13107, 5, 13110)));   // an Iop spell, its level's id another class spell's id
+    Send(Action(1001, 19, Cast(8395, 5, 13107)));    // « Pourpre Profond », its level's id a class spell's id
+    Send(Action(1001, 19, Cast(8393)));              // « Vert Émeraude »
+    Send(Action(1001, 19, Cast(8395)));
     Check(counters.empty() && tables.empty() && kindCalls == 0, "The hook only reads the casts, never asks the game");
     Tick();
     Check(Counted(1001, Counter::SpellCasts) == 1 && Entry(1001, Table::Spells, 13107) == 1 && Entry(1001, Table::Spells, 13110) == 0 &&
@@ -741,33 +741,33 @@ void Spells() {
           "The fight's line tells the casts that were not the class's");
     // The game's data cannot tell (not loaded, or its contract off): not counted.
     kindsUnknown = true;
-    Send(Action(1001, 2, Cast(13107)));
+    Send(Action(1001, 19, Cast(13107)));
     Tick();
     kindsUnknown = false;
     Check(Counted(1001, Counter::SpellCasts) == 1 && Entry(1001, Table::Spells, 13107) == 1, "A spell of unknown kind is not counted");
     // A burst between two ticks: at most 256 wait for the pump.
-    for (int i = 0; i < 300; ++i) Send(Action(1001, 2, Cast(13110)));
+    for (int i = 0; i < 300; ++i) Send(Action(1001, 19, Cast(13110)));
     Tick();
     Check(Entry(1001, Table::Spells, 13110) == 256 && Counted(1001, Counter::SpellCasts) == 257, "At most 256 casts between two ticks");
     // Counting stopped, or the tracker restored (Module::Stop), before the tick: dropped.
-    Send(Action(1001, 2, Cast(13107)));
+    Send(Action(1001, 19, Cast(13107)));
     counting = false; Tick(); counting = true; Tick(2);
-    Send(Action(1001, 2, Cast(13107)));
+    Send(Action(1001, 19, Cast(13107)));
     RestoreStatsFights(); Tick(2);
     Check(Entry(1001, Table::Spells, 13107) == 1 && Counted(1001, Counter::SpellCasts) == 257, "Casts not counted yet are dropped with counting");
 }
 // Only the character's own class's spells, cast as the fight log announces
-// them (jrw.eqwy): an Iop's « Bribe de Steamer » casts the Steamer's
+// them (jvw.etct): an Iop's « Bribe de Steamer » casts the Steamer's
 // « Surtension » (13868) in its name, a Steamer spell such as Court-circuit
 // (13872) is another class's for an Iop, and a cast the server does not
 // announce (a spell's or an effect's doing) is never the character's own.
 void OwnClass() {
     Fresh(); World world; Tick();
-    Send(Action(1001, 2, Cast(13107)));                 // Bond: the Iop's own
-    Send(Action(1001, 2, Cast(13868)));                 // Surtension: a Steamer's
-    Send(Action(1001, 2, Cast(13872)));                 // Court-circuit: a Steamer's
-    Send(Action(1001, 2, Cast(29594)));                 // what Court-circuit triggers: no class's
-    Send(Action(1001, 2, Cast(13110, 2, 9100, false))); // the Iop's own, not announced
+    Send(Action(1001, 19, Cast(13107)));                 // Bond: the Iop's own
+    Send(Action(1001, 19, Cast(13868)));                 // Surtension: a Steamer's
+    Send(Action(1001, 19, Cast(13872)));                 // Court-circuit: a Steamer's
+    Send(Action(1001, 19, Cast(29594)));                 // what Court-circuit triggers: no class's
+    Send(Action(1001, 19, Cast(13110, 5, 9100, false))); // the Iop's own, not announced
     Tick();
     Check(Counted(1001, Counter::SpellCasts) == 1 && Entry(1001, Table::Spells, 13107) == 1 && Entry(1001, Table::Spells, 13868) == 0 &&
           Entry(1001, Table::Spells, 13872) == 0 && Entry(1001, Table::Spells, 29594) == 0 && Entry(1001, Table::Spells, 13110) == 0,
@@ -777,16 +777,16 @@ void OwnClass() {
           "The other classes' spells and the unannounced casts are in the line's others");
     // A Steamer's Court-circuit is its own.
     characterClass = 15;
-    Send(Action(1001, 2, Cast(13872)));
-    Send(Action(1001, 2, Cast(13107)));
+    Send(Action(1001, 19, Cast(13872)));
+    Send(Action(1001, 19, Cast(13107)));
     Tick();
     Check(Entry(1001, Table::Spells, 13872) == 1 && Entry(1001, Table::Spells, 13107) == 1 && Counted(1001, Counter::SpellCasts) == 2,
           "For a Steamer, Court-circuit is its own spell, an Iop's is not");
     // The character's class not told yet: any class's spell, as 1.16.1, still announced only.
     characterClass = 0;
-    Send(Action(1001, 2, Cast(13868)));
-    Send(Action(1001, 2, Cast(8395)));
-    Send(Action(1001, 2, Cast(13107, 2, 9100, false)));
+    Send(Action(1001, 19, Cast(13868)));
+    Send(Action(1001, 19, Cast(8395)));
+    Send(Action(1001, 19, Cast(13107, 5, 9100, false)));
     Tick();
     characterClass = 8;
     Check(Entry(1001, Table::Spells, 13868) == 1 && Entry(1001, Table::Spells, 8395) == 0 && Entry(1001, Table::Spells, 13107) == 1 &&
@@ -794,7 +794,7 @@ void OwnClass() {
 }
 void Failures() {
     // A failing read: one fixed line, never thrown; the report counts once reads work.
-    for (const char* name : {"FindService:fsl", "FindService:fsl:int", "FindService:fng", "FindService:fng:int"}) {
+    for (const char* name : {"FindService:fup", "FindService:fup:int", "FindService:fpk", "FindService:fpk:int"}) {
         Fresh(); World world; Tick();
         world.Fighting(true); Tick(); world.Show(Report(4, {Fighter(1001)})); world.Fighting(false);
         fail = name; Tick(3);
@@ -803,7 +803,7 @@ void Failures() {
         Check(Counted(1001, Counter::FightsPve) == 1, "The report counts once reads work again");
     }
     // A failure inside a report: remembered first, never counted, never reprocessed.
-    for (const char* name : {"get_Count", "get_Item", "mzb", "myo"}) {
+    for (const char* name : {"get_Count", "get_Item", "nfu", "nfh"}) {
         Fresh(); World world; Tick();
         world.Fighting(true); Tick(); world.Show(Report(4, {Fighter(1001, 3, 1, {Item(327, 1)})})); world.Fighting(false);
         fail = name; Tick(); fail.clear(); Tick(3);
@@ -826,7 +826,7 @@ void Failures() {
         crowd.push_back(Monster(4999));
         Fight(world, Report(4, crowd));
         Check(Counted(1001, Counter::FightsPve) == 1, "129 are refused");
-        services.erase("fsl"); world.Fighting(true); Tick(); world.Fighting(false); services["fsl"] = world.service;
+        services.erase("fup"); world.Fighting(true); Tick(); world.Fighting(false); services["fup"] = world.service;
         Set<Obj>(world.service, 0x18, Make("Other")); Tick(); Set<Obj>(world.service, 0x18, world.fight);
         Set<Obj>(world.fight, 0xC8, Make("Other")); Tick(); Set<Obj>(world.fight, 0xC8, world.history);
         Check(Lines("STATS_FIGHTS_ERROR stage=read") == 1 && Counted(1001, Counter::FightsPve) == 1, "No fight service yet: nothing decided");
@@ -881,7 +881,7 @@ int main() {
         module = &owner;
         owner.ready = true; owner.servicesReady = true;
         owner.compositor.reset(Make("Compositor"));
-        handler = Make("gau");
+        handler = Make("gdm");
         InstallContract();
         BaselineAndOnce();
         Kinds();

@@ -28,7 +28,7 @@ struct Object {
 };
 struct MethodInfo { std::string name; uintptr_t rva; };
 struct NativeFailure {};
-MethodInfo start{"rjn", 0x2604CF0}, position{"rfv", 0x25DC8F0}, next{"rkv", 0x26052D0}, lookup{"TryGetValue", 0};
+MethodInfo start{"rtk", 0x2680500}, position{"rpp", 0x2651DD0}, next{"ruu", 0x2680AE0}, lookup{"TryGetValue", 0};
 std::map<std::string, Type> classes;
 std::vector<std::unique_ptr<Object>> objects;
 std::map<GCHandle, Obj> handles;
@@ -62,7 +62,7 @@ template<class T> void Put(Obj object, size_t offset, T value) {
 }
 Obj Box(bool value) { auto result = Make("Boolean"); Get(result).boolean = value; return result; }
 Obj Route(std::vector<int> cells) {
-    auto route = Make("enw"), list = Make("List"); Get(route).cells = std::move(cells);
+    auto route = Make("epw"), list = Make("List"); Get(route).cells = std::move(cells);
     Put(route, 0x20, list); Put(list, 0x18, static_cast<int>(Get(route).cells.size())); return route;
 }
 Obj Dictionary() { return Read<Obj>(activeBehavior, 0x28); }
@@ -77,7 +77,7 @@ void ChooseNext(Obj state) {
     Put(Read<Obj>(route, 0x20), 0x18, static_cast<int>(path.cells.size() - path.next));
 }
 Obj NewState(Obj entity, Obj route, Obj callback) {
-    auto state = Make("xw"); Put(state, 0x28, entity); Put(state, 0x48, route); Put(state, 0x40, callback);
+    auto state = Make("ye"); Put(state, 0x28, entity); Put(state, 0x48, route); Put(state, 0x40, callback);
     const int raw = static_cast<int32_t>(firstArg); Put(state, 0x10, raw == 0 ? 1 : raw);
     Put(state, 0x54, Read<int>(Read<Obj>(route, 0x20), 0x18));
     ChooseNext(state); return state;
@@ -95,7 +95,7 @@ void Original(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
           "Push start ABI/arguments changed");
     ++starts;
     auto state = NewState(entity, route, callback); Get(Dictionary()).entries[entityId] = state;
-    if (Read<int>(entity, 0x2E0) == Get(route).cells.back()) Finish(state);
+    if (Read<int>(entity, 0x330) == Get(route).cells.back()) Finish(state);
     ++startEvents;
     if (reenterOnStart) {
         reenterOnStart = false;
@@ -105,9 +105,9 @@ void Original(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
     }
 }
 void Position(Obj entity, int from, int to, float progress, Method method) {
-    Check(entity == activeEntity && from == Read<int>(entity, 0x348) && progress == 1.0f && method == nullptr,
+    Check(entity == activeEntity && from == Read<int>(entity, 0x3B8) && progress == 1.0f && method == nullptr,
           "Push terminal position ABI differs from native Update");
-    ++positions; visited.push_back(to); Put(entity, 0x348, to); Put(entity, 0x2E0, to);
+    ++positions; visited.push_back(to); Put(entity, 0x3B8, to); Put(entity, 0x330, to);
     if (replaceOnCell) {
         replaceOnCell = false; Get(Dictionary()).entries[entityId] = NewState(entity, nestedRoute, activeCallback);
     }
@@ -120,14 +120,14 @@ void Next(Obj behavior, Obj state, Method method) {
           "Push next-segment ABI/progress mismatch");
     ++nextCalls;
     if (stall) return;
-    if (Read<int>(activeEntity, 0x2E0) == Get(Read<Obj>(state, 0x48)).cells.back()) Finish(state);
+    if (Read<int>(activeEntity, 0x330) == Get(Read<Obj>(state, 0x48)).cells.back()) Finish(state);
     else ChooseNext(state);
 }
 void LaterNativeUpdate() {
     auto copy = Get(Dictionary()).entries;
     for (const auto& [id, state] : copy) {
         Put(state, 0x34, 1.0f);
-        Position(activeEntity, Read<int>(activeEntity, 0x348), Read<int>(state, 0x38), 1.0f, nullptr);
+        Position(activeEntity, Read<int>(activeEntity, 0x3B8), Read<int>(state, 0x38), 1.0f, nullptr);
         Next(activeBehavior, state, nullptr);
     }
 }
@@ -142,9 +142,9 @@ void Reset() {
     reenterOnStart = reenterOnEnd = sameRouteReentry = stall = false;
     allowDefer = true; holdDeferred = false; deferred.clear();
     firstArg = 0x8877665500000002ULL;
-    activeBehavior = Make("xy"); activeEntity = Make("AnimatedEntity"); activeCallback = Make("Action"); activeSpeed = Make("EntitySpeed");
+    activeBehavior = Make("yg"); activeEntity = Make("AnimatedEntity"); activeCallback = Make("Action"); activeSpeed = Make("EntitySpeed");
     Put(activeBehavior, 0x28, Make("Dictionary")); Put(activeBehavior, 0x38, 6);
-    Put(activeEntity, 0x1C8, entityId); Put(activeEntity, 0x348, 10); Put(activeEntity, 0x2E0, 10); Put(activeEntity, 0xB4, 5);
+    Put(activeEntity, 0x210, entityId); Put(activeEntity, 0x3B8, 10); Put(activeEntity, 0x330, 10); Put(activeEntity, 0xB4, 5);
     activeRoute = Route({11, 12, 13}); nestedRoute = Route({14, 15}); module->stopRequested = false;
 }
 }
@@ -155,9 +155,9 @@ uintptr_t gameBase = 0;
 Klass Api::Class(const char*, const char*, const char* name) const { return fake::Class(name); }
 Method Api::Find(Klass, const char* name, int argc) const {
     using namespace fake;
-    if (std::string(name) == "rjn" && argc == 8) return &start;
-    if (std::string(name) == "rfv" && argc == 3) return &position;
-    if (std::string(name) == "rkv" && argc == 1) return &next;
+    if (std::string(name) == "rtk" && argc == 8) return &start;
+    if (std::string(name) == "rpp" && argc == 3) return &position;
+    if (std::string(name) == "ruu" && argc == 1) return &next;
     Check(std::string(name) == "TryGetValue" && argc == 2, "Unexpected reflection lookup"); return &lookup;
 }
 void* Api::Native(Method method, uintptr_t rva) const {
@@ -187,7 +187,7 @@ bool DeferInstantMovement(std::function<void()> finish) {
     return true;
 }
 void AddNativeHook(uintptr_t rva, void* replacement, void** original) {
-    fake::Check(rva == 0x2604CF0, "Unexpected push hook target");
+    fake::Check(rva == 0x2680500, "Unexpected push hook target");
     fake::hook = reinterpret_cast<fake::StartFn>(replacement); *original = reinterpret_cast<void*>(fake::Original);
 }
 
@@ -204,7 +204,7 @@ int main() {
             Reset(); firstArg = 0x8877665500000000ULL | easing; Dispatch(activeRoute);
             Check(starts == 1 && positions == 3 && completions == 1 && nextCalls == 3 && visited == std::vector<int>({11, 12, 13}),
                   "Push must visit every cell and complete exactly once");
-            Check(Read<int>(activeEntity, 0x2E0) == 13 && Read<int>(activeEntity, 0xB4) == 5, "Push must preserve orientation");
+            Check(Read<int>(activeEntity, 0x330) == 13 && Read<int>(activeEntity, 0xB4) == 5, "Push must preserve orientation");
             Check(startEvents == 1 && endEvents == 1 && Get(Dictionary()).entries.empty(), "Push start/end cleanup missing");
             LaterNativeUpdate(); Check(positions == 3 && completions == 1, "Later update must not repeat completed push");
         }

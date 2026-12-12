@@ -18,7 +18,7 @@ void Check(bool value, const char* message) { if (!value) throw std::runtime_err
 struct Class { std::string name; };
 struct MethodInfo { Class* klass; std::string name; int argc; uintptr_t rva; };
 struct Object {
-    alignas(16) std::array<unsigned char, 0x400> bytes{};
+    alignas(16) std::array<unsigned char, 0x480> bytes{};
     Class* klass = nullptr;
     int64_t number = 0;
     int flags = 1, countOverride = -2;
@@ -64,8 +64,8 @@ Api api{};
 Klass Api::Class(const char*, const char*, const char* name) const { return fake::Type(name); }
 Method Api::Find(Klass klass, const char* name, int argc) const {
     static const std::map<std::string, uintptr_t> rvas = {
-        {"baml", 0x19508F0}, {"bamm", 0x1950980}, {"bajh", 0x193DFF0},
-        {"bajs", 0x193E4A0}, {"vkq", 0x2723DF0}, {"ric", 0x25E0820}
+        {"bbcp", 0x19D05F0}, {"bbcq", 0x19D0680}, {"bazl", 0x19CB650},
+        {"bazw", 0x19CBB00}, {"vxf", 0x27A66E0}, {"rry", 0x2655F50}
     };
     auto item = std::make_unique<fake::MethodInfo>(fake::MethodInfo{
         static_cast<fake::Class*>(klass), name, argc, rvas.at(name)});
@@ -90,20 +90,20 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) cons
     const auto& m = *static_cast<const fake::MethodInfo*>(method);
     fake::Check(static_cast<int>(args.size()) == m.argc, "Incorrect appearance managed arity");
     auto& object = fake::Get(self); const std::vector<void*> values(args);
-    if (m.name == "baml") {
+    if (m.name == "bbcp") {
         if (fake::throwOnList) throw std::runtime_error("Synthetic roster failure");
         auto list = fake::Make("List"); fake::Get(list).items = object.items;
         fake::Get(list).countOverride = object.countOverride; return list;
     }
-    if (m.name == "bajh") return fake::Box(object.number);
-    if (m.name == "bajs") return fake::Box((object.flags & *static_cast<int*>(values[0])) != 0);
-    if (m.name == "bamm" || m.name == "vkq") {
+    if (m.name == "bazl") return fake::Box(object.number);
+    if (m.name == "bazw") return fake::Box((object.flags & *static_cast<int*>(values[0])) != 0);
+    if (m.name == "bbcq" || m.name == "vxf") {
         auto id = *static_cast<int64_t*>(values[0]); auto found = object.byId.find(id);
         Obj result = found == object.byId.end() ? nullptr : found->second;
-        if (m.name == "vkq") return result;
+        if (m.name == "vxf") return result;
         *static_cast<Obj*>(values[1]) = result; return fake::Box(result != nullptr);
     }
-    if (m.name == "ric") {
+    if (m.name == "rry") {
         fake::refreshes.push_back(self);
         if (fake::onRefresh) fake::onRefresh(self);
         return nullptr;
@@ -124,8 +124,8 @@ struct Fixture {
     Fixture() {
         refreshes.clear(); logs.clear(); onRefresh = {}; onItem = {}; throwOnList = false;
         module = &state; state.servicesReady = true;
-        fight = Make("fxc"); context = Make("fyb"); fighters = Make("evv");
-        rendered = Make("fxw"); registry = Make("ebm"); creature = Make("exf"); services = Make("fsm");
+        fight = Make("fzl"); context = Make("gal"); fighters = Make("exu");
+        rendered = Make("gaf"); registry = Make("edh"); creature = Make("eze"); services = Make("fsm");
         Put(fight, 0x18, context); Put(fight, 0xB0, true);
         Put(context, 0x58, fighters); Put(context, 0x68, rendered);
         Put(rendered, 0x150, registry); Put(rendered, 0x20, services); Put(creature, 0x10, services);
@@ -139,9 +139,9 @@ struct Fixture {
         auto info = Make("EntityInfo"); Get(info).number = id;
         Get(fighters).items.push_back(info); Get(fighters).byId[id] = info;
         auto entity = Make("AnimatedEntity"); Get(registry).byId[id] = entity;
-        Put(entity, 0x1C8, id); Put(entity, 0x1A8, entity); Put(entity, 0x398, services);
-        Put(entity, 0x170, Make("EntityLook")); Put(entity, 0xA8, Make("Animator2D"));
-        Put(entity, 0x1E0, Make("Transform")); return entity;
+        Put(entity, 0x210, id); Put(entity, 0x1B8, entity); Put(entity, 0x408, services);
+        Put(entity, 0x180, Make("EntityLook")); Put(entity, 0xA8, Make("Animator2D"));
+        Put(entity, 0x228, Make("Transform")); return entity;
     }
 };
 void RepeatedTrueAndStop() {
@@ -155,9 +155,9 @@ void RepeatedTrueAndStop() {
     Check(refreshes.size() == 6, "Stop restoration did not refresh native appearance");
 }
 void MembershipAndAvailability() {
-    Fixture f; auto good = f.Entity(1); auto child = f.Entity(2); Put(child, 0x1A8, good);
-    auto wrongContext = f.Entity(3); Put(wrongContext, 0x398, Make("OtherContext"));
-    auto wrongId = f.Entity(4); Put(wrongId, 0x1C8, int64_t{99});
+    Fixture f; auto good = f.Entity(1); auto child = f.Entity(2); Put(child, 0x1B8, good);
+    auto wrongContext = f.Entity(3); Put(wrongContext, 0x408, Make("OtherContext"));
+    auto wrongId = f.Entity(4); Put(wrongId, 0x210, int64_t{99});
     auto incomplete = f.Entity(5); Put<Obj>(incomplete, 0xA8, nullptr);
     f.Entity(6); Get(Get(f.fighters).byId.at(6)).flags = 0;
     f.Entity(7); Get(f.registry).byId.erase(7);
@@ -180,7 +180,7 @@ void SnapshotAndRevalidation() {
     };
     RefreshCombatAppearance(); Check(refreshes == std::vector<Obj>{first}, "Snapshot/reentrancy protection failed");
     onRefresh = {}; refreshes.clear();
-    onItem = [&] { Put(f.fight, 0x18, Make("fyb")); };
+    onItem = [&] { Put(f.fight, 0x18, Make("gal")); };
     RefreshCombatAppearance(); Check(refreshes.empty(), "Changed fight context refreshed old roots");
 }
 void BoundsAndErrors() {

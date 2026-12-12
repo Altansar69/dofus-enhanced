@@ -72,8 +72,8 @@ Obj Invoke(Method method, Obj self, std::initializer_list<void*> args) {
     auto& node = Get(self);
     if (name == "get_Count") return Box<int>(static_cast<int>(node.items.size()));
     if (name == "get_Item") return node.items.at(static_cast<size_t>(*static_cast<int*>(a[0])));
-    if (name == "baml") { Check(node.type == "evv", "The current map's entity registry"); return node.fields["entities"]; }
-    if (name == "bamm") {
+    if (name == "bbcp") { Check(node.type == "exu", "The current map's entity registry"); return node.fields["entities"]; }
+    if (name == "bbcq") {
         const auto id = *static_cast<int64_t*>(a[0]);
         Obj found = nullptr;
         for (auto entity : Get(node.fields["entities"]).items)
@@ -81,13 +81,13 @@ Obj Invoke(Method method, Obj self, std::initializer_list<void*> args) {
         *static_cast<Obj*>(a[1]) = found;
         return Box<bool>(found != nullptr);
     }
-    if (name == "baks") {
+    if (name == "bbaw") {
         Check(*static_cast<int*>(a[0]) == 15, "The NPC id is the entity's integer property 15");
         const bool has = node.numbers.count("npc") > 0;
         if (has) *static_cast<int*>(a[1]) = static_cast<int>(node.numbers["npc"]);
         return Box<bool>(has);
     }
-    if (name == "bajh") return Box<int64_t>(node.numbers["id"]);
+    if (name == "bazl") return Box<int64_t>(node.numbers["id"]);
     if (name == ".ctor" && m.type == "NpcMenuMaker") {
         Check(a.size() == 6, "NpcMenuMaker(EntityInfo, Int32, Boolean, fmz, fng, fsq)");
         Built made;
@@ -116,7 +116,7 @@ Obj Invoke(Method method, Obj self, std::initializer_list<void*> args) {
         return nullptr;
     }
     if (name == "OnClose") { Check(node.type == "NpcDialog", "The dialog's own close"); ++closes; return nullptr; }
-    if (name == "zcx") return Box<int64_t>(node.numbers["characterId"]);
+    if (name == "zta") return Box<int64_t>(node.numbers["characterId"]);
     throw std::runtime_error("Unexpected call " + m.type + "." + name);
 }
 void Initialize() {
@@ -133,7 +133,7 @@ void Initialize() {
     api.field_get_offset = [](void* field) -> size_t { return *static_cast<size_t*>(field); };
 }
 void Layout() {
-    offsets = {{"NpcMenuMaker.m_entityId", 0x14}, {"NpcMenuMaker.m_messageBus", 0x18}, {"ghd.eabq", 0x48},
+    offsets = {{"NpcMenuMaker.m_entityId", 0x14}, {"NpcMenuMaker.m_messageBus", 0x18}, {"gka.ecau", 0x48},
         {"NpcDialog.m_npc", 0x1D0}, {"NpcDialog.m_currentMsg", 0x1E0}, {"NpcDialog.m_repliesIdFromBtn", 0x1E8},
         {"NpcDialog.m_lockAndWaitAnswers", 0x1F0}, {"NpcDialog.m_canClose", 0x244}, {"NpcDialog.m_npcEntityId", 0x290},
         {"NpcData.id", 0x10}};
@@ -902,21 +902,21 @@ struct World {
         module = &owner; owner.ready = true; owner.servicesReady = true;
         fake::services.clear(); fake::mapInfos.clear(); fake::combat = false;
         fake::spoken.clear(); fake::built.clear(); fake::selected.clear(); fake::closes = 0;
-        registry = fake::Make("evv"); entities = fake::Make("List"); fake::Get(registry).fields["entities"] = entities;
+        registry = fake::Make("exu"); entities = fake::Make("List"); fake::Get(registry).fields["entities"] = entities;
         auto player = fake::Make("EntityInfo"); fake::Get(player).numbers["id"] = 900;
         auto other = fake::Make("EntityInfo"); fake::Get(other).numbers = {{"id", -3}, {"npc", 4351}};
         auto aboum = fake::Make("EntityInfo"); fake::Get(aboum).numbers = {{"id", -12}, {"npc", BadAboum}};
         fake::Get(entities).items = {player, fake::Make("Unrelated"), other, aboum};
-        character = fake::Make("esg"); fake::Get(character).fields["dpzj"] = fake::Make("z"); fake::Get(character).numbers["characterId"] = 5551;
+        character = fake::Make("eue"); fake::Get(character).fields["drvh"] = fake::Make("z"); fake::Get(character).numbers["characterId"] = 5551;
         bus = fake::Make("MessageBus"); npcs = fake::Make("NpcService");
-        dialogs = fake::Make("ghd"); uis = fake::Make("Dictionary"); fake::Get(dialogs).fields["eabq"] = uis;
+        dialogs = fake::Make("gka"); uis = fake::Make("Dictionary"); fake::Get(dialogs).fields["ecau"] = uis;
         dialog = fake::Make("NpcDialog"); npc = fake::Make("NpcData"); fake::Get(npc).numbers["id"] = BadAboum;
         replies = fake::Make("List");
         fake::Get(dialog).fields = {{"m_npc", npc}, {"m_repliesIdFromBtn", replies}};
         fake::Get(dialog).numbers = {{"m_npcEntityId", -12}, {"m_currentMsg", AstrubMessage}, {"m_canClose", 1}};
         fake::Get(replies).items = {fake::Box<int>(8758), fake::Box<int>(8779), fake::Box<int>(-1)};
         fake::Get(uis).entries[0] = dialog;
-        fake::services = {{"fso", registry}, {"fky", dialogs}, {"fng", character}, {"fmz", bus}, {"fsq", npcs}};
+        fake::services = {{"fus", registry}, {"fnc", dialogs}, {"fpk", character}, {"fpd", bus}, {"fuu", npcs}};
         auto info = fake::Make("MapInformationData");
         const int16_t x = 5, y = -15;
         std::memcpy(static_cast<char*>(info) + 0x18, &x, sizeof(x)); std::memcpy(static_cast<char*>(info) + 0x1A, &y, sizeof(y));
@@ -931,9 +931,9 @@ void NativeTests() {
     fake::verified.clear(); fake::logs.clear();
     Install({});
     Check(Available() && fake::Logged("ROUBLARD_PASSAGE_INSTALL npc=1422 astrub=67372032 temple=0 amakna=67373056"), "Native contracts installed");
-    for (const char* contract : {"evv.baml/0@0x19508F0", "evv.bamm/2@0x1950980", "EntityInfo.bajh/0@0x193DFF0", "EntityInfo.baks/2@0x193EEE0",
-            "NpcMenuMaker..ctor/6@0x16DA430", "NpcMenuMaker.OnNPCMenuClick/3@0x16DA390", "NpcDialog.SelectReply/1@0x2A378D0",
-            "NpcDialog.OnClose/0@0x2A34380", "esg.zcx/0@0x18B07F0", "MapInformationData.GetMapInformationById/1@0x7B5980"})
+    for (const char* contract : {"exu.bbcp/0@0x19D05F0", "exu.bbcq/2@0x19D0680", "EntityInfo.bazl/0@0x19CB650", "EntityInfo.bbaw/2@0x19CC540",
+            "NpcMenuMaker..ctor/6@0x174ABA0", "NpcMenuMaker.OnNPCMenuClick/3@0x174AA80", "NpcDialog.SelectReply/1@0x2B1ECC0",
+            "NpcDialog.OnClose/0@0x2B1B770", "eue.zta/0@0x1929C10", "MapInformationData.GetMapInformationById/1@0x7A5A40"})
         Check(std::find(fake::verified.begin(), fake::verified.end(), contract) != fake::verified.end(), "Each native method is verified at its snapshot RVA");
     for (const auto& contract : fake::verified) {
         const auto at = contract.find("@0x");
@@ -1001,11 +1001,11 @@ void NativeTests() {
         Check(!game->Read().shown && !game->Reply(0, 8758) && !game->Close(-12), "Another UI is not the NPC dialog");
         fake::Get(world.uis).entries.clear();
         Check(!game->Read().shown, "No dialog UI yet");
-        fake::services["fky"] = fake::Make("OtherService");
+        fake::services["fnc"] = fake::Make("OtherService");
         Check(!game->Read().shown, "Another dialog service");
-        fake::Get(world.character).fields["dpzj"] = nullptr;
+        fake::Get(world.character).fields["drvh"] = nullptr;
         Check(game->Character() == 0, "No character data yet");
-        fake::services["fso"] = fake::Make("OtherRegistry");
+        fake::services["fus"] = fake::Make("OtherRegistry");
         Check(game->FindNpc(BadAboum, entity) == -1 && !game->Talk(-12), "Without the map's registry: unknown, not absent");
     }
     Restore();

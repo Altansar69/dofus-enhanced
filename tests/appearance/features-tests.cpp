@@ -21,18 +21,18 @@ void Check(bool value, const char* message) { if (!value) throw std::runtime_err
 void Near(float actual, float expected, std::source_location location = std::source_location::current()) { if (!std::isfinite(actual) || std::abs(actual - expected) > std::max(0.00001f, std::abs(expected) * 0.000001f)) throw std::runtime_error("Incorrect scale at line " + std::to_string(location.line()) + ": actual=" + std::to_string(actual) + " expected=" + std::to_string(expected)); }
 struct Class { std::string name; };
 struct Object {
-    alignas(16) std::array<unsigned char, 0x400> memory{};
+    alignas(16) std::array<unsigned char, 0x480> memory{};
     Class* type = nullptr;
     bool boolean = false;
     int64_t integer = 0;
     int flags = 0;
     bool summoned = false, excluded = false, teamPresent = true;
     int8_t team = 0;
-    int64_t id = 0, summoner = 0;       // EntityInfo.bajh, long metadata key 2 (balc); lg.oab
+    int64_t id = 0, summoner = 0;       // EntityInfo.bazl, long metadata key 2 (balc); li.ogv
     bool summonerPresent = false;
     int npcId = 0;                      // integer metadata key 15 (baks), present when npcIdPresent
     bool npcIdPresent = false;
-    std::vector<Obj> items;             // party member list (fti.bfmh)
+    std::vector<Obj> items;             // party member list (fvn.bgcw)
     std::map<int64_t, Obj> fighters;
     std::string text;
     std::map<std::string, Obj> fields;
@@ -41,19 +41,19 @@ struct Object {
 struct MethodInfo { Class* type; std::string name; int argc; uintptr_t rva; };
 struct Declaration { const char* type; const char* name; int argc; uintptr_t rva; };
 constexpr Declaration declarations[] = {
-    {"EntityLook", "dbfj", 0, 0x78DB50}, {"EntityLook", "dbev", 1, 0x78D6F0},
-    {"EntityLook", "dbex", 1, 0x78D7E0}, {"EntityInfo", "bajs", 1, 0x193E4A0},
-    {"EntityInfo", "bake", 1, 0x193E960}, {"EntityInfo", "bajy", 2, 0x193E710},
-    {"evv", "bamm", 2, 0x1950980}, {"esg", "zcx", 0, 0x18B07F0},
-    {"exf", "baza", 1, 0x1970B80}, {"exf", "bazg", 2, 0x1971160},
-    {"mhy", "dcdf", 3, 0x763740},
-    {"AnimatedEntity", "rez", 0, 0x25DB890},
-    {"AnimatedEntity", "rfa", 0, 0x25DBB00},
-    {"AnimatedEntity", "rgx", 0, 0x25DDC60},
-    {"yh", "rmo", 1, 0x260F010}, {"yh", "rmp", 1, 0x260CBF0},
-    {"EntityInfo", "bajh", 0, 0x193DFF0}, {"EntityInfo", "balc", 2, 0x193F2C0},
-    {"fti", "bfmh", 0, 0x748800}, {"lg", "oab", 0, 0x68E2B0},
-    {"EntityInfo", "baks", 2, 0x193EEE0},
+    {"EntityLook", "dcsk", 0, 0x76A5C0}, {"EntityLook", "dcrw", 1, 0x76A170},
+    {"EntityLook", "dcry", 1, 0x76A250}, {"EntityInfo", "bazw", 1, 0x19CBB00},
+    {"EntityInfo", "bbai", 1, 0x19CBFC0}, {"EntityInfo", "bbac", 2, 0x19CBD70},
+    {"exu", "bbcq", 2, 0x19D0680}, {"eue", "zta", 0, 0x1929C10},
+    {"eze", "bbow", 1, 0x1A0B6F0}, {"eze", "bbpc", 2, 0x1A0BC60},
+    {"mnx", "dccr", 3, 0x75B440},
+    {"AnimatedEntity", "ror", 0, 0x2650CF0},
+    {"AnimatedEntity", "ros", 0, 0x2650F60},
+    {"AnimatedEntity", "rqs", 0, 0x2653230},
+    {"yp", "rwn", 1, 0x2689190}, {"yp", "rwo", 1, 0x2687110},
+    {"EntityInfo", "bazl", 0, 0x19CB650}, {"EntityInfo", "bbbg", 2, 0x19CC920},
+    {"fvn", "bgcw", 0, 0x72E1C0}, {"li", "ogv", 0, 0x6702A0},
+    {"EntityInfo", "bbaw", 2, 0x19CC540},
 };
 std::map<std::string, std::unique_ptr<Class>> classes;
 std::vector<std::unique_ptr<Object>> objects;
@@ -97,7 +97,7 @@ Obj Box(bool value) { auto result = Make("Boolean"); Get(result).boolean = value
 Obj BoxId(int64_t value) { auto result = Make("Int64"); Get(result).integer = value; return result; }
 Obj Text(const std::string& value) { auto result = Make("String"); Get(result).text = value; return result; }
 Obj SizedLook(int bone, float height, float scale = 1.0f) {
-    auto look = Make("EntityLook"); Put(look, 0x1C, bone); Put(look, 0x2C, scale); Put(look, 0x30, scale);
+    auto look = Make("EntityLook"); Put(look, 0x1C, bone); Put(look, 0x34, scale); Put(look, 0x38, scale);
     auto definition = Make("AnimatedObjectDefinition"), animations = Make("Array");
     Get(definition).fields["animations"] = animations; Get(animations).integer = 2;
     auto idleAnimation = Make("Animation"), attack = Make("Animation");
@@ -112,8 +112,8 @@ Obj Info(int flags, int team, bool summoned = false) {
     Get(result).team = static_cast<int8_t>(team); Get(result).summoned = summoned; return result;
 }
 Obj Look(float x = 2.0f, float y = 3.0f) {
-    auto result = Make("EntityLook"); Put(result, 0x2C, x); Put(result, 0x30, y);
-    Put<uint64_t>(result, 0x38, 0x1122334455667788ULL); return result;
+    auto result = Make("EntityLook"); Put(result, 0x34, x); Put(result, 0x38, y);
+    Put<uint64_t>(result, 0x40, 0x1122334455667788ULL); return result;
 }
 Obj CloneLook(Obj source) {
     auto result = Make("EntityLook");
@@ -145,20 +145,20 @@ void InitializeApi() {
     api.gc_wbarrier_set_field = [](Obj, void** address, Obj value) {
         ++barriers; lastBarrierAddress = address; *address = value;
     };
-    // lg.ddku, the accepted-member flag, verified at offset 0x20; the NPC look's
-    // cache AnimatedEntity.dhhm and ID Animated.fhtc, at 0x310 and 0x1C8.
+    // li.dfaf, the accepted-member flag, verified at offset 0x20; the NPC look's
+    // cache AnimatedEntity.diyv and ID Animated.fkje, at 0x380 and 0x210.
     api.class_get_field_from_name = [](Klass type, const char* name) -> void* {
         const auto& owner = static_cast<Class*>(type)->name;
         const std::string field = name;
-        if (owner == "lg" && field == "ddku") return reinterpret_cast<void*>(0x20);
-        if (owner == "AnimatedEntity" && field == "dhhm") return reinterpret_cast<void*>(0x310);
-        if (owner == "Animated" && field == "fhtc") return reinterpret_cast<void*>(0x1C8);
+        if (owner == "li" && field == "dfaf") return reinterpret_cast<void*>(0x20);
+        if (owner == "AnimatedEntity" && field == "diyv") return reinterpret_cast<void*>(0x380);
+        if (owner == "Animated" && field == "fkje") return reinterpret_cast<void*>(0x210);
         return nullptr;
     };
     api.field_get_offset = [](void* field) -> size_t { return reinterpret_cast<size_t>(field); };
 }
 Obj Member(int64_t id, bool accepted) {
-    auto member = Make("lg"); Get(member).id = id; Put(member, 0x20, accepted); return member;
+    auto member = Make("li"); Get(member).id = id; Put(member, 0x20, accepted); return member;
 }
 }
 namespace managed {
@@ -190,67 +190,67 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) cons
     const auto& call = *static_cast<const MethodInfo*>(method);
     Check(call.argc == static_cast<int>(args.size()), "Incorrect argument count");
     const auto* parameters = args.begin();
-    if (call.name == "dcdf") {
+    if (call.name == "dccr") {
         Check(!self && String(parameters[1]) == "AnimStatique", "Wrong idle resolver arguments");
         *static_cast<Obj*>(parameters[2]) = Text(std::to_string(Read<int>(parameters[0], 0x1C)));
         return Box(true);
     }
     auto& value = Get(self); Check(value.type == call.type, "Wrong managed receiver");
-    if (call.name == "bajs") {
+    if (call.name == "bazw") {
         const int mask = *static_cast<int*>(parameters[0]); return Box((value.flags & mask) == mask);
     }
-    if (call.name == "bake") {
+    if (call.name == "bbai") {
         const int key = *static_cast<int*>(parameters[0]);
         Check(key == 1 || key == 9, "Unexpected bool metadata key"); return Box(key == 1 ? value.summoned : value.excluded);
     }
-    if (call.name == "bajy") {
+    if (call.name == "bbac") {
         Check(*static_cast<int*>(parameters[0]) == 6, "Wrong team key");
         if (value.teamPresent) *static_cast<int8_t*>(parameters[1]) = value.team;
         return Box(value.teamPresent);
     }
-    if (call.name == "bamm") {
+    if (call.name == "bbcq") {
         auto found = value.fighters.find(*static_cast<int64_t*>(parameters[0]));
         *static_cast<Obj*>(parameters[1]) = found == value.fighters.end() ? nullptr : found->second;
         return Box(found != value.fighters.end());
     }
-    if (call.name == "zcx") return BoxId(Read<int64_t>(Read<Obj>(self, 0x128), 0x10));
-    if (call.name == "bajh") { ++idReads; return BoxId(value.id); }
-    if (call.name == "balc") {
+    if (call.name == "zta") return BoxId(Read<int64_t>(Read<Obj>(self, 0x130), 0x10));
+    if (call.name == "bazl") { ++idReads; return BoxId(value.id); }
+    if (call.name == "bbbg") {
         Check(*static_cast<int*>(parameters[0]) == 2, "The summoner is long metadata key 2");
         ++summonerReads;
         if (value.summonerPresent) *static_cast<int64_t*>(parameters[1]) = value.summoner;
         return Box(value.summonerPresent);
     }
-    if (call.name == "baks") {
+    if (call.name == "bbaw") {
         Check(*static_cast<int*>(parameters[0]) == 15, "The NPC ID is integer metadata key 15");
         ++npcIdReads;
         if (value.npcIdPresent) *static_cast<int*>(parameters[1]) = value.npcId;
         return Box(value.npcIdPresent);
     }
-    if (call.name == "bfmh") { auto found = value.fields.find("members"); return found == value.fields.end() ? nullptr : found->second; }
-    if (call.name == "oab") return BoxId(value.id);
-    if (call.name == "dbfj") {
+    if (call.name == "bgcw") { auto found = value.fields.find("members"); return found == value.fields.end() ? nullptr : found->second; }
+    if (call.name == "ogv") return BoxId(value.id);
+    if (call.name == "dcsk") {
         return CloneLook(self);
     }
-    if (call.name == "dbev" || call.name == "dbex") {
-        Put(self, call.name == "dbev" ? 0x2C : 0x30, *static_cast<float*>(parameters[0])); return nullptr;
+    if (call.name == "dcrw" || call.name == "dcry") {
+        Put(self, call.name == "dcrw" ? 0x34 : 0x38, *static_cast<float*>(parameters[0])); return nullptr;
     }
-    if (call.name == "baza") {
+    if (call.name == "bbow") {
         const bool active = *static_cast<bool*>(parameters[0]);
         refreshes.emplace_back(self, active); Put(self, 0x48, active);
         if (duringRefresh) duringRefresh();
         return nullptr;
     }
-    if (call.name == "rfa") {
-        ++nativeCacheClears; Put<Obj>(self, 0x310, nullptr); return nullptr;
+    if (call.name == "ros") {
+        ++nativeCacheClears; Put<Obj>(self, 0x380, nullptr); return nullptr;
     }
     throw std::runtime_error("Unexpected invocation: " + call.name);
 }
 Obj Api::StaticField(Klass klass, const char* name) const {
-    fake::Check(static_cast<fake::Class*>(klass)->name == "mhy", "Wrong cache owner");
-    if (std::string(name) == "fhod") return fake::assetCache;
-    if (std::string(name) == "fhns") return fake::boneTable;
-    if (std::string(name) == "fhnr") return fake::skinTable;
+    fake::Check(static_cast<fake::Class*>(klass)->name == "mnx", "Wrong cache owner");
+    if (std::string(name) == "fkdk") return fake::assetCache;
+    if (std::string(name) == "fkcz") return fake::boneTable;
+    if (std::string(name) == "fkcy") return fake::skinTable;
     throw std::runtime_error("Unexpected static field");
 }
 Obj Api::Field(Obj self, const char* name) const {
@@ -288,9 +288,9 @@ Module::Module(std::filesystem::path path) : folder(std::move(path)) {}
 bool Module::InCombat() const { return servicesReady && fight.get() && managed::Read<bool>(fight.get(), 0xB0); }
 managed::Obj Module::FindService(const char* name) const {
     const std::string service = name;
-    if (service == "fng") { ++fake::characterLookups; return fake::characterService; }
-    if (service == "fne") return fake::partyService;
-    fake::Check(service == "fso", "Unexpected service lookup");
+    if (service == "fpk") { ++fake::characterLookups; return fake::characterService; }
+    if (service == "fpi") return fake::partyService;
+    fake::Check(service == "fus", "Unexpected service lookup");
     return fake::activeRegistry;
 }
 void Log(const std::string&) {}
@@ -304,36 +304,36 @@ static void NativeConvert(managed::Obj, managed::Obj info, managed::Obj* look, m
 static managed::Obj NativeCreatureLook(managed::Obj self, managed::Method) {
     ++fake::nativeCreatureLookCalls;
     if (!self) return nullptr;
-    auto cached = managed::Read<managed::Obj>(self, 0x310);
+    auto cached = managed::Read<managed::Obj>(self, 0x380);
     if (cached) return cached;
-    auto root = managed::Read<managed::Obj>(self, 0x1A8);
+    auto root = managed::Read<managed::Obj>(self, 0x1B8);
     if (root && root != self) return fake::creatureLookHook(root, nullptr);
-    auto source = managed::Read<managed::Obj>(self, 0x170);
+    auto source = managed::Read<managed::Obj>(self, 0x180);
     if (!source) return nullptr;
     ++fake::nativeCacheComputations;
     auto result = fake::CloneLook(source);
     auto registry = fake::nativeRegistry ? fake::nativeRegistry : fake::activeRegistry;
-    auto info = fake::Get(registry).fighters.at(managed::Read<int64_t>(self, 0x1C8));
+    auto info = fake::Get(registry).fighters.at(managed::Read<int64_t>(self, 0x210));
     if (!fake::Get(info).excluded && module->creatures.get() && managed::Read<bool>(module->creatures.get(), 0x48))
         fake::convertHook(module->creatures.get(), info, &result, nullptr);
-    fake::Put(self, 0x310, result);
+    fake::Put(self, 0x380, result);
     if (fake::beforeNativeLookReturn) fake::beforeNativeLookReturn();
     return result;
 }
 static bool NativeCreatureHide(managed::Obj self, managed::Method) {
-    return self && managed::Read<managed::Obj>(self, 0x1A8) != self;
+    return self && managed::Read<managed::Obj>(self, 0x1B8) != self;
 }
 void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** original) {
     managed::api.Native(method, rva);
-    if (rva == 0x1971160) {
+    if (rva == 0x1A0BC60) {
         fake::convertHook = reinterpret_cast<fake::ConvertFn>(replacement);
         *original = reinterpret_cast<void*>(NativeConvert);
     }
-    else if (rva == 0x25DB890) {
+    else if (rva == 0x2650CF0) {
         fake::creatureLookHook = reinterpret_cast<fake::CreatureLookFn>(replacement);
         *original = reinterpret_cast<void*>(NativeCreatureLook);
-    } else if (rva == 0x260F010 || rva == 0x260CBF0) {
-        auto& hook = rva == 0x260F010 ? fake::creatureHideHook : fake::creatureForcedHideHook;
+    } else if (rva == 0x2689190 || rva == 0x2687110) {
+        auto& hook = rva == 0x2689190 ? fake::creatureHideHook : fake::creatureForcedHideHook;
         hook = reinterpret_cast<fake::CreatureHideFn>(replacement);
         *original = reinterpret_cast<void*>(NativeCreatureHide);
     } else throw std::runtime_error("Unexpected feature hook");
@@ -352,12 +352,12 @@ struct Fixture {
         state.features = std::make_unique<Features>(); state.features->Install(); state.features->sizes.Install();
         state.servicesReady = true; state.ready.store(true);
         state.settings.mode = 2; state.settings.roleplayMode = 0;
-        service = Make("exf"); fight = Make("fxc"); aggregate = Make("fyb"); character = Make("esg");
-        identity = Make("z"); registry = Make("evv"); local = Info(0x81, 0); Get(local).id = LocalId;
+        service = Make("eze"); fight = Make("fzl"); aggregate = Make("gal"); character = Make("eue");
+        identity = Make("z"); registry = Make("exu"); local = Info(0x81, 0); Get(local).id = LocalId;
         idReads = summonerReads = characterLookups = npcIdReads = 0; nativeRegistry = nullptr;
         Put(service, 0x48, true); Put(fight, 0xB0, true); Put(fight, 0x18, aggregate);
         Put(aggregate, 0xF0, character); Put(aggregate, 0x58, registry);
-        Put(character, 0x128, identity); Put(identity, 0x10, LocalId);
+        Put(character, 0x130, identity); Put(identity, 0x10, LocalId);
         Get(registry).fighters.emplace(LocalId, local);
         activeRegistry = registry; nativeCreatureLookCalls = 0;
         nativeCacheClears = nativeCacheComputations = 0;
@@ -367,14 +367,14 @@ struct Fixture {
         // Out of combat: the same character service, and a party whose list
         // starts empty (members added by the tests).
         characterService = character;
-        partyService = Make("fti"); Get(partyService).fields["members"] = Make("PartyList");
+        partyService = Make("fvn"); Get(partyService).fields["members"] = Make("PartyList");
     }
     ~Fixture() { module = nullptr; }
     Features& F() { return *state.features; }
     void Combat(bool value) { Put(fight, 0xB0, value); }
     Obj Root(Obj look) {
-        auto root = Make("AnimatedEntity"); Put(root, 0x170, look); Put(root, 0x1A8, root);
-        Put(root, 0x1C8, LocalId); Put(root, 0x398, context); return root;
+        auto root = Make("AnimatedEntity"); Put(root, 0x180, look); Put(root, 0x1B8, root);
+        Put(root, 0x210, LocalId); Put(root, 0x408, context); return root;
     }
 };
 void GroupsAndOriginalScale() {
@@ -393,12 +393,12 @@ void GroupsAndOriginalScale() {
         Check(f.F().Convert(f.service, info, &displayed), "Conversion not handled");
         Check(displayed != original && clones == oldClones + 1, "Must clone scaled appearance");
         Check(barriers == oldBarriers + 1 && lastBarrierAddress == &displayed, "GC write barrier bypassed");
-        Near(Read<float>(displayed, 0x2C), 1.2f);
-        Near(Read<float>(displayed, 0x30), 1.8f);
-        Near(Read<float>(original, 0x2C), 2.0f); Near(Read<float>(original, 0x30), 3.0f);
-        Check(Read<uint64_t>(displayed, 0x38) == 0x1122334455667788ULL, "Appearance data discarded");
+        Near(Read<float>(displayed, 0x34), 1.2f);
+        Near(Read<float>(displayed, 0x38), 1.8f);
+        Near(Read<float>(original, 0x34), 2.0f); Near(Read<float>(original, 0x38), 3.0f);
+        Check(Read<uint64_t>(displayed, 0x40) == 0x1122334455667788ULL, "Appearance data discarded");
         Obj second = original; Check(f.F().Convert(f.service, info, &second), "Repeated conversion failed");
-        Near(Read<float>(second, 0x2C), Read<float>(displayed, 0x2C));
+        Near(Read<float>(second, 0x34), Read<float>(displayed, 0x34));
     }
     Check(f.F().miniatureCount == 10, "Wrong conversion counter");
     Check(idReads == 0 && summonerReads == 0, "With every category ticked no ID or summoner is read");
@@ -421,7 +421,7 @@ void ContextAndEligibility() {
     Check(!f.F().Convert(f.service, info, &displayed), "Outside mode leaked into combat");
     f.Combat(false); auto outside = Info(0, -1); Get(outside).teamPresent = false;
     Check(f.F().Convert(f.service, outside, &displayed), "Outside miniatures failed");
-    Near(Read<float>(displayed, 0x2C), 1.2f); Near(Read<float>(displayed, 0x30), 1.8f);
+    Near(Read<float>(displayed, 0x34), 1.2f); Near(Read<float>(displayed, 0x38), 1.8f);
     f.state.settings.mode = 2; f.state.settings.roleplayMode = 0; displayed = original;
     Check(!f.F().Convert(f.service, outside, &displayed), "Combat mode leaked outside");
     f.Combat(true); Get(info).excluded = true; const auto before = clones;
@@ -429,7 +429,7 @@ void ContextAndEligibility() {
     Get(info).excluded = false; Put(f.service, 0x48, false);
     Check(!f.F().Convert(f.service, info, &displayed), "Inactive service bypassed");
     Put(f.service, 0x48, true);
-    Check(!f.F().Convert(Make("exf"), info, &displayed), "Unrelated service changed");
+    Check(!f.F().Convert(Make("eze"), info, &displayed), "Unrelated service changed");
     Check(!f.F().Convert(nullptr, info, &displayed) && !f.F().Convert(f.service, nullptr, &displayed) &&
         !f.F().Convert(f.service, info, nullptr), "Null argument not rejected");
     Obj empty = nullptr; Check(!f.F().Convert(f.service, info, &empty), "Null look not rejected");
@@ -446,51 +446,51 @@ void MountedSubentityKeepsItsOwnLook() {
     auto copiedRider = Get(miniature).sublooks.at({2, 0});
     Check(copiedRider != rider && Get(copiedRider).sublooks.at({6, 0}) != decoration,
         "Native deep clone contract did not preserve nested attachments");
-    Near(Read<float>(miniature, 0x30), 0.75f);
-    Near(Read<float>(copiedRider, 0x30), 0.9f);
-    Near(Read<float>(mount, 0x30), 1.25f);
+    Near(Read<float>(miniature, 0x38), 0.75f);
+    Near(Read<float>(copiedRider, 0x38), 0.9f);
+    Near(Read<float>(mount, 0x38), 1.25f);
     auto root = Make("AnimatedEntity"), child = Make("AnimatedEntity");
-    Put(root, 0x1A8, root); Put(root, 0x170, mount); Put(root, 0x310, miniature);
-    Put(root, 0x1C8, Fixture::LocalId); Put(root, 0x398, f.context);
-    Put(child, 0x1A8, root); Put(child, 0x170, rider); Put<int64_t>(child, 0x1C8, 0);
-    Put(child, 0x398, f.context);
+    Put(root, 0x1B8, root); Put(root, 0x180, mount); Put(root, 0x380, miniature);
+    Put(root, 0x210, Fixture::LocalId); Put(root, 0x408, f.context);
+    Put(child, 0x1B8, root); Put(child, 0x180, rider); Put<int64_t>(child, 0x210, 0);
+    Put(child, 0x408, f.context);
     miniature = creatureLookHook(root, nullptr);
     const auto beforeClones = clones, beforeBarriers = barriers;
     for (int repeat = 0; repeat < 3; ++repeat) {
         // Stock rez feeds the root mount back to the rider, even from a cache
         // populated before Miniatures. The hook must bypass both situations.
-        Put<Obj>(child, 0x310, repeat == 0 ? nullptr : miniature);
+        Put<Obj>(child, 0x380, repeat == 0 ? nullptr : miniature);
         Check(NativeCreatureLook(child, nullptr) == miniature, "Native child-path simulation is wrong");
         const auto calls = nativeCreatureLookCalls;
         Check(creatureLookHook(child, nullptr) == rider && nativeCreatureLookCalls == calls,
             "Rider was replaced by the mounted root appearance");
-        Near(Read<float>(rider, 0x30), 0.9f);
+        Near(Read<float>(rider, 0x38), 0.9f);
     }
     Check(clones == beforeClones && barriers == beforeBarriers, "Child look was rescaled or mutated");
-    Check(Read<Obj>(root, 0x310) == miniature && Read<Obj>(child, 0x310) == miniature,
+    Check(Read<Obj>(root, 0x380) == miniature && Read<Obj>(child, 0x380) == miniature,
         "Appearance reader rewrote native caches");
     auto replacementRider = SizedLook(1, 100, 1.1f);
-    Put(child, 0x170, replacementRider);
+    Put(child, 0x180, replacementRider);
     Check(creatureLookHook(child, nullptr) == replacementRider, "Rider appearance update was cached forever");
     const auto calls = nativeCreatureLookCalls;
     auto recomputedRoot = creatureLookHook(root, nullptr);
-    Check(recomputedRoot == miniature && recomputedRoot == Read<Obj>(root, 0x310) &&
+    Check(recomputedRoot == miniature && recomputedRoot == Read<Obj>(root, 0x380) &&
         nativeCreatureLookCalls == calls + 1, "Root must keep its native cache path");
-    Near(Read<float>(recomputedRoot, 0x30), 0.75f);
+    Near(Read<float>(recomputedRoot, 0x38), 0.75f);
 }
 void SubentityEligibilityAndNativeFallback() {
     Fixture f; f.Combat(false); f.state.settings.roleplayMode = 2;
     auto root = Make("AnimatedEntity"), child = Make("AnimatedEntity");
     auto rider = SizedLook(1, 100), nativeResult = Look();
-    Put(root, 0x1A8, root); Put(root, 0x1C8, Fixture::LocalId); Put(root, 0x398, f.context);
-    Put(child, 0x1A8, root); Put(child, 0x170, rider); Put(child, 0x310, nativeResult);
-    Put<int64_t>(child, 0x1C8, 0); Put(child, 0x398, f.context);
+    Put(root, 0x1B8, root); Put(root, 0x210, Fixture::LocalId); Put(root, 0x408, f.context);
+    Put(child, 0x1B8, root); Put(child, 0x180, rider); Put(child, 0x380, nativeResult);
+    Put<int64_t>(child, 0x210, 0); Put(child, 0x408, f.context);
     const auto native = [&] {
         const auto calls = nativeCreatureLookCalls;
         Check(creatureLookHook(child, nullptr) == nativeResult && nativeCreatureLookCalls == calls + 1,
             "Ineligible attachment did not use the native path");
-        Check(!f.F().PreserveMiniatureAttachmentVisibility(child, gameBase + 0x25DDEB8) &&
-              !f.F().PreserveMiniatureAttachmentVisibility(child, gameBase + 0x25E088B),
+        Check(!f.F().PreserveMiniatureAttachmentVisibility(child, gameBase + 0x26533EE) &&
+              !f.F().PreserveMiniatureAttachmentVisibility(child, gameBase + 0x2655FBB),
               "Ineligible attachment bypassed native visibility");
     };
     for (int mode : {0, 1}) { f.state.settings.roleplayMode = mode; native(); }
@@ -503,27 +503,27 @@ void SubentityEligibilityAndNativeFallback() {
     f.state.ready.store(false); native(); f.state.ready.store(true);
     f.state.stopped = true; native(); f.state.stopped = false;
     f.state.creatures.reset(); native(); f.state.creatures.reset(f.service);
-    Put<Obj>(child, 0x1A8, nullptr); native();
-    Put(child, 0x1A8, root); Put<Obj>(root, 0x1A8, nullptr); native(); Put(root, 0x1A8, root);
+    Put<Obj>(child, 0x1B8, nullptr); native();
+    Put(child, 0x1B8, root); Put<Obj>(root, 0x1B8, nullptr); native(); Put(root, 0x1B8, root);
     Get(root).type = Type("OtherRoot"); native(); Get(root).type = Type("AnimatedEntity");
-    Put(child, 0x1C8, Fixture::LocalId); native(); Put<int64_t>(child, 0x1C8, 0);
-    Put(child, 0x398, Make("OtherContext")); native(); Put(child, 0x398, f.context);
-    Put(root, 0x398, Make("OtherContext")); native(); Put(root, 0x398, f.context);
+    Put(child, 0x210, Fixture::LocalId); native(); Put<int64_t>(child, 0x210, 0);
+    Put(child, 0x408, Make("OtherContext")); native(); Put(child, 0x408, f.context);
+    Put(root, 0x408, Make("OtherContext")); native(); Put(root, 0x408, f.context);
     Put<Obj>(f.service, 0x10, nullptr); native(); Put(f.service, 0x10, f.context);
     activeRegistry = nullptr; native(); activeRegistry = Make("OtherRegistry"); native(); activeRegistry = f.registry;
     Get(f.registry).fighters.clear(); native(); Get(f.registry).fighters[Fixture::LocalId] = f.local;
     Get(f.local).excluded = true; native(); Get(f.local).excluded = false;
-    Put<Obj>(child, 0x170, nullptr); native(); Put(child, 0x170, Make("OtherLook")); native();
-    Put(child, 0x170, rider); Put(rider, 0x1C, 0); native(); Put(rider, 0x1C, 1);
+    Put<Obj>(child, 0x180, nullptr); native(); Put(child, 0x180, Make("OtherLook")); native();
+    Put(child, 0x180, rider); Put(rider, 0x1C, 0); native(); Put(rider, 0x1C, 1);
     for (float invalid : {0.0f, std::numeric_limits<float>::infinity(),
                           std::numeric_limits<float>::quiet_NaN()}) {
-        Put(rider, 0x2C, invalid); native();
+        Put(rider, 0x34, invalid); native();
     }
-    Put(rider, 0x2C, -0.9f);
+    Put(rider, 0x34, -0.9f);
     Check(creatureLookHook(child, nullptr) == rider, "Mirrored valid rider appearance rejected");
-    Put(rider, 0x2C, 0.1f); Put(rider, 0x30, 0.05f);
+    Put(rider, 0x34, 0.1f); Put(rider, 0x38, 0.05f);
     Check(creatureLookHook(child, nullptr) == rider &&
-          f.F().PreserveMiniatureAttachmentVisibility(child, gameBase + 0x25DDEB8),
+          f.F().PreserveMiniatureAttachmentVisibility(child, gameBase + 0x26533EE),
           "Small finite authored child scales must not invent a native visibility exclusion");
     Check(!f.state.stopRequested.load(), "Guarded unavailable data stopped the module");
 }
@@ -532,10 +532,10 @@ void MountedVisibilityNativePolicies() {
         Fixture f; f.Combat(combat); f.state.settings.mode = f.state.settings.roleplayMode = 2;
         auto mount = SizedLook(810, 180), rider = SizedLook(1, 100);
         auto root = f.Root(mount), child = Make("AnimatedEntity");
-        Put(child, 0x1A8, root); Put(child, 0x170, rider); Put(child, 0x398, f.context);
-        Put<int64_t>(child, 0x1C8, 0);
+        Put(child, 0x1B8, root); Put(child, 0x180, rider); Put(child, 0x408, f.context);
+        Put<int64_t>(child, 0x210, 0);
         Get(mount).sublooks[{2, 0}] = rider;
-        const uintptr_t hideCaller = gameBase + 0x25DDEB8, forcedCaller = gameBase + 0x25E088B;
+        const uintptr_t hideCaller = gameBase + 0x26533EE, forcedCaller = gameBase + 0x2655FBB;
         const auto visible = [&](bool nativeVisibility, bool correctLookOnly) {
             // Saved native order: ric stores rmp in +0x38D; rgx evaluates
             // visibility policy, then independently applies the rmo gate.
@@ -580,13 +580,13 @@ void MountedVisibilityNativePolicies() {
 void CheckDisplayLook(Obj look, int mode, float miniatureScale = 0.6f) {
     Check(look != nullptr, "Missing rendered root appearance");
     Check(Read<int>(look, 0x1C) == (mode == 1 ? 3451 : 1), "Wrong root appearance mode");
-    Near(Read<float>(look, 0x30), mode == 2 ? miniatureScale : 1.0f);
+    Near(Read<float>(look, 0x38), mode == 2 ? miniatureScale : 1.0f);
 }
 // Native rhx, the look provider: it calls rez (the hook) only while the creature
-// service is active (+0x48); otherwise it shows the entity's own look (+0x170)
-// and never reads or clears its cache (+0x310).
+// service is active (+0x48); otherwise it shows the entity's own look (+0x180)
+// and never reads or clears its cache (+0x380).
 Obj Rendered(Obj root) {
-    return Read<bool>(module->creatures.get(), 0x48) ? creatureLookHook(root, nullptr) : Read<Obj>(root, 0x170);
+    return Read<bool>(module->creatures.get(), 0x48) ? creatureLookHook(root, nullptr) : Read<Obj>(root, 0x180);
 }
 void RootCacheAllDisplayTransitions() {
     for (bool combat : {false, true}) {
@@ -608,9 +608,9 @@ void RootCacheAllDisplayTransitions() {
                 Check(nativeCacheComputations == before + 1 && nativeCacheClears == 1,
                     "Mode transition did not recompute the root once");
                 auto second = creatureLookHook(root, nullptr); CheckDisplayLook(second, to);
-                Check(second == Read<Obj>(root, 0x310) && nativeCacheComputations == before + 1,
+                Check(second == Read<Obj>(root, 0x380) && nativeCacheComputations == before + 1,
                     "Stable cache was recomputed repeatedly");
-                Near(Read<float>(source, 0x30), 1.0f);
+                Near(Read<float>(source, 0x38), 1.0f);
             }
         }
     }
@@ -618,7 +618,7 @@ void RootCacheAllDisplayTransitions() {
 void PreloadedRootCachePolicyChangesAndStop() {
     Fixture f; f.Combat(false); f.state.settings.roleplayMode = 2;
     auto source = SizedLook(1, 100), root = f.Root(source), preloaded = Look(1, 1);
-    Put(preloaded, 0x1C, 3451); Put(root, 0x310, preloaded);
+    Put(preloaded, 0x1C, 3451); Put(root, 0x380, preloaded);
     auto miniature = creatureLookHook(root, nullptr); CheckDisplayLook(miniature, 2);
     Check(nativeCacheClears == 1 && nativeCacheComputations == 1, "Preloaded creature cache survived Miniatures");
     for (int repeat = 0; repeat < 3; ++repeat)
@@ -632,10 +632,10 @@ void PreloadedRootCachePolicyChangesAndStop() {
     CheckDisplayLook(creatureLookHook(root, nullptr), 1);
     Check(nativeCacheClears == 3, "Combat context change reused outside cache");
     auto replacementContext = Make("Context"); Put(f.service, 0x10, replacementContext);
-    Put(root, 0x398, replacementContext);
+    Put(root, 0x408, replacementContext);
     CheckDisplayLook(creatureLookHook(root, nullptr), 1);
     Check(nativeCacheClears == 4, "Compositor context change reused old cache");
-    auto replacementService = Make("exf"); Put(replacementService, 0x10, replacementContext);
+    auto replacementService = Make("eze"); Put(replacementService, 0x10, replacementContext);
     Put(replacementService, 0x48, true); f.state.creatures.reset(replacementService);
     CheckDisplayLook(creatureLookHook(root, nullptr), 1);
     Check(nativeCacheClears == 5, "Creature service replacement reused old cache");
@@ -658,7 +658,7 @@ void PreloadedRootCachePolicyChangesAndStop() {
     Check(f.F().lookCacheStamps.empty(), "Stop cache ownership was not released");
 }
 // Module::Stop's last Refresh(false), the game's own mode off: native rhx then
-// never reaches rez, so the looks Miniatures cached in +0x310 (a player's
+// never reaches rez, so the looks Miniatures cached in +0x380 (a player's
 // miniature, an NPC's reduced copy) would outlive the hooks and be shown again
 // once the game's creature mode is turned on. One active pass first lets the
 // stopped hook clear them and native rez rebuild the game's own; a module that
@@ -670,11 +670,11 @@ void StopWithGameModeOffReleasesModuleLooks() {
         constexpr int64_t NpcId = -88;
         auto info = Info(0x02, -1); Get(info).id = NpcId; Get(info).excluded = true; Get(info).npcId = 2673; Get(info).npcIdPresent = true;
         Get(f.registry).fighters[NpcId] = info;
-        auto player = f.Root(SizedLook(1, 100)), npc = f.Root(SizedLook(1, 100)); Put(npc, 0x1C8, NpcId);
+        auto player = f.Root(SizedLook(1, 100)), npc = f.Root(SizedLook(1, 100)); Put(npc, 0x210, NpcId);
         const auto render = [&] { Rendered(player); Rendered(npc); };
         render();
-        CheckDisplayLook(Read<Obj>(player, 0x310), miniatures ? 2 : 1);
-        Near(Read<float>(Read<Obj>(npc, 0x310), 0x30), miniatures ? 0.6f : 1.0f);
+        CheckDisplayLook(Read<Obj>(player, 0x380), miniatures ? 2 : 1);
+        Near(Read<float>(Read<Obj>(npc, 0x380), 0x38), miniatures ? 0.6f : 1.0f);
         Check((f.F().miniatureCount != 0) == miniatures, "Only Miniatures writes the module's own looks");
         // Stopped, the game's option restored (off), then the last refresh.
         f.state.stopped = true; refreshes.clear(); duringRefresh = render;
@@ -688,7 +688,7 @@ void StopWithGameModeOffReleasesModuleLooks() {
         CheckDisplayLook(NativeCreatureLook(player, nullptr), 1);
         const auto shown = NativeCreatureLook(npc, nullptr);
         Check(Read<int>(shown, 0x1C) == 1, "The NPC keeps the game's own look");
-        Near(Read<float>(shown, 0x30), 1.0f);
+        Near(Read<float>(shown, 0x38), 1.0f);
         convertHook = hook;
     }
     // A failure of that pass never leaves the game's mode on: the last pass runs.
@@ -715,8 +715,8 @@ void RootCacheExclusionsAndReentrancy() {
     Check(f.F().lookCacheStamps.empty(), "Result from an obsolete generation was stamped as current");
     CheckDisplayLook(creatureLookHook(root, nullptr), 1);
     const auto before = nativeCacheClears;
-    auto unrelatedRoot = f.Root(source); Put(unrelatedRoot, 0x310, source);
-    Put(unrelatedRoot, 0x398, Make("OtherContext"));
+    auto unrelatedRoot = f.Root(source); Put(unrelatedRoot, 0x380, source);
+    Put(unrelatedRoot, 0x408, Make("OtherContext"));
     Check(creatureLookHook(unrelatedRoot, nullptr) == source && nativeCacheClears == before,
         "Another compositor's cache was invalidated");
     auto invalidResultRoot = f.Root(nullptr);
@@ -734,7 +734,7 @@ void RootCacheBoundedOwnership() {
     Check(f.F().lookCacheStamps.size() == Features::MaxLookCacheStamps, "Wrong cache stamp bound");
     Obj evictedRoot = nullptr;
     for (auto root : roots) {
-        if (!f.F().lookCacheStamps.contains(Read<Obj>(root, 0x310))) { evictedRoot = root; break; }
+        if (!f.F().lookCacheStamps.contains(Read<Obj>(root, 0x380))) { evictedRoot = root; break; }
     }
     Check(evictedRoot != nullptr, "Cache bound did not evict any stamp");
     auto before = nativeCacheClears; CheckDisplayLook(creatureLookHook(evictedRoot, nullptr), 0);
@@ -759,11 +759,11 @@ void LocalTeamAndLateArrival() {
     Check(refreshes.size() == 2, "Non-miniature mode refreshed");
     f.Combat(false); Check(f.F().LocalTeam() == -1, "Combat team queried outside"); f.F().Tick();
     Check(refreshes.size() == 2, "Outside context refreshed combat");
-    f.Combat(true); Put<Obj>(f.character, 0x128, nullptr); Check(f.F().LocalTeam() == -1, "Missing identity not guarded");
-    Put(f.character, 0x128, f.identity); Get(f.aggregate).type = Type("UnexpectedAggregate");
-    Check(f.F().LocalTeam() == -1, "Unknown aggregate accepted"); Get(f.aggregate).type = Type("fyb");
+    f.Combat(true); Put<Obj>(f.character, 0x130, nullptr); Check(f.F().LocalTeam() == -1, "Missing identity not guarded");
+    Put(f.character, 0x130, f.identity); Get(f.aggregate).type = Type("UnexpectedAggregate");
+    Check(f.F().LocalTeam() == -1, "Unknown aggregate accepted"); Get(f.aggregate).type = Type("gal");
     Get(f.character).type = Type("UnexpectedCharacter"); Check(f.F().LocalTeam() == -1, "Unknown character accepted");
-    Get(f.character).type = Type("esg"); Get(f.registry).type = Type("UnexpectedRegistry");
+    Get(f.character).type = Type("eue"); Get(f.registry).type = Type("UnexpectedRegistry");
     Check(f.F().LocalTeam() == -1, "Unknown registry accepted");
 }
 void RefreshAndInvalidScale() {
@@ -787,7 +787,7 @@ void UnavailablePartsStayNeutral() {
     f.F().sizes.installed = false;
     Obj displayed = SizedLook(21, 25);
     Check(f.F().Convert(f.service, Info(0x09, 1), &displayed), "Conversion not handled without measurements");
-    Near(Read<float>(displayed, 0x30), 0.6f);
+    Near(Read<float>(displayed, 0x38), 0.6f);
     Check(f.F().sizes.pending.empty(), "Unavailable measurements kept a look waiting");
 }
 void ProportionalHeightAndReference() {
@@ -799,45 +799,45 @@ void ProportionalHeightAndReference() {
     f.F().Convert(f.service, Info(0x81, 0, true), &displayed);
     Near(f.F().sizes.playerHeight, 0); // A double must not become the player reference.
     auto mounted = SizedLook(1, 100), children = Make("Children"), riders = Make("Riders");
-    Get(mounted).fields["fhyu"] = children; Get(children).fields["riders"] = riders; Get(riders).integer = 1;
+    Get(mounted).fields["fknt"] = children; Get(children).fields["riders"] = riders; Get(riders).integer = 1;
     displayed = mounted; f.F().Convert(f.service, Info(0x81, 0), &displayed);
     Near(f.F().sizes.playerHeight, 0);
     auto player = SizedLook(1, 100); displayed = player;
     f.F().Convert(f.service, Info(0x81, 0), &displayed);
     Check(displayed != player, "Reference player must use the same reduction as other fighters");
-    Near(Read<float>(displayed, 0x30) * 100, 60);
-    Near(Read<float>(player, 0x30), 1);
+    Near(Read<float>(displayed, 0x38) * 100, 60);
+    Near(Read<float>(player, 0x38), 1);
     Near(f.F().sizes.playerHeight, 100);
     for (auto original : {giant, tiny}) {
         displayed = original; f.F().Convert(f.service, Info(0x09, 1), &displayed);
         const float authored = original == giant ? 400.0f : 25.0f;
-        Near(Read<float>(displayed, 0x30) * authored, original == giant ? 240.0f : 50.0f);
-        Near(Read<float>(displayed, 0x2C), Read<float>(displayed, 0x30));
+        Near(Read<float>(displayed, 0x38) * authored, original == giant ? 240.0f : 50.0f);
+        Near(Read<float>(displayed, 0x34), Read<float>(displayed, 0x38));
     }
-    Near(Read<float>(giant, 0x30), 1); Near(Read<float>(tiny, 0x30), 2);
+    Near(Read<float>(giant, 0x38), 1); Near(Read<float>(tiny, 0x38), 2);
 
 }
 void MinimumAcrossContexts() {
     Fixture f;
     auto player = SizedLook(1, 100); Obj displayed = player;
     f.F().Convert(f.service, Info(0x81, 0), &displayed);
-    Near(Read<float>(displayed, 0x30), 0.6f);
+    Near(Read<float>(displayed, 0x38), 0.6f);
     Near(f.F().sizes.playerHeight, 100); // Measure the original player, not its reduced appearance.
     auto tiny = SizedLook(12, 25); displayed = tiny;
     f.F().Convert(f.service, Info(0x09, 1), &displayed);
-    Near(Read<float>(displayed, 0x30), 2.0f); // Enlarge a tiny monster to 50% of the original player.
+    Near(Read<float>(displayed, 0x38), 2.0f); // Enlarge a tiny monster to 50% of the original player.
     auto unknown = Info(0x09, 1); Get(unknown).teamPresent = false; displayed = tiny;
     f.F().Convert(f.service, unknown, &displayed); Check(displayed == tiny, "Unknown fighter scaled by minimum");
     displayed = tiny; f.F().Convert(f.service, Info(0x81, 1), &displayed);
-    Near(Read<float>(displayed, 0x30), 0.6f); // The monster floor must not enlarge players.
+    Near(Read<float>(displayed, 0x38), 0.6f); // The monster floor must not enlarge players.
     for (int team : {0, 1}) {
         displayed = tiny; f.F().Convert(f.service, Info(0x81, team, true), &displayed);
-        Near(Read<float>(displayed, 0x30), 2.0f); // Both allied and enemy summons use the floor.
+        Near(Read<float>(displayed, 0x38), 2.0f); // Both allied and enemy summons use the floor.
     }
    
     f.Combat(false); f.state.settings.roleplayMode = 2;
-    displayed = tiny; f.F().Convert(f.service, Info(0x0A, -1), &displayed); Near(Read<float>(displayed, 0x30), 2.0f);
-    displayed = tiny; f.F().Convert(f.service, Info(0x06, -1), &displayed); Near(Read<float>(displayed, 0x30), 0.6f);
+    displayed = tiny; f.F().Convert(f.service, Info(0x0A, -1), &displayed); Near(Read<float>(displayed, 0x38), 2.0f);
+    displayed = tiny; f.F().Convert(f.service, Info(0x06, -1), &displayed); Near(Read<float>(displayed, 0x38), 0.6f);
    
     f.state.settings.roleplayMode = 0; displayed = tiny;
     Check(!f.F().Convert(f.service, Info(0x0A, -1), &displayed) && displayed == tiny, "Floor escaped Miniatures mode");
@@ -857,12 +857,12 @@ void MissingAssetsAndDeferredRefresh() {
     Near(f.F().sizes.playerHeight, 100); f.F().Tick();
     Check(refreshes.size() == 1, "Stable sizes repeatedly refreshed");
     displayed = creature; f.F().Convert(f.service, Info(0x09, 1), &displayed);
-    Near(Read<float>(displayed, 0x30), 0.6f);
+    Near(Read<float>(displayed, 0x38), 0.6f);
     auto odd = SizedLook(14, 40); auto array = Get(assets.at("14")).fields.at("animations");
     auto idle = Read<Obj>(array, 0x20);
     Get(idle).fields["name"] = Text("AnimStatiqueCarrying");
     displayed = odd; f.F().Convert(f.service, Info(0x09, 1), &displayed);
-    Near(Read<float>(displayed, 0x30), 0.6f); // Pending pose uses proportional fallback.
+    Near(Read<float>(displayed, 0x38), 0.6f); // Pending pose uses proportional fallback.
     Get(idle).fields["name"] = Text("AnimStatiqueCombat_1");
     f.F().sizes.nextRetry = 0; f.F().Tick();
     Check(f.F().sizes.pending.empty(), "Combat idle fallback ignored");
@@ -876,32 +876,32 @@ void ProportionalReductionBeforeMeasurements() {
     for (auto original : {giant, tiny}) {
         Obj displayed = original;
         Check(f.F().Convert(f.service, monster, &displayed), "Proportional conversion not handled");
-        Near(Read<float>(displayed, 0x30), 0.6f);
+        Near(Read<float>(displayed, 0x38), 0.6f);
         Check(displayed != original, "Missing player reference disabled Reduce");
-        Near(Read<float>(original, 0x30), 1);
+        Near(Read<float>(original, 0x38), 1);
     }
     f.F().Tick(); Check(refreshes.empty(), "Unresolved reference repeatedly refreshed");
     auto player = SizedLook(1, 100); Obj displayed = player;
     f.F().Convert(f.service, Info(0x81, 0), &displayed);
     f.F().Tick(); Check(refreshes.size() == 1, "Late reference did not activate floor");
     displayed = tiny; f.F().Convert(f.service, monster, &displayed);
-    Near(Read<float>(displayed, 0x30), 2.0f); // Minimum: 50% of the measured original player.
+    Near(Read<float>(displayed, 0x38), 2.0f); // Minimum: 50% of the measured original player.
     displayed = giant; f.F().Convert(f.service, monster, &displayed);
-    Near(Read<float>(displayed, 0x30), 0.6f);
+    Near(Read<float>(displayed, 0x38), 0.6f);
     // A monster asset can arrive after the reference. Reduce still applies now.
     auto late = SizedLook(22, 25); auto definition = assets.at("22"); assets.erase("22");
     displayed = late; f.F().Convert(f.service, monster, &displayed);
-    Near(Read<float>(displayed, 0x30), 0.6f);
+    Near(Read<float>(displayed, 0x38), 0.6f);
     Check(f.F().sizes.pending.size() == 1, "Missing monster measurement not retried");
     assets["22"] = definition; f.F().sizes.nextRetry = 0; f.F().Tick();
     Check(refreshes.size() == 2 && f.F().sizes.pending.empty(), "Late monster floor not refreshed");
     displayed = late; f.F().Convert(f.service, monster, &displayed);
-    Near(Read<float>(displayed, 0x30), 2.0f); Near(Read<float>(late, 0x30), 1);
+    Near(Read<float>(displayed, 0x38), 2.0f); Near(Read<float>(late, 0x38), 1);
     f.F().Tick(); Check(refreshes.size() == 2, "Resolved measurements repeatedly refreshed");
     // Outside combat has its own mode and the same fixed preset/fallback.
     f.Combat(false); f.state.settings.roleplayMode = 2; f.F().sizes.playerHeight = 0;
     displayed = giant; f.F().Convert(f.service, Info(0x0A, -1), &displayed);
-    Near(Read<float>(displayed, 0x30), 0.6f);
+    Near(Read<float>(displayed, 0x38), 0.6f);
 }
 // « Apparence » in combat: each fighter category keeps its native look once
 // its checkbox is unticked, for all 64 combinations; the own fighter and own
@@ -936,7 +936,7 @@ void CombatCategoriesFollowTheirCheckbox() {
             Check(f.F().Convert(f.service, item.info, &displayed), "Miniatures handles every fighter");
             if (MiniatureGroupEnabled(settings, item.group)) {
                 Check(displayed != original, "A ticked category must be reduced");
-                Near(Read<float>(displayed, 0x2C), 1.2f); Near(Read<float>(displayed, 0x30), 1.8f);
+                Near(Read<float>(displayed, 0x34), 1.2f); Near(Read<float>(displayed, 0x38), 1.8f);
             } else Check(displayed == original, "An unticked category keeps its native appearance");
         }
         if (!CombatSelfMatters(settings) && !CombatOwnSummonMatters(settings))
@@ -960,7 +960,7 @@ void RoleplayCategoriesFollowTheirCheckbox() {
     auto guest = Info(0x82, -1); Get(guest).id = GuestId; // invited only: another player
     auto stranger = Info(0x82, -1); Get(stranger).id = StrangerId;
     auto monsters = Info(0x0A, -1); Get(monsters).id = -77;
-    // An NPC ID without bool property 9 (gwz.bmni): an NPC the creature service sees.
+    // An NPC ID without bool property 9 (gzv.bnim): an NPC the creature service sees.
     auto npc = Info(0x02, -1); Get(npc).id = -88; Get(npc).npcId = 2673; Get(npc).npcIdPresent = true;
     auto other = Info(0x02, -1); Get(other).id = -89; // no NPC ID: another entity
     auto humanoid = Info(0x06, -1); Get(humanoid).id = -90; // a merchant-like humanoid
@@ -1003,38 +1003,38 @@ void RoleplayNpcLooksFollowTheirCheckbox() {
     auto source = SizedLook(1, 100, 1.25f);
     auto info = Info(0x02, -1); Get(info).id = NpcId; Get(info).excluded = true; Get(info).npcId = 2673; Get(info).npcIdPresent = true;
     Get(f.registry).fighters[NpcId] = info;
-    auto root = f.Root(source); Put(root, 0x1C8, NpcId);
+    auto root = f.Root(source); Put(root, 0x210, NpcId);
     const auto look = [&] { return creatureLookHook(root, nullptr); };
     // Default: unticked, the game's look (no clone beyond native rez's, no write).
     Check(!f.state.settings.roleplayMiniatureNpcs, "PNJ starts unticked");
     auto native = look();
-    Near(Read<float>(native, 0x30), 1.25f);
-    Check(native == Read<Obj>(root, 0x310) && barriers == 0 && f.F().miniatureCount == 0 && nativeCacheComputations == 1,
+    Near(Read<float>(native, 0x38), 1.25f);
+    Check(native == Read<Obj>(root, 0x380) && barriers == 0 && f.F().miniatureCount == 0 && nativeCacheComputations == 1,
         "Unticked, an NPC keeps native rez's own copy");
     // Ticked: the category change rebuilds the cache once, reduced like the others.
     f.state.settings.roleplayMiniatureNpcs = true;
     const auto clonesBefore = clones;
     auto reduced = look();
-    Check(reduced != native && reduced == Read<Obj>(root, 0x310) && nativeCacheClears == 1 && nativeCacheComputations == 2,
+    Check(reduced != native && reduced == Read<Obj>(root, 0x380) && nativeCacheClears == 1 && nativeCacheComputations == 2,
         "Ticking PNJ invalidates the NPC's cached look");
-    Near(Read<float>(reduced, 0x30), 0.75f); Near(Read<float>(reduced, 0x2C), 0.75f);
-    Near(Read<float>(source, 0x30), 1.25f);
-    Check(clones == clonesBefore + 2 && barriers == 1 && lastBarrierAddress == reinterpret_cast<void**>(static_cast<char*>(root) + 0x310) &&
+    Near(Read<float>(reduced, 0x38), 0.75f); Near(Read<float>(reduced, 0x34), 0.75f);
+    Near(Read<float>(source, 0x38), 1.25f);
+    Check(clones == clonesBefore + 2 && barriers == 1 && lastBarrierAddress == reinterpret_cast<void**>(static_cast<char*>(root) + 0x380) &&
         f.F().miniatureCount == 1, "The reduced copy replaces rez's copy in the cache through the GC write barrier");
     Check(f.F().sizes.pending.empty() && f.F().sizes.playerHeight == 0, "An NPC is reduced without measurement or player reference");
     for (int repeat = 0; repeat < 3; ++repeat)
         Check(look() == reduced && nativeCacheComputations == 2 && barriers == 1, "The stamped reduced look is reused, never reduced twice");
-    Near(Read<float>(reduced, 0x30), 0.75f);
+    Near(Read<float>(reduced, 0x38), 0.75f);
     // The same rule as the other categories: the monster floor never applies.
     f.F().sizes.playerHeight = 1000; f.F().InvalidateLookCache();
-    Near(Read<float>(look(), 0x30), 0.75f);
+    Near(Read<float>(look(), 0x38), 0.75f);
     // Every other case keeps the game's look.
     const auto stays = [&](const char* message) {
         f.F().InvalidateLookCache();
         const auto computations = nativeCacheComputations, writes = barriers;
         auto shown = look();
-        Check(shown == Read<Obj>(root, 0x310) && nativeCacheComputations == computations + 1 && barriers == writes, message);
-        Near(Read<float>(shown, 0x30), 1.25f);
+        Check(shown == Read<Obj>(root, 0x380) && nativeCacheComputations == computations + 1 && barriers == writes, message);
+        Near(Read<float>(shown, 0x38), 1.25f);
     };
     f.state.settings.roleplayMiniatureNpcs = false; stays("Unticked again, the NPC's look is the game's");
     f.state.settings.roleplayMiniatureNpcs = true;
@@ -1043,7 +1043,7 @@ void RoleplayNpcLooksFollowTheirCheckbox() {
     f.Combat(true); f.state.settings.mode = 2; stays("Miniatures in combat leaves NPCs alone"); f.Combat(false);
     f.state.stopped = true; stays("Stop restores the game's NPC look"); f.state.stopped = false;
     Get(info).excluded = false; f.F().InvalidateLookCache();
-    Near(Read<float>(look(), 0x30), 0.75f); // Without bool 9 the NPC reaches Convert, where a ticked PNJ reduces it too.
+    Near(Read<float>(look(), 0x38), 0.75f); // Without bool 9 the NPC reaches Convert, where a ticked PNJ reduces it too.
     Get(info).excluded = true;
     for (int flag : {0x01, 0x08, 0x10, 0x20, 0x80}) { Get(info).flags = 0x02 | flag; stays("A fighter, monster, player or 0x10/0x20 entity is never an NPC"); }
     Get(info).flags = 0x00; stays("Without the NPC flag no NPC");
@@ -1054,15 +1054,15 @@ void RoleplayNpcLooksFollowTheirCheckbox() {
     nativeRegistry = f.registry;
     activeRegistry = nullptr; stays("No entity registry service, no reduction");
     activeRegistry = Make("OtherRegistry"); stays("An unrelated registry is never read");
-    activeRegistry = Make("evv"); stays("An NPC missing from the registry keeps its look");
+    activeRegistry = Make("exu"); stays("An NPC missing from the registry keeps its look");
     activeRegistry = f.registry; nativeRegistry = nullptr; f.F().InvalidateLookCache();
-    Near(Read<float>(look(), 0x30), 0.75f); // Back to the ticked NPC.
+    Near(Read<float>(look(), 0x38), 0.75f); // Back to the ticked NPC.
     // A cache that native rez did not rebuild in this call is never touched.
     auto preloaded = Look(1, 1); Put(preloaded, 0x1C, 1);
-    f.F().InvalidateLookCache(); Put(root, 0x310, preloaded);
+    f.F().InvalidateLookCache(); Put(root, 0x380, preloaded);
     auto rebuiltLook = look();
     Check(rebuiltLook != preloaded && nativeCacheClears > 1, "An unstamped preloaded cache is rebuilt first");
-    Near(Read<float>(rebuiltLook, 0x30), 0.75f);
+    Near(Read<float>(rebuiltLook, 0x38), 0.75f);
     const auto writes = barriers;
     Put(f.service, 0x10, Make("OtherContext")); look(); Put(f.service, 0x10, f.context);
     Check(barriers == writes, "Another compositor's entity is never reduced");

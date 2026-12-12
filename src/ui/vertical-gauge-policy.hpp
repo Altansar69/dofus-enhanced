@@ -56,7 +56,7 @@ inline Box KeepOnScreen(Box box, float width, float height) {
 }
 // The place the game's own placements give a window `width` x `height` on a
 // screen `screenWidth` x `screenHeight` (goz`1.blxe): its saved place, `x`
-// and `y` per-mille of the screen (pq.paf), or flush with the screen's right
+// and `y` per-mille of the screen (pv.phi), or flush with the screen's right
 // or bottom edge (blxh), then kept on the screen (blxl).
 inline Box SavedPlace(float x, float y, bool right, bool bottom, float width, float height, float screenWidth, float screenHeight) {
     const Box box{right ? screenWidth - width : x / 1000.f * screenWidth, bottom ? screenHeight - height : y / 1000.f * screenHeight,

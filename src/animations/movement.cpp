@@ -55,7 +55,7 @@ Obj FindState(Obj dictionary, Method lookup, int64_t id) {
 }
 
 bool OrdinaryBehavior(Obj behavior, Obj entity, bool allowLanding) {
-    const int kind = Read<int>(behavior, FieldAt("xq", "<dhkt>k__BackingField", 0x48));
+    const int kind = Read<int>(behavior, FieldAt("xy", "<djcd>k__BackingField", 0x48));
     if (kind == 2 || kind == 3 || kind == 7) return true;
     if (kind != 5) return false;
     // A known rfw transaction may omit a landing not yet engaged by native
@@ -78,13 +78,13 @@ thread_local LandingScope* LandingScope::current = nullptr;
 bool AllowLandingOverride(Obj behavior, Obj state) {
     const auto frame = Draining::current;
     if (!frame || !frame->allowLanding || frame->reentered || behavior != frame->behavior || !state ||
-        api.object_get_class(state) != stateClass || Read<int>(behavior, FieldAt("xq", "<dhkt>k__BackingField", 0x48)) != 5 ||
-        (frame->state && state != frame->state) || Read<Obj>(state, FieldAt("xq+xm", "dhjx", 0x20)) != frame->entity ||
-        Read<int64_t>(frame->entity, FieldAt("CoreAnimated.Animated", "fhtc", 0x1C8)) != frame->id ||
-        Read<Obj>(state, FieldAt("xq+xm", "dhkb", 0x38)) != frame->route || Read<Obj>(state, FieldAt("xq+xm", "dhka", 0x30)) != frame->callback) return false;
+        api.object_get_class(state) != stateClass || Read<int>(behavior, FieldAt("xy", "<djcd>k__BackingField", 0x48)) != 5 ||
+        (frame->state && state != frame->state) || Read<Obj>(state, FieldAt("xy+xv", "djbh", 0x28)) != frame->entity ||
+        Read<int64_t>(frame->entity, FieldAt("CoreAnimated.Animated", "fkje", 0x210)) != frame->id ||
+        Read<Obj>(state, FieldAt("xy+xv", "djbl", 0x40)) != frame->route || Read<Obj>(state, FieldAt("xy+xv", "djbk", 0x38)) != frame->callback) return false;
     if (!frame->committed && (!InstantMovementEnabled() || !IsCurrentFightEntity(frame->entity) ||
-        Read<bool>(frame->entity, FieldAt("CoreAnimated.Animated", "fhrr", 0xB8)))) return false;
-    const auto dictionary = Read<Obj>(behavior, FieldAt("xq", "dhkn", 0x38));
+        Read<bool>(frame->entity, FieldAt("CoreAnimated.Animated", "fkhl", 0xB8)))) return false;
+    const auto dictionary = Read<Obj>(behavior, FieldAt("xy", "djbx", 0x38));
     if (!dictionary) return false;
     const auto lookup = api.Find(api.object_get_class(dictionary), "TryGetValue", 2);
     return FindState(dictionary, lookup, frame->id) == state;
@@ -100,8 +100,8 @@ bool CheckedLandingOverride(Obj behavior, Obj state) {
 bool LandingAt(int bone, Method method, uintptr_t caller) {
     const auto scope = LandingScope::current;
     if (scope && scope->allowed &&
-        (caller == CodeAt(0x25FCB9C) || caller == CodeAt(0x25FD677))) {
-        if (caller == CodeAt(0x25FCB9C)) scope->frame->committed = true;
+        (caller == CodeAt(0x2678C7B) || caller == CodeAt(0x2679B23))) {
+        if (caller == CodeAt(0x2678C7B)) scope->frame->committed = true;
         return false;
     }
     return originalLanding(bone, method);
@@ -124,11 +124,11 @@ void FinishHook(Obj behavior, Obj state, Method method) {
 bool SameState(Obj behavior, Obj dictionary, Method lookup, int64_t id,
                Obj state, Obj entity, Obj route, Obj callback, const Draining& frame) {
     return (frame.committed || (InstantMovementEnabled() && IsCurrentFightEntity(entity) &&
-            (!frame.allowLanding || !Read<bool>(entity, FieldAt("CoreAnimated.Animated", "fhrr", 0xB8))))) &&
-        OrdinaryBehavior(behavior, entity, frame.allowLanding) && Read<int64_t>(entity, FieldAt("CoreAnimated.Animated", "fhtc", 0x1C8)) == id &&
-        Read<Obj>(behavior, FieldAt("xq", "dhkn", 0x38)) == dictionary &&
+            (!frame.allowLanding || !Read<bool>(entity, FieldAt("CoreAnimated.Animated", "fkhl", 0xB8))))) &&
+        OrdinaryBehavior(behavior, entity, frame.allowLanding) && Read<int64_t>(entity, FieldAt("CoreAnimated.Animated", "fkje", 0x210)) == id &&
+        Read<Obj>(behavior, FieldAt("xy", "djbx", 0x38)) == dictionary &&
         FindState(dictionary, lookup, id) == state &&
-        Read<Obj>(state, FieldAt("xq+xm", "dhjx", 0x20)) == entity && Read<Obj>(state, FieldAt("xq+xm", "dhkb", 0x38)) == route && Read<Obj>(state, FieldAt("xq+xm", "dhka", 0x30)) == callback;
+        Read<Obj>(state, FieldAt("xy+xv", "djbh", 0x28)) == entity && Read<Obj>(state, FieldAt("xy+xv", "djbl", 0x40)) == route && Read<Obj>(state, FieldAt("xy+xv", "djbk", 0x38)) == callback;
 }
 
 void StartHook(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
@@ -141,9 +141,9 @@ void StartHook(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
             api.object_get_class(behavior) == walkClass && api.object_get_class(route) == routeClass &&
             IsCurrentFightEntity(entity)) {
             // Slides, jumps and carried-character throws use other classes.
-            allowLanding = Read<int>(behavior, FieldAt("xq", "<dhkt>k__BackingField", 0x48)) == 5 && CanDeferInstantMovement();
+            allowLanding = Read<int>(behavior, FieldAt("xy", "<djcd>k__BackingField", 0x48)) == 5 && CanDeferInstantMovement();
             if (OrdinaryBehavior(behavior, entity, allowLanding)) {
-                auto points = Read<Obj>(route, FieldAt("enw", "<dodi>k__BackingField", 0x20));
+                auto points = Read<Obj>(route, FieldAt("epw", "<dpzb>k__BackingField", 0x20));
                 if (points) {
                     const int count = Read<int>(points, GenericFieldAt("System.Collections.Generic.List`1", "_size", 0x18));
                     if (count >= 0 && count <= maxSegments) segmentCount = count;
@@ -164,13 +164,13 @@ void StartHook(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
     if (segmentCount < 0 || starting.reentered) return;
 
     try {
-        auto dictionary = Read<Obj>(behavior, FieldAt("xq", "dhkn", 0x38));
+        auto dictionary = Read<Obj>(behavior, FieldAt("xy", "djbx", 0x38));
         if (!dictionary) return;
         auto lookup = api.Find(api.object_get_class(dictionary), "TryGetValue", 2);
-        const auto id = Read<int64_t>(entity, FieldAt("CoreAnimated.Animated", "fhtc", 0x1C8));
+        const auto id = Read<int64_t>(entity, FieldAt("CoreAnimated.Animated", "fkje", 0x210));
         auto state = FindState(dictionary, lookup, id);
-        if (!state || Read<Obj>(state, FieldAt("xq+xm", "dhjx", 0x20)) != entity || Read<Obj>(state, FieldAt("xq+xm", "dhkb", 0x38)) != route ||
-            Read<Obj>(state, FieldAt("xq+xm", "dhka", 0x30)) != callback) return;
+        if (!state || Read<Obj>(state, FieldAt("xy+xv", "djbh", 0x28)) != entity || Read<Obj>(state, FieldAt("xy+xv", "djbl", 0x40)) != route ||
+            Read<Obj>(state, FieldAt("xy+xv", "djbk", 0x38)) != callback) return;
         auto held = std::make_shared<std::array<Ref, 5>>();
         (*held)[0].reset(behavior); (*held)[1].reset(entity); (*held)[2].reset(route);
         (*held)[3].reset(dictionary); (*held)[4].reset(state);
@@ -183,8 +183,8 @@ void StartHook(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
             // These are the exact terminal-progress operations in xq.Update
             // (2616D99..2616DE1). Native rfv updates cell registration, hitboxes
             // and position; rjr consumes the next route segment or calls rjw.
-            *reinterpret_cast<float*>(static_cast<char*>(state) + FieldAt("xq+xm", "dhjy", 0x28)) = 1.0f;
-            finishCell(entity, Read<int>(entity, FieldAt("Core.Rendering.Entity.CoreAnimatedEntity.AnimatedEntity", "<dhhw>k__BackingField", 0x348)), Read<int>(state, FieldAt("xq+xm", "dhjz", 0x2C)), 1.0f, nullptr);
+            *reinterpret_cast<float*>(static_cast<char*>(state) + FieldAt("xy+xv", "djbi", 0x30)) = 1.0f;
+            finishCell(entity, Read<int>(entity, FieldAt("Core.Rendering.Entity.CoreAnimatedEntity.AnimatedEntity", "<dizf>k__BackingField", 0x3B8)), Read<int>(state, FieldAt("xy+xv", "djbj", 0x34)), 1.0f, nullptr);
             // Cell notifications can replace/cancel this movement synchronously.
             if (!SameState(behavior, dictionary, lookup, id, state, entity, route, callback, draining)) return;
             NextHook(behavior, state, true, nullptr);
@@ -210,22 +210,22 @@ void StartHook(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
 // Installs without the fight entity check too: every walk then stays native
 // (IsCurrentFightEntity is false) and NextHook still feeds « Statistiques ».
 void InstallInstantMovement() {
-    walkClass = api.Class("Core.dll", "", "xq");
-    routeClass = api.Class("Core.dll", "", "enw");
-    stateClass = api.NestedClass(walkClass, "xm");
+    walkClass = api.Class("Core.dll", "", "xy");
+    routeClass = api.Class("Core.dll", "", "epw");
+    stateClass = api.NestedClass(walkClass, "xv");
     auto entityClass = api.Class("Core.dll", "Core.Rendering.Entity.CoreAnimatedEntity", "AnimatedEntity");
     auto animatedClass = api.Class("Ankama.Dofus.Core.Characters.dll", "CoreAnimated", "Animated");
-    auto appearancesClass = api.Class("Ankama.Dofus.Core.Characters.dll", "", "mig");
-    api.Native(api.Find(walkClass, "rjn", 8), 0x25FC3C0);
-    finishCell = reinterpret_cast<PositionFn>(api.Native(api.Find(entityClass, "rfv", 3), 0x25DC8F0));
-    api.Native(api.Find(walkClass, "rjr", 2), 0x25FC970);
-    api.Native(api.Find(walkClass, "rjw", 1), 0x25FD560);
-    appearanceBone = reinterpret_cast<AppearanceFn>(api.Native(api.Find(animatedClass, "daxp", 0), 0x77B210));
-    api.Native(api.Find(appearancesClass, "dbdk", 1), 0x7883B0);
-    api.NativeAt(0x25FCB97);
-    api.NativeAt(0x25FD672);
-    AddNativeHook(0x7883B0, reinterpret_cast<void*>(LandingHook), reinterpret_cast<void**>(&originalLanding));
-    AddNativeHook(0x25FC970, reinterpret_cast<void*>(NextHook), reinterpret_cast<void**>(&originalNext));
-    AddNativeHook(0x25FD560, reinterpret_cast<void*>(FinishHook), reinterpret_cast<void**>(&originalFinish));
-    AddNativeHook(0x25FC3C0, reinterpret_cast<void*>(StartHook), reinterpret_cast<void**>(&originalStart));
+    auto appearancesClass = api.Class("Ankama.Dofus.Core.Characters.dll", "", "moh");
+    api.Native(api.Find(walkClass, "rtk", 8), 0x2678420);
+    finishCell = reinterpret_cast<PositionFn>(api.Native(api.Find(entityClass, "rpp", 3), 0x2651DD0));
+    api.Native(api.Find(walkClass, "rto", 2), 0x26789D0);
+    api.Native(api.Find(walkClass, "rtu", 1), 0x2679A00);
+    appearanceBone = reinterpret_cast<AppearanceFn>(api.Native(api.Find(animatedClass, "dcjr", 0), 0x73D5B0));
+    api.Native(api.Find(appearancesClass, "dcqk", 1), 0x7763A0);
+    api.NativeAt(0x2678C76);
+    api.NativeAt(0x2679B1E);
+    AddNativeHook(0x7763A0, reinterpret_cast<void*>(LandingHook), reinterpret_cast<void**>(&originalLanding));
+    AddNativeHook(0x26789D0, reinterpret_cast<void*>(NextHook), reinterpret_cast<void**>(&originalNext));
+    AddNativeHook(0x2679A00, reinterpret_cast<void*>(FinishHook), reinterpret_cast<void**>(&originalFinish));
+    AddNativeHook(0x2678420, reinterpret_cast<void*>(StartHook), reinterpret_cast<void**>(&originalStart));
 }

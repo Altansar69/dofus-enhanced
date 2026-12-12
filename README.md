@@ -1,7 +1,7 @@
 Français | [English](README_en.md)
 
 # 🐉 **Dofus Enhanced**
-![License](https://img.shields.io/badge/License-UNLICENSE-red) [![Version](https://img.shields.io/github/v/release/Altansar69/dofus-enhanced?label=Version&color=blue)](../../releases/latest) ![Dofus Unity](https://img.shields.io/badge/Dofus%20Unity-3.7.14.18-orange) ![OS](https://img.shields.io/badge/OS-Windows-green)
+![License](https://img.shields.io/badge/License-UNLICENSE-red) [![Version](https://img.shields.io/github/v/release/Altansar69/dofus-enhanced?label=Version&color=blue)](../../releases/latest) ![Dofus Unity](https://img.shields.io/badge/Dofus%20Unity-3.8.4.8-orange) ![OS](https://img.shields.io/badge/OS-Windows-green)
 
 > [!WARNING]
 > **Projet non officiel : à lire avant toute utilisation**
@@ -111,7 +111,7 @@ Pour trouver `Dofus.exe` : jeu lancé, Gestionnaire des tâches → clic droit s
 ## ❓ FAQ et remarques
 
 - **Windows uniquement** (64 bits).
-- **Version de Dofus** : le mod est fait pour **Dofus Unity 3.7.14.18**, où il utilise des adresses vérifiées une à une. Sur une autre version du jeu (depuis la 1.24.0), il retrouve ce dont il a besoin par les noms que le jeu déclare.
+- **Version de Dofus** : le mod est fait pour **Dofus Unity 3.8.4.8**, où il utilise des adresses vérifiées une à une. Sur une autre version du jeu (depuis la 1.24.0), il retrouve ce dont il a besoin par les noms que le jeu déclare.
 - **Mise à jour de Dofus par Ankama ?** Depuis la 1.24.0, le mod continue de se charger : il n’active que les fonctionnalités dont il retrouve tout dans la nouvelle version du jeu, et laisse les autres désactivées (lignes `FEATURE_DISABLED` de `module.log`) jusqu’à une version adaptée, que la mise à jour automatique installe dès sa sortie. Ce que le jeu a réellement modifié n’est pas deviné. Si le jeu se ferme trois fois de suite dans la minute qui suit le démarrage du mod sur une version inconnue, le mod ne s’y installe plus (supprime `adaptive-start.state` dans son dossier pour réessayer). Une version du mod antérieure à la 1.24.0 ne se charge que dans la version du jeu pour laquelle elle a été faite.
 - **Version antérieure à 1.13.1 ?** Depuis le renommage du dépôt en `dofus-enhanced` et les publications nommées par version (`v1.15.0`…), sa mise à jour automatique ne trouve plus les nouvelles versions. Télécharge la dernière, extrais-la dans le dossier qui contient déjà `DofusMiniatures-3.7.11.11-rN` (pas dans un sous-dossier), puis décoche et recoche **Chargement automatique** en jeu (ou lance `.\ModuleLoader.exe --enable-auto "C:\chemin\vers\Dofus.exe"` depuis le nouveau dossier). Tes réglages sont conservés.
 - **Journaux** : `module.log` dans le dossier de la version chargée (`DofusMiniatures-3.7.11.11-rN`), `autoload.log` dans celui de l’assistant de chargement automatique. **Options → Dofus Enhanced → À propos → Dossier du mod** (bouton **Ouvrir**) ouvre le dossier de la version chargée dans l’Explorateur de Windows ; les réglages partagés et les statistiques sont dans le dossier au-dessus.

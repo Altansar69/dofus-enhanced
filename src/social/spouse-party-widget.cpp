@@ -50,9 +50,9 @@ bool ContainsSlot(Obj display, Obj slot) {
 bool Current() {
     return Available() && !state.removing && state.slot.get() &&
         module->cached.get() == state.cached.get() && module->compositor.get() == state.compositor.get() &&
-        module->FindService("foi") == state.social.get() && module->FindService("fne") == state.party.get() &&
-        module->FindService("fou") == state.tooltipService.get() &&
-        module->FindService("fqv") == state.hub.get() && api.Field(state.hub.get(), "dytb") == state.display.get() &&
+        module->FindService("fqn") == state.social.get() && module->FindService("fpi") == state.party.get() &&
+        module->FindService("fqy") == state.tooltipService.get() &&
+        module->FindService("fsy") == state.hub.get() && api.Field(state.hub.get(), "easd") == state.display.get() &&
         !*static_cast<bool*>(api.FieldAddress(state.display.get(), "isArenaParty")) &&
         ContainsSlot(state.display.get(), state.slot.get()) &&
         api.Field(state.slot.get(), "partyMemberWrapper") == state.member.get() &&
@@ -120,8 +120,8 @@ void Refresh(const std::string& distance, bool online) {
 void Create(Obj hub, Obj display, Obj slot, Obj member, Obj root, Obj portrait) {
     state.hub.reset(hub); state.display.reset(display); state.slot.reset(slot); state.member.reset(member);
     state.root.reset(root); state.portrait.reset(portrait); state.cached.reset(module->cached.get());
-    state.compositor.reset(module->compositor.get()); state.social.reset(module->FindService("foi")); state.party.reset(module->FindService("fne"));
-    state.tooltipService.reset(module->FindService("fou"));
+    state.compositor.reset(module->compositor.get()); state.social.reset(module->FindService("fqn")); state.party.reset(module->FindService("fpi"));
+    state.tooltipService.reset(module->FindService("fqy"));
     if (!state.tooltipService.get()) throw std::runtime_error("Spouse tooltip service unavailable");
     state.border.reset(api.New(api.Class("UnityEngine.UIElementsModule.dll", Ui, "VisualElement")));
     Name(state.border.get(), "dofus_miniatures_spouse_border"); Ignore(state.border.get()); Style(state.border.get(), "position", 1);
@@ -131,14 +131,14 @@ void Create(Obj hub, Obj display, Obj slot, Obj member, Obj root, Obj portrait) 
     for (auto edge : {"borderLeftWidth", "borderRightWidth", "borderTopWidth", "borderBottomWidth"}) Style(state.border.get(), edge, 2.0f);
     api.Call(portrait, "Add", {state.border.get()});
     state.heart.reset(api.New(iconClass)); Name(state.heart.get(), "dofus_miniatures_spouse_heart");
-    int heart = 166; api.Call(state.heart.get(), "set_icon", {&heart}); api.Call(state.heart.get(), "set_color", {const_cast<float*>(pink.data())});
+    int heart = 167; api.Call(state.heart.get(), "set_icon", {&heart}); api.Call(state.heart.get(), "set_color", {const_cast<float*>(pink.data())});
     // Placed (left and top or bottom) with its size by Refresh: party-slot-layout.hpp.
     Ignore(state.heart.get()); Style(state.heart.get(), "position", 1);
     api.Call(portrait, "Add", {state.heart.get()});
     state.button.reset(api.New(toggleClass)); Name(state.button.get(), "dofus_miniatures_spouse_teleport");
     // Same native secondary component as party auto-follow/join/ready, out of
     // their column on the right edge (a fourth item would overflow it).
-    int icon = 304, style = 2, medium = 1;
+    int icon = 308, style = 2, medium = 1;
     api.Call(state.button.get(), "set_iconValue", {&icon}); api.Call(state.button.get(), "set_mainStyle", {&style});
     api.Call(state.button.get(), "set_toggleSize", {&medium});
     Style(state.button.get(), "position", 1);
@@ -199,8 +199,8 @@ void TickSpousePartyWidget() {
             Refresh(distance, online); return;
         }
         RestoreSpousePartyWidget(); if (SpousePartyWidgetCleanupPending()) return;
-        Ref hub(module->FindService("fqv")); if (!Is(hub.get(), hubClass)) { DiscoveryState(hub.get() ? "hub-type" : "hub-missing"); return; }
-        Ref display(api.Field(hub.get(), "dytb"));
+        Ref hub(module->FindService("fsy")); if (!Is(hub.get(), hubClass)) { DiscoveryState(hub.get() ? "hub-type" : "hub-missing"); return; }
+        Ref display(api.Field(hub.get(), "easd"));
         if (!Is(display.get(), displayClass)) { DiscoveryState(display.get() ? "display-type" : "display-missing"); return; }
         if (*static_cast<bool*>(api.FieldAddress(display.get(), "isArenaParty"))) { DiscoveryState("arena-party"); return; }
         Ref slots(api.Field(display.get(), "m_partyMemberSlots")); if (!slots.get()) { DiscoveryState("slots-missing"); return; }
@@ -238,23 +238,23 @@ void InstallSpousePartyWidget() {
     // The spouse is read and joined by the menu's functions; the button's click comes from SoulWidget's hook.
     if (!SpousePartyMenuAvailable()) throw std::runtime_error("Spouse party menu unavailable");
     if (!SoulWidgetAvailable()) throw std::runtime_error("Soul widget unavailable");
-    hubClass = api.Class("Core.dll", "", "ghu");
+    hubClass = api.Class("Core.dll", "", "gkr");
     displayClass = api.Class("Core.dll", "Core.UILogic.Party", "PartyDisplayUi");
     slotClass = api.Class("Core.dll", "Core.UILogic.Party", "PartyMember");
     bindingClass = api.Class("Core.dll", "Core.UILogic.Bindings", "PartyMemberItemBinding");
-    getRoot = api.FindVerified(bindingClass, "get_member", 0, 0x2F52590);
-    getPortrait = api.FindVerified(bindingClass, "get_parentMember", 0, 0x2F52640);
+    getRoot = api.FindVerified(bindingClass, "get_member", 0, 0x153B670);
+    getPortrait = api.FindVerified(bindingClass, "get_parentMember", 0, 0x153B720);
     toggleClass = api.Class("Core.dll", Figma, "DofusToggleButtonCustom");
     iconClass = api.Class("Core.dll", Figma, "DofusIcon");
     tooltipClass = api.Class("Core.dll", "Core.UILogic.Components.Tooltips", "TooltipManipulator");
-    tooltipCtor = api.FindVerified(tooltipClass, ".ctor", 6, 0x15D16E0);
-    hideTooltip = api.FindVerified(api.Class("Core.dll", "Core.UILogic.Components.Tooltips", "BaseTooltipManipulator"), "HideTooltip", 0, 0x15BEC30);
+    tooltipCtor = api.FindVerified(tooltipClass, ".ctor", 6, 0x1646260);
+    hideTooltip = api.FindVerified(api.Class("Core.dll", "Core.UILogic.Components.Tooltips", "BaseTooltipManipulator"), "HideTooltip", 0, 0x1637DA0);
     auto extensions = api.Class("UnityEngine.UIElementsModule.dll", Ui, "VisualElementExtensions");
-    addManipulator = api.FindVerified(extensions, "AddManipulator", 2, 0x563CDD0);
-    removeManipulator = api.FindVerified(extensions, "RemoveManipulator", 2, 0x563E270);
-    api.FindVerified(iconClass, ".ctor", 0, 0x17005C0);
-    api.FindVerified(iconClass, "set_icon", 1, 0x1700E70);
-    api.FindVerified(iconClass, "set_color", 1, 0x1700C20);
+    addManipulator = api.FindVerified(extensions, "AddManipulator", 2, 0x516DF60);
+    removeManipulator = api.FindVerified(extensions, "RemoveManipulator", 2, 0x516F400);
+    api.FindVerified(iconClass, ".ctor", 0, 0x179B5E0);
+    api.FindVerified(iconClass, "set_icon", 1, 0x179BE90);
+    api.FindVerified(iconClass, "set_color", 1, 0x179BC40);
     // The single shared Toggle hook is installed by SoulWidget, avoiding a second detour.
     state.installed = true;
 }

@@ -49,7 +49,7 @@ std::vector<std::unique_ptr<MethodData>> methods;
 std::map<GCHandle, Obj> handles;
 GCHandle handleId = 100;
 // Field offsets as the pinned metadata has them (the generic binding at run time).
-std::map<std::string, size_t> offsets{{"m_dayCards", 0x210}, {"<dayDate>k__BackingField", 0x2F8}, {"dzyi", 0x10},
+std::map<std::string, size_t> offsets{{"m_dayCards", 0x210}, {"<dayDate>k__BackingField", 0x2F8}, {"ebxm", 0x10},
     {"s_mouseEnterCursorMap", 0x40}, {"s_mouseLeaveCursorMap", 0x48}};
 std::set<std::tuple<std::string, std::string, int>> verified;
 std::vector<std::tuple<std::string, std::string, int, uintptr_t>> contracts;
@@ -360,7 +360,7 @@ Obj Api::Call(Obj self, const char* name, std::initializer_list<void*> arguments
 }
 Module* module = nullptr;
 Module::Module(std::filesystem::path path) : folder(std::move(path)) {}
-managed::Obj Module::FindService(const char* name) const { return std::string(name) == "fou" ? fixture::tooltipService : nullptr; }
+managed::Obj Module::FindService(const char* name) const { return std::string(name) == "fqy" ? fixture::tooltipService : nullptr; }
 // The options tab and the settings file follow module->Change (offline: only the settings).
 // As the real one: checked, then set, then refreshed, synced and saved.
 void Module::Change(Settings next, bool) {
@@ -373,10 +373,10 @@ void Log(const std::string& message) { fixture::logs.push_back(message); }
 void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** original) {
     const auto& info = *static_cast<const fixture::MethodData*>(method);
     fixture::Check(info.type == "CalendarUI" && info.argc == 0, "Calendar hook ABI");
-    if (rva == 0x2DCC990) {
+    if (rva == 0x2EA0240) {
         fixture::Check(info.name == "OnEnable", "OnEnable hook");
         fixture::enableHook = reinterpret_cast<fixture::HookFn>(replacement); *original = reinterpret_cast<void*>(fixture::NativeEnable);
-    } else if (rva == 0x2DCC900) {
+    } else if (rva == 0x2EA01B0) {
         fixture::Check(info.name == "OnDisable", "OnDisable hook");
         fixture::disableHook = reinterpret_cast<fixture::HookFn>(replacement); *original = reinterpret_cast<void*>(fixture::NativeDisable);
     } else throw std::runtime_error("Unexpected hook");
@@ -446,7 +446,7 @@ Window Build(int64_t monday) {
     fixture::Add(w.container, w.days); fixture::Add(w.container, w.events);
     fixture::Add(w.filters, w.level); fixture::Add(w.filters, w.title); fixture::Add(w.filters, w.filterList);
     for (int i = 0; i < 5; ++i) fixture::Add(w.filterList, Make("VisualElement")); // the game's five calendars
-    Get(w.owner).fields["dzyi"] = w.binding; Get(w.owner).fields["m_dayCards"] = w.list;
+    Get(w.owner).fields["ebxm"] = w.binding; Get(w.owner).fields["m_dayCards"] = w.list;
     Get(w.binding).fields["ctr_days"] = w.days; Get(w.binding).fields["gd_events"] = w.events;
     Get(w.binding).fields["gd_calendarFilters"] = w.filterList;
     Get(w.days).layout = {24, 0, 1096, 74};
@@ -585,11 +585,11 @@ void Install() {
     Check(!installed && !enableHook && !disableHook && !clickHandler && Logged("CALENDAR_KRALOVE_DISABLED") == 1,
         "A wrong contract disables the feature, before any hook");
     offsets["m_dayCards"] = 0x210;
-    offsets["dzyi"] = 0x18;
+    offsets["ebxm"] = 0x18;
     contracts.clear(); verified.clear();
     InstallCalendarKralove();
     Check(!installed && !enableHook && Logged("CALENDAR_KRALOVE_DISABLED") == 2, "The binding's offset is checked too");
-    offsets["dzyi"] = 0x10;
+    offsets["ebxm"] = 0x10;
     offsets["s_mouseLeaveCursorMap"] = 0x50;
     contracts.clear(); verified.clear();
     InstallCalendarKralove();
@@ -599,27 +599,27 @@ void Install() {
     InstallCalendarKralove();
     Check(installed && enableHook && disableHook && clickHandler && clickHandlers == 1 && Logged("CALENDAR_KRALOVE_READY") == 1, "Installed");
     const std::vector<std::tuple<std::string, std::string, int, uintptr_t>> expected{
-        {"CalendarUIBinding", "get_ctr_days", 0, 0x2E660E0}, {"CalendarUIBinding", "get_gd_events", 0, 0x2E665D0},
-        {"CalendarUIBinding", "get_gd_calendarFilters", 0, 0x2E66520}, {"CalendarUI", "OnEnable", 0, 0x2DCC990},
-        {"CalendarUI", "OnDisable", 0, 0x2DCC900}, {"DofusUISettings", "GetSettings", 0, 0x1589BD0},
-        {"DofusUISettings", "get_calendarLine", 0, 0x158B6B0}, {"DofusUISettings", "get_calendarCard", 0, 0x158B5F0},
-        {"DofusUISettings", "get_calendarFilterItem", 0, 0x158B670}, {"VisualTreeAsset", "CloneTree", 1, 0x5645C20},
-        {"VisualElement", "Insert", 2, 0x55ACEF0}, {"VisualElement", "IndexOf", 1, 0x55ACD90}, {"VisualElement", "AddToClassList", 1, 0x55A7000},
-        {"VisualElement", "RemoveFromClassList", 1, 0x55AF290}, {"VisualElement", "get_childCount", 0, 0x55BD150},
-        {"VisualElement", "ElementAt", 1, 0x55AA5C0}, {"VisualElement", "get_name", 0, 0x31206D0}, {"VisualElement", "set_visible", 1, 0x55C1950},
-        {"VisualElement", "RemoveFromHierarchy", 0, 0x55AF3B0}, {"VisualElement", "get_layout", 0, 0x55BE110},
-        {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_backgroundColor", 1, 0x559A380},
-        {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_backgroundColor", 0, 0x5598570},
-        {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_unityBackgroundImageTintColor", 1, 0x559CD10},
-        {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_unityBackgroundImageTintColor", 0, 0x55997A0},
-        {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_left", 1, 0x559B690},
-        {"DofusIcon", "set_icon", 1, 0x1700E70}, {"CheckboxCustom", "set_iconValue", 1, 0x16F6C30}, {"CheckboxCustom", "get_value", 0, 0x16F6A40},
-        {"CheckboxCustom", "SetValueWithoutNotify", 1, 0x16F5EE0}, {"ColorSquare", "SetColor", 1, 0x16FA4E0},
-        {"ColorSquare", "set_selectable", 1, 0x16FAED0}, {"TooltipManipulator", ".ctor", 6, 0x15D16E0},
-        {"BaseTooltipManipulator", "HideTooltip", 0, 0x15BEC30}, {"VisualElementExtensions", "AddManipulator", 2, 0x563CDD0},
-        {"VisualElementExtensions", "RemoveManipulator", 2, 0x563E270}, {"ExtendedClickable", ".ctor", 1, 0x171D260},
-        {"DofusCursor", "EnableCursorHandler", 3, 0x27C7530}, {"DofusCursor", "RemoveCursorHandler", 1, 0x27C8530},
-        {"Application", "OpenURL", 1, 0x5374230}, {"DofusLabel", ".ctor", 0, 0x1585540}, {"TextElement", "set_enableRichText", 1, 0x56129C0}};
+        {"CalendarUIBinding", "get_ctr_days", 0, 0x2F394D0}, {"CalendarUIBinding", "get_gd_events", 0, 0x2F399C0},
+        {"CalendarUIBinding", "get_gd_calendarFilters", 0, 0x2F39910}, {"CalendarUI", "OnEnable", 0, 0x2EA0240},
+        {"CalendarUI", "OnDisable", 0, 0x2EA01B0}, {"DofusUISettings", "GetSettings", 0, 0x15F3BF0},
+        {"DofusUISettings", "get_calendarLine", 0, 0x15F56D0}, {"DofusUISettings", "get_calendarCard", 0, 0x15F5610},
+        {"DofusUISettings", "get_calendarFilterItem", 0, 0x15F5690}, {"VisualTreeAsset", "CloneTree", 1, 0x5176DB0},
+        {"VisualElement", "Insert", 2, 0x50DE0E0}, {"VisualElement", "IndexOf", 1, 0x50DDF80}, {"VisualElement", "AddToClassList", 1, 0x50D81F0},
+        {"VisualElement", "RemoveFromClassList", 1, 0x50E0480}, {"VisualElement", "get_childCount", 0, 0x50EE340},
+        {"VisualElement", "ElementAt", 1, 0x50DB7B0}, {"VisualElement", "get_name", 0, 0x4E77820}, {"VisualElement", "set_visible", 1, 0x50F2B40},
+        {"VisualElement", "RemoveFromHierarchy", 0, 0x50E05A0}, {"VisualElement", "get_layout", 0, 0x50EF300},
+        {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_backgroundColor", 1, 0x50CB570},
+        {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_backgroundColor", 0, 0x50C9760},
+        {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_unityBackgroundImageTintColor", 1, 0x50CDF00},
+        {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_unityBackgroundImageTintColor", 0, 0x50CA990},
+        {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_left", 1, 0x50CC880},
+        {"DofusIcon", "set_icon", 1, 0x179BE90}, {"CheckboxCustom", "set_iconValue", 1, 0x1782B80}, {"CheckboxCustom", "get_value", 0, 0x1782990},
+        {"CheckboxCustom", "SetValueWithoutNotify", 1, 0x1781E70}, {"ColorSquare", "SetColor", 1, 0x17863B0},
+        {"ColorSquare", "set_selectable", 1, 0x1786D40}, {"TooltipManipulator", ".ctor", 6, 0x1646260},
+        {"BaseTooltipManipulator", "HideTooltip", 0, 0x1637DA0}, {"VisualElementExtensions", "AddManipulator", 2, 0x516DF60},
+        {"VisualElementExtensions", "RemoveManipulator", 2, 0x516F400}, {"ExtendedClickable", ".ctor", 1, 0x17B7E10},
+        {"DofusCursor", "EnableCursorHandler", 3, 0x287C010}, {"DofusCursor", "RemoveCursorHandler", 1, 0x287D010},
+        {"Application", "OpenURL", 1, 0x4EAC3A0}, {"DofusLabel", ".ctor", 0, 0x15EF500}, {"TextElement", "set_enableRichText", 1, 0x5143D50}};
     for (const auto& contract : expected)
         Check(std::find(contracts.begin(), contracts.end(), contract) != contracts.end(), "Contract verified: " + std::get<1>(contract));
     InstallCalendarKralove();
@@ -649,7 +649,7 @@ void Entry() {
     const auto item = Find(row, "ctr_calendarFilterItem"), checkbox = Find(row, "chbx_filterName"), drag = Find(row, "tx_drag"),
         square = Find(row, "colorSquare");
     Check(item && Parent(item) == row && checkbox == state.checkbox.get(), "The game's filter template");
-    Check(Get(checkbox).rightText == "Kralamoure" && Get(checkbox).iconValue == 329 && Get(checkbox).value, "Kralamoure, its icon, checked");
+    Check(Get(checkbox).rightText == "Kralamoure" && Get(checkbox).iconValue == 333 && Get(checkbox).value, "Kralamoure, its icon, checked");
     Check(EnumStyle(drag, "display") == 1 && !Styled(item, "display"), "No reordering handle, as the game's entries");
     Check(Get(square).color == "8A5CF6" && !Get(square).selectable, "Its colour, without the colour picker");
     Check(Get(checkbox).cursor && Get(enterMap).keys.contains(checkbox) && !Get(square).cursor && !Get(enterMap).keys.contains(square),
@@ -666,7 +666,7 @@ void Loads() {
         "One line, never shrunk");
     const auto& line = state.lines[0];
     Check(Parent(line.root.get()) == block && Find(line.root.get(), "calendarLine") == line.line.get(), "The game's line template");
-    Check(Near(ColorStyle(line.border.get(), "unityBackgroundImageTintColor"), Violet) && Get(line.icon.get()).icon == 329 &&
+    Check(Near(ColorStyle(line.border.get(), "unityBackgroundImageTintColor"), Violet) && Get(line.icon.get()).icon == 333 &&
         Get(line.banner.get()).visible, "Banner tinted with the Kralamoure colour, with its icon");
     Check(Pixels(line.line.get(), "height") == 80, "A line of a status: as high as its banner");
     const auto status = state.status.get();
@@ -688,7 +688,7 @@ void CheckCard(const Card* card, size_t line, size_t day, const std::string& sta
     Check(Get(inner).classes == std::set<std::string>{"calendarCard", "small", "start"}, "Small, starting that day, not the template's almanax");
     Check(Title(card) == "Ouverture Kralamoure" && Start(card) == start && End(card) == end && !Get(PartOf(card, "lbl_title")).rich &&
         !Get(PartOf(card, "lbl_start")).rich && !Get(PartOf(card, "lbl_end")).rich, "Card texts: " + start);
-    Check(Get(PartOf(card, "tx_icon")).icon == 329, "Kralamoure icon");
+    Check(Get(PartOf(card, "tx_icon")).icon == 333, "Kralamoure icon");
     Check(Near(ColorStyle(PartOf(card, "colorLine"), "backgroundColor"), past ? Grey : Violet) &&
         Near(ColorStyle(inner, "backgroundColor"), past ? Grey : VioletCard), "Card colours");
     Check(past ? FloatStyle(root, "opacity") == .6f : !Styled(root, "opacity"), "Past openings dimmed");
@@ -735,7 +735,7 @@ void Openings() {
         "Clique pour voir toutes les ouvertures sur metamob.fr.", "Its tooltip tells the others");
     Check(Get(more->root.get()).cursor && Get(enterMap).keys.contains(more->root.get()), "It is clickable too: the hand cursor");
     for (const auto& contract : std::vector<std::tuple<std::string, std::string, int, uintptr_t>>{
-        {"Dictionary`2", "ContainsKey", 1, 0x36B6AC0}, {"Dictionary`2", "Remove", 1, 0x36B8D60}})
+        {"Dictionary`2", "ContainsKey", 1, 0x38241F0}, {"Dictionary`2", "Remove", 1, 0x3826490}})
         Check(std::find(contracts.begin(), contracts.end(), contract) != contracts.end(), "Cursor caches' " + std::get<1>(contract) + " verified");
     // Every element of the clones that registered itself (4 buttons a card, the
     // entry's checkbox and colour square) was released at once: the caches hold
@@ -938,11 +938,11 @@ void Layouts() {
     Tick();
     Check(!Block() && Logged("CALENDAR_KRALOVE_LAYOUT code=2") == 1, "No gd_calendarFilters: refused");
     Get(window.binding).fields["gd_calendarFilters"] = window.filterList;
-    Get(window.owner).fields["dzyi"] = nullptr;
+    Get(window.owner).fields["ebxm"] = nullptr;
     enableHook(window.owner, nullptr);
     Tick();
     Check(!Block() && Logged("CALENDAR_KRALOVE_LAYOUT code=1") == 1, "No binding: refused");
-    Get(window.owner).fields["dzyi"] = window.binding;
+    Get(window.owner).fields["ebxm"] = window.binding;
     // Six days in the list, or days not in a row: the lines refused, the entry kept.
     auto last = Get(window.list).children.back();
     Get(window.list).children.pop_back();

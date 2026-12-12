@@ -20,7 +20,7 @@ constexpr size_t Rows=6;
 // trash, zaap (the travel button of a position's line), copy (the copy button
 // of every line), send (the send button of a message's line), playerStanding,
 // lines, edit, flag (the map pin of a position).
-constexpr int IconPin=225,IconText=305,IconChat=78,IconPlus=230,IconSave=148,IconTrash=316,IconZaap=336,IconCopy=99,IconPlayer=229,IconList=185,IconEdit=124,IconPrevious=44,IconNext=45,IconSend=262,IconChannel=193,IconFlag=145;
+constexpr int IconPin=227,IconText=309,IconChat=78,IconPlus=232,IconSave=148,IconTrash=320,IconZaap=340,IconCopy=99,IconPlayer=231,IconList=187,IconEdit=124,IconPrevious=44,IconNext=45,IconSend=266,IconChannel=195,IconFlag=145;
 // While the panel is open, the notebook file and the map pins are checked
 // every half second (TickNotebookPanel runs at the module's pump, about every
 // 200 ms); CheckNotebookPanel checks at once.
@@ -236,7 +236,7 @@ Obj Root() {
 }
 bool Current() {
     return Session() && state.window.get() && !state.cleanup && state.cached.get()==module->cached.get() &&
-        state.compositor.get()==module->compositor.get() && state.dependencies.get()==module->FindService("fpt") &&
+        state.compositor.get()==module->compositor.get() && state.dependencies.get()==module->FindService("frw") &&
         api.Call(state.window.get(),"get_parent")==state.root.get() && api.Call(state.window.get(),"get_panel");
 }
 std::string Coordinates(const notebook::Entry& entry) {return "["+std::to_string(entry.x)+","+std::to_string(entry.y)+"]";}
@@ -683,12 +683,12 @@ void GiveBackDraft() {
     ShowRows();Actions();Status("Brouillon non enregistré retrouvé : enregistre-le pour le garder.");
 }
 void Create(Obj root) {
-    state.root.reset(root); state.dependencies.reset(module->FindService("fpt"));
-    if(!state.dependencies.get() || api.object_get_class(state.dependencies.get())!=api.Class("Core.dll","","goc"))
+    state.root.reset(root); state.dependencies.reset(module->FindService("frw"));
+    if(!state.dependencies.get() || api.object_get_class(state.dependencies.get())!=api.Class("Core.dll","","gqy"))
         throw std::runtime_error("Notebook native dependencies unavailable");
-    state.cached.reset(api.Call(state.dependencies.get(),"bfri")); state.compositor.reset(module->compositor.get());
-    Ref input(api.Call(state.dependencies.get(),"bfre"));
-    if(state.cached.get()!=module->cached.get() || !input.get() || api.object_get_class(input.get())!=api.Class("Core.dll","","eqo"))
+    state.cached.reset(api.Call(state.dependencies.get(),"bghz")); state.compositor.reset(module->compositor.get());
+    Ref input(api.Call(state.dependencies.get(),"bghv"));
+    if(state.cached.get()!=module->cached.get() || !input.get() || api.object_get_class(input.get())!=api.Class("Core.dll","","esm"))
         throw std::runtime_error("Notebook native session mismatch");
     state.window.reset(api.New(api.Class("Core.dll","Core.UILogic.Components","MagneticDragWindow")));
     Text(state.window.get(),"","set_name"); Text(state.window.get(),"Carnet personnel","set_headerTitle");
@@ -711,7 +711,7 @@ void Create(Obj root) {
     Ref draggers(api.Field(state.window.get(),"m_registeredElementDraggers"));
     state.dragger.reset(api.Call(draggers.get(),"get_Item",{state.header.get()}));
     Retain("m_elementDraggers"); Retain("m_resizerList");
-    const char* getters[]={"ydf","ydh","ydj","ydl"};
+    const char* getters[]={"yta","ytc","yte","ytg"};
     for(size_t i=0;i<4;++i) state.inputEvents[i].reset(api.Call(input.get(),getters[i]));
     api.Call(state.window.get(),"Init",{state.dependencies.get()});
     Ref content(toolsUi::ScrollBody(state.window.get(),root,true));
@@ -782,28 +782,28 @@ void InstallNotebookPanel(){
     if(!nativeClick::Available())throw std::runtime_error("Native click unavailable");
     if(!toolsUi::Available())throw std::runtime_error("Tool panels unavailable");
     auto inputClass=api.Class("Core.dll",Figma,"TextInput");
-    api.FindVerified(inputClass,"set_isMultiline",1,0x177FD90);
-    api.FindVerified(api.Class(Ui,UiSpace,"TextElement"),"set_enableRichText",1,0x56129C0);
-    unsubscribe=api.FindVerified(api.Class("Core.dll","Core.Engine.Inputs.Events","InputCustomEvent"),"UnSubscribe",1,0x20E65D0);
+    api.FindVerified(inputClass,"set_isMultiline",1,0x17E51F0);
+    api.FindVerified(api.Class(Ui,UiSpace,"TextElement"),"set_enableRichText",1,0x5143D50);
+    unsubscribe=api.FindVerified(api.Class("Core.dll","Core.Engine.Inputs.Events","InputCustomEvent"),"UnSubscribe",1,0x218E790);
     auto tab=api.Class("Core.dll",Figma,"DofusTab");
-    api.FindVerified(tab,".ctor",0,0x17047B0);api.FindVerified(tab,"set_text",1,0x17050E0);api.FindVerified(tab,"set_size",1,0x1704F40);
-    api.FindVerified(tab,"set_fontCase",1,0x17049B0);api.FindVerified(tab,"get_isOn",0,0x1704940);api.FindVerified(tab,"SetValueWithoutNotify",1,0x1703360);
+    api.FindVerified(tab,".ctor",0,0x179F8C0);api.FindVerified(tab,"set_text",1,0x17A0200);api.FindVerified(tab,"set_size",1,0x17A0060);
+    api.FindVerified(tab,"set_fontCase",1,0x179FAD0);api.FindVerified(tab,"get_isOn",0,0x179FA50);api.FindVerified(tab,"SetValueWithoutNotify",1,0x179E470);
     auto button=api.Class("Core.dll",Figma,"DofusButtonCustom");
-    api.FindVerified(button,".ctor",0,0x16FF0E0);api.FindVerified(button,"set_icon",1,0x16FF9D0);api.FindVerified(button,"set_text",1,0x16FFFE0);
-    api.FindVerified(button,"set_mainStyle",1,0x16FFC00);api.FindVerified(button,"set_size",1,0x16FFD20);api.FindVerified(button,"set_status",1,0x16FFDF0);
+    api.FindVerified(button,".ctor",0,0x179A030);api.FindVerified(button,"set_icon",1,0x179A9D0);api.FindVerified(button,"set_text",1,0x179AFE0);
+    api.FindVerified(button,"set_mainStyle",1,0x179AC00);api.FindVerified(button,"set_size",1,0x179AD20);api.FindVerified(button,"set_status",1,0x179ADF0);
     auto section=api.Class("Core.dll",Figma,"SectionHeader");
-    api.FindVerified(section,".ctor",5,0x1737930);api.FindVerified(section,"set_title",1,0x17381E0);api.FindVerified(section,"set_icon",1,0x1737C30);
-    api.FindVerified(section,"set_isOpen",1,0x1737D20);api.FindVerified(section,"set_canBeOpened",1,0x1737AC0);api.FindVerified(section,"AddSubContent",1,0x1735D90);
+    api.FindVerified(section,".ctor",5,0x17CB980);api.FindVerified(section,"set_title",1,0x17B9000);api.FindVerified(section,"set_icon",1,0x17CBC80);
+    api.FindVerified(section,"set_isOpen",1,0x17CBD70);api.FindVerified(section,"set_canBeOpened",1,0x17CBB10);api.FindVerified(section,"AddSubContent",1,0x17C9DB0);
     auto divider=api.Class("Core.dll",Figma,"Divider");
-    api.FindVerified(divider,".ctor",0,0x16FD600);api.FindVerified(divider,"set_componentStyle",1,0x16FD7B0);
-    api.FindVerified(divider,"set_orientation",1,0x16FDB50);api.FindVerified(divider,"set_inlineText",1,0x16FDAB0);
+    api.FindVerified(divider,".ctor",0,0x17984D0);api.FindVerified(divider,"set_componentStyle",1,0x1798680);
+    api.FindVerified(divider,"set_orientation",1,0x1798A20);api.FindVerified(divider,"set_inlineText",1,0x1798980);
     auto listElement=api.Class("Core.dll",Figma,"ListElementBase");
-    api.FindVerified(listElement,"set_icon",1,0x1725600);api.FindVerified(listElement,"set_isActivated",1,0x1725620);
+    api.FindVerified(listElement,"set_icon",1,0x17C02D0);api.FindVerified(listElement,"set_isActivated",1,0x17C02F0);
     auto dropdown=api.Class("Core.dll",Figma,"Dropdown");
-    api.FindVerified(dropdown,".ctor",0,0x1719CF0);api.FindVerified(dropdown,"set_dropdownType",1,0x171A160);api.FindVerified(dropdown,"set_dropdownSize",1,0x171A050);
-    api.FindVerified(dropdown,"AddListElementBasic",6,0x1716270);api.FindVerified(dropdown,"SelectItemIdWithoutNotify",1,0x1717FE0);
-    api.FindVerified(dropdown,"get_selectedElement",0,0x154F730);api.FindVerified(dropdown,"set_choiceText",1,0x1719F80);
-    api.FindVerified(api.Class("Core.dll","Core.UILogic.Components","ResizableWindow"),"set_headerShowCloseButton",1,0x15B1750);
+    api.FindVerified(dropdown,".ctor",0,0x17AD1A0);api.FindVerified(dropdown,"set_dropdownType",1,0x17AD610);api.FindVerified(dropdown,"set_dropdownSize",1,0x17AD500);
+    api.FindVerified(dropdown,"AddListElementBasic",6,0x17A9720);api.FindVerified(dropdown,"SelectItemIdWithoutNotify",1,0x17AB400);
+    api.FindVerified(dropdown,"get_selectedElement",0,0x15DA280);api.FindVerified(dropdown,"set_choiceText",1,0x17AD430);
+    api.FindVerified(api.Class("Core.dll","Core.UILogic.Components","ResizableWindow"),"set_headerShowCloseButton",1,0x163F0A0);
     notebook::InstallNative();notebook::SetRowMenu({RowEntry,RowDone});
     soul::SetAuxiliaryPanelAction(Action);nativeClick::AddHandler(Action);
     // The panel's ⋯ menu lists its two layouts as the game's radio rows
@@ -833,7 +833,7 @@ void RestoreNotebookPanel() {
             *static_cast<bool*>(api.FieldAddress(state.dragger.get(),"m_active"))=false;
             api.Invoke(api.Find(mouse,"ReleaseMouse",1),nullptr,{state.header.get()});
             // Only the window that still owns capture may clear the drag flag.
-            reinterpret_cast<void(*)(bool,Method)>(api.NativeAt(0x165F920))(false,nullptr);
+            reinterpret_cast<void(*)(bool,Method)>(api.NativeAt(0x16BF1F0))(false,nullptr);
         }
         if(state.dragger.get()) api.Call(state.dragger.get(),"RemoveSnapPreview");
         bool locked=true; int none=0;

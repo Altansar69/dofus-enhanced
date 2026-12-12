@@ -47,11 +47,11 @@ int Count(Obj list) {
     if (n < 0 || n > 128) throw std::runtime_error("Spouse party menu list bounds");
     return n;
 }
-// 3.7.12.12 builds the spouse (io) in fvg.bhft from its message: name, look,
-// online flag and map, but never writes the Int64 io.dcyt (it stays 0). The game
+// 3.7.12.12 builds the spouse (io) in fxq.bhxr from its message: name, look,
+// online flag and map, but never writes the Int64 iq.deoe (it stays 0). The game
 // itself invites the spouse to a group by this name (SpouseUI.OnButtonGroup).
-std::string SpouseName(Obj spouse) { return api.String(api.Field(spouse, "dcys")); }
-std::string MemberName(Obj member) { return api.String(api.Field(member, "ddkt")); }
+std::string SpouseName(Obj spouse) { return api.String(api.Field(spouse, "deod")); }
+std::string MemberName(Obj member) { return api.String(api.Field(member, "dfae")); }
 int64_t MemberId(Obj member) { return api.Value<int64_t>(api.Invoke(memberId, member)); }
 // The single accepted party member (exact lg: not a companion, not an invited guest)
 // carrying the spouse's name; character names are unique, two matches fail closed.
@@ -62,19 +62,19 @@ Obj SpouseMember(Obj party, const std::string& name, int& matches) {
     Ref members(api.Invoke(getMembers, party));
     for (int i = 0, n = Count(members.get()); i < n; ++i) {
         Ref member(api.Call(members.get(), "get_Item", {&i}));
-        if (Is(member.get(), memberClass) && *static_cast<bool*>(api.FieldAddress(member.get(), "ddku")) &&
+        if (Is(member.get(), memberClass) && *static_cast<bool*>(api.FieldAddress(member.get(), "dfaf")) &&
             MemberName(member.get()) == name) { ++matches; found = member.get(); }
     }
     return matches == 1 ? found : nullptr;
 }
 bool Fresh(const Menu& m) {
     if (!Available() || module->cached.get() != m.cached.get() || module->compositor.get() != m.compositor.get() ||
-        module->FindService("foi") != m.social.get() || module->FindService("fne") != m.party.get() ||
-        module->FindService("fmz") != m.bus.get() ||
+        module->FindService("fqn") != m.social.get() || module->FindService("fpi") != m.party.get() ||
+        module->FindService("fpd") != m.bus.get() ||
         *static_cast<int64_t*>(api.FieldAddress(m.maker.get(), "m_playerId")) != m.playerId) return false;
     Ref spouse(api.Invoke(getSpouse, m.social.get()));
     if (spouse.get() != m.spouse.get() || !Is(spouse.get(), spouseClass) || SpouseName(spouse.get()) != m.name ||
-        *static_cast<bool*>(api.FieldAddress(spouse.get(), "dcyy")) != m.online) return false;
+        *static_cast<bool*>(api.FieldAddress(spouse.get(), "deoj")) != m.online) return false;
     int matches = 0;
     Ref member(SpouseMember(m.party.get(), m.name, matches));
     return member.get() && member.get() == m.member.get() && MemberId(member.get()) == m.playerId;
@@ -92,12 +92,12 @@ Obj Root(const Menu& m) {
 std::string DistanceCaption(const Menu& m) {
     if (!m.online) return "hors ligne";
     try {
-        Ref character(module->FindService("fng"));
+        Ref character(module->FindService("fpk"));
         if (!Is(character.get(), characterClass)) return "distance inconnue";
         Ref location(api.Invoke(currentMap, character.get()));
         if (!Is(location.get(), mapClass)) return "distance inconnue";
         int64_t fromId = *static_cast<int64_t*>(api.FieldAddress(location.get(), "m_mapId"));
-        int64_t toId = *static_cast<int64_t*>(api.FieldAddress(m.spouse.get(), "dcyz"));
+        int64_t toId = *static_cast<int64_t*>(api.FieldAddress(m.spouse.get(), "deok"));
         if (fromId <= 0 || toId <= 0) return "distance inconnue";
         Ref from(api.Invoke(mapInfo, nullptr, {&fromId}));
         Ref to(api.Invoke(mapInfo, nullptr, {&toId}));
@@ -140,7 +140,7 @@ Obj CreateHook(Obj maker, Method method) {
         if (!next->member.get()) { MenuState(matches > 1 ? "spouse-name-ambiguous" : "spouse-not-in-accepted-party", maker); return result; }
         // The clicked slot is the spouse only when its native target id is that member's id.
         if (next->playerId <= 0 || MemberId(next->member.get()) != next->playerId) { MenuState("other-member", maker); return result; }
-        next->online = *static_cast<bool*>(api.FieldAddress(next->spouse.get(), "dcyy"));
+        next->online = *static_cast<bool*>(api.FieldAddress(next->spouse.get(), "deoj"));
         if (!Fresh(*next)) { MenuState("party-member-or-session-mismatch", maker); return result; }
         const auto distance = DistanceCaption(*next);
         Ref text(api.string_new(("Se téléporter au conjoint — " + distance).c_str())), empty(api.string_new(""));
@@ -149,7 +149,7 @@ Obj CreateHook(Obj maker, Method method) {
         Ref asset(api.object_new(api.class_from_type(api.method_get_param(append, 7))));
         Ref color(api.object_new(api.class_from_type(api.method_get_param(append, 10))));
         bool disabled = !next->online, close = true;
-        unsigned delay = 500; int style = 1, icon = 304; // FigmaIcons.teleport
+        unsigned delay = 500; int style = 1, icon = 308; // FigmaIcons.teleport
         Ref rows(api.Call(result, "get_menuItems")); int index = Count(rows.get());
         owned = std::move(next); owned->created = GetTickCount64();
         // Null native action: detached/stale rows cannot dispatch after our owner is released.
@@ -174,7 +174,7 @@ bool ReadPartySpouse(managed::Obj member, std::string& distance, bool& online, c
     if (!module->settings.spouseTeleport) return reject("disabled-in-settings");
     if (!Is(member, memberClass)) return reject(Is(member, companionClass) ? "companion" : member ? "member-type" : "member-missing");
     Menu current;
-    current.social.reset(module->FindService("foi")); current.party.reset(module->FindService("fne"));
+    current.social.reset(module->FindService("fqn")); current.party.reset(module->FindService("fpi"));
     if (!Is(current.social.get(), socialClass)) return reject("social-service");
     if (!Is(current.party.get(), partyClass)) return reject("party-service");
     current.spouse.reset(api.Invoke(getSpouse, current.social.get()));
@@ -187,7 +187,7 @@ bool ReadPartySpouse(managed::Obj member, std::string& distance, bool& online, c
     if (currentMember.get() != member) return reject(MemberName(member) == current.name ? "spouse-wrapper-mismatch" : "other-member");
     current.playerId = MemberId(member);
     if (current.playerId <= 0) return reject("spouse-id-unavailable");
-    online = current.online = *static_cast<bool*>(api.FieldAddress(current.spouse.get(), "dcyy"));
+    online = current.online = *static_cast<bool*>(api.FieldAddress(current.spouse.get(), "deoj"));
     distance = DistanceCaption(current);
     if (reason) *reason = "ready";
     return true;
@@ -195,7 +195,7 @@ bool ReadPartySpouse(managed::Obj member, std::string& distance, bool& online, c
 bool TeleportPartySpouse(managed::Obj member) {
     std::string distance; bool online = false;
     if (!Available() || !ReadPartySpouse(member, distance, online) || !online) return false;
-    Ref dependencies(module->FindService("fqy")), bus(module->FindService("fmz"));
+    Ref dependencies(module->FindService("ftb")), bus(module->FindService("fpd"));
     Ref cached(module->cached.get()), compositor(module->compositor.get());
     if (!dependencies.get() || !bus.get()) return false;
     // Construct the normal native action owner with its real dependency service.
@@ -206,7 +206,7 @@ bool TeleportPartySpouse(managed::Obj member) {
     api.Invoke(playerCtor, maker.get(), {name.get(), dependencies.get(), &id, &no, nullptr, nullptr,
         nullptr, nullptr, &account, &no, &no, &no, &no});
     if (!Available() || module->cached.get() != cached.get() || module->compositor.get() != compositor.get() ||
-        module->FindService("fmz") != bus.get() || module->FindService("fqy") != dependencies.get() || api.Field(maker.get(), "m_bus") != bus.get() ||
+        module->FindService("fpd") != bus.get() || module->FindService("ftb") != dependencies.get() || api.Field(maker.get(), "m_bus") != bus.get() ||
         !ReadPartySpouse(member, distance, online) || !online) return false;
     Log("SPOUSE_PARTY_TELEPORT_REQUEST source=visible-button native=OnJoinSpouse");
     api.Invoke(joinSpouse, maker.get());
@@ -250,34 +250,34 @@ void InstallSpousePartyMenu() {
     // Its row is clicked through context-display's dispatch.
     if (!ContextMenuCallbacksAvailable()) throw std::runtime_error("Context menu callbacks unavailable");
     partyMaker = api.Class("Core.dll", MakerSpace, "PartyMemberMenuMaker");
-    socialClass = api.Class("Core.dll", "", "fvh"); partyClass = api.Class("Core.dll", "", "fti");
-    spouseClass = api.Class("Core.dll", "", "io"); memberClass = api.Class("Core.dll", "", "lg");
-    companionClass = api.Class("Core.dll", "", "lf"); // lf : lg, the party's companion entities
+    socialClass = api.Class("Core.dll", "", "fxr"); partyClass = api.Class("Core.dll", "", "fvn");
+    spouseClass = api.Class("Core.dll", "", "iq"); memberClass = api.Class("Core.dll", "", "li");
+    companionClass = api.Class("Core.dll", "", "lh"); // lf : lg, the party's companion entities
     auto player = api.Class("Core.dll", MakerSpace, "PlayerMenuMaker");
-    // Checked offsets of the pinned 3.7.14.18 layout (contracts-new.json).
-    for (auto [type, name, offset] : {std::tuple{spouseClass, "dcys", size_t(0x10)}, {spouseClass, "dcyy", size_t(0x31)},
-            {spouseClass, "dcyz", size_t(0x38)}, {memberClass, "ddkt", size_t(0x18)}, {memberClass, "ddku", size_t(0x20)},
+    // Checked offsets of the pinned 3.8.4.8 layout (contracts-new.json).
+    for (auto [type, name, offset] : {std::tuple{spouseClass, "deod", size_t(0x10)}, {spouseClass, "deoj", size_t(0x31)},
+            {spouseClass, "deok", size_t(0x38)}, {memberClass, "dfae", size_t(0x18)}, {memberClass, "dfaf", size_t(0x20)},
             {player, "m_playerId", size_t(0xB8)}})
         if (api.field_get_offset(api.FieldInfo(type, name)) != offset)
             throw std::runtime_error(std::string("Spouse party field layout: ") + name);
-    getSpouse = api.FindVerified(socialClass, "bfou", 0, 0x748800);
-    getMembers = api.FindVerified(partyClass, "bfmh", 0, 0x748800);
-    memberId = api.FindVerified(memberClass, "oab", 0, 0x68E2B0);
-    characterClass = api.Class("Core.dll", "", "esg");
-    mapClass = api.Class("Core.dll", "", "tk");
-    currentMap = api.FindVerified(characterClass, "zeo", 0, 0x18516B0);
+    getSpouse = api.FindVerified(socialClass, "bgfj", 0, 0x72E1C0);
+    getMembers = api.FindVerified(partyClass, "bgcw", 0, 0x72E1C0);
+    memberId = api.FindVerified(memberClass, "ogv", 0, 0x6702A0);
+    characterClass = api.Class("Core.dll", "", "eue");
+    mapClass = api.Class("Core.dll", "", "tq");
+    currentMap = api.FindVerified(characterClass, "zux", 0, 0x73E870);
     constexpr const char* dataImage = "Ankama.Dofus.Core.DataCenter.dll", *dataSpace = "Core.DataCenter.Metadata.World";
     mapInfoClass = api.Class(dataImage, dataSpace, "MapInformationData");
     subareaClass = api.Class(dataImage, dataSpace, "SubAreaData");
-    mapInfo = api.FindVerified(mapInfoClass, "GetMapInformationById", 1, 0x7B5980);
-    subarea = api.FindVerified(mapInfoClass, "get_subArea", 0, 0x7B5C30);
-    world = api.FindVerified(subareaClass, "get_worldmapId", 0, 0x7C27C0);
-    joinSpouse = api.FindVerified(player, "OnJoinSpouse", 0, 0x16E27E0);
-    playerCtor = api.FindVerified(player, ".ctor", 13, 0x16E5340);
+    mapInfo = api.FindVerified(mapInfoClass, "GetMapInformationById", 1, 0x7A5A40);
+    subarea = api.FindVerified(mapInfoClass, "get_subArea", 0, 0x7A5CF0);
+    world = api.FindVerified(subareaClass, "get_worldmapId", 0, 0x7B2620);
+    joinSpouse = api.FindVerified(player, "OnJoinSpouse", 0, 0x1752E30);
+    playerCtor = api.FindVerified(player, ".ctor", 13, 0x1755430);
     append = api.FindVerified(api.Class("Core.dll", "Core.UILogic.Components.ContextMenu", "DofusContextualMenu"),
-        "AppendDefaultItem", 13, 0x16C8650);
-    auto create = api.FindVerified(player, "CreateMenu", 0, 0x16DE880);
-    AddHook(create, 0x16DE880, reinterpret_cast<void*>(&CreateHook), reinterpret_cast<void**>(&originalCreate));
+        "AppendDefaultItem", 13, 0x173EBC0);
+    auto create = api.FindVerified(player, "CreateMenu", 0, 0x174F020);
+    AddHook(create, 0x174F020, reinterpret_cast<void*>(&CreateHook), reinterpret_cast<void**>(&originalCreate));
     installed = true;
 }
 bool SpousePartyMenuAvailable() { return installed; }

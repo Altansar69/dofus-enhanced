@@ -29,7 +29,7 @@ std::vector<std::unique_ptr<Object>> objects;
 std::vector<std::unique_ptr<MethodInfo>> methods;
 std::map<GCHandle, Obj> handles;
 std::map<std::string, uintptr_t> guards;
-std::map<std::string, size_t> offsets{{"<dted>k__BackingField", 0x48}, {"dcmw", 0x20}, {"dcmj", 0x10}, {"dcmk", 0x14}, {"dcml", 0x18}, {"dcmn", 0x20}, {"dcmp", 0x28}};
+std::map<std::string, size_t> offsets{{"<dvam>k__BackingField", 0x48}, {"dech", 0x20}, {"debu", 0x10}, {"debv", 0x14}, {"debw", 0x18}, {"deby", 0x20}, {"deca", 0x28}};
 GCHandle nextHandle = 0xCAFE00000000ULL;
 Obj service{}, poiRoot{};
 bool poiLookupFails = false;
@@ -41,7 +41,7 @@ template<class T> Obj Box(T value) { auto o = Make("Box"); std::memcpy(Get(o).va
 // Raw field reads use the pinned offsets inside the 64-byte fake value area.
 template<class T> void Raw(Obj o, size_t offset, T value) { std::memcpy(Get(o).value.data() + offset, &value, sizeof(value)); }
 Obj Step(unsigned index, int type, int direction, unsigned poi, unsigned other) {
-    auto step = Make("gz"); Raw(step, 0x10, index); Raw(step, 0x14, type); Raw(step, 0x18, direction); Raw(step, 0x20, poi); Raw(step, 0x28, other); return step;
+    auto step = Make("hb"); Raw(step, 0x10, index); Raw(step, 0x14, type); Raw(step, 0x18, direction); Raw(step, 0x20, poi); Raw(step, 0x28, other); return step;
 }
 void Initialize() {
     api.object_get_class = [](Obj o) -> Klass { return Get(o).type; };
@@ -68,9 +68,9 @@ std::string Api::String(Obj o) const { return o ? fake::Get(o).text : std::strin
 Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) const {
     using namespace fake; const auto& m = *static_cast<const MethodInfo*>(method); std::vector<void*> a(args);
     Check(int(a.size()) == m.argc, "Native arity mismatch");
-    if (m.name == "bdbm") { Check(m.rva == 0x6A01D0 && self == service, "Hunt table getter on the pinned service"); return Get(self).refs["hunts"]; }
-    if (m.name == "get_pointsOfInterestDataRoot") { Check(m.rva == 0x7B1500 && !self, "Static metadata root"); return poiRoot; }
-    if (m.name == "get_name") { Check(m.rva == 0x7B9740, "Point of interest name"); return Get(self).refs["name"]; }
+    if (m.name == "bdso") { Check(m.rva == 0x682250 && self == service, "Hunt table getter on the pinned service"); return Get(self).refs["hunts"]; }
+    if (m.name == "get_pointsOfInterestDataRoot") { Check(m.rva == 0x7A14E0 && !self, "Static metadata root"); return poiRoot; }
+    if (m.name == "get_name") { Check(m.rva == 0x7A91C0, "Point of interest name"); return Get(self).refs["name"]; }
     throw std::runtime_error("Unexpected fake invocation: " + m.name);
 }
 Obj Api::Call(Obj self, const char* n, std::initializer_list<void*> args) const {
@@ -87,7 +87,7 @@ Obj Api::Call(Obj self, const char* n, std::initializer_list<void*> args) const 
 }
 Module* module = nullptr;
 Module::Module(std::filesystem::path path) : folder(std::move(path)) {}
-managed::Obj Module::FindService(const char* name) const { fake::Check(std::string(name) == "fov", "Hunt reader asks for the hunt service interface only"); return fake::service; }
+managed::Obj Module::FindService(const char* name) const { fake::Check(std::string(name) == "fqz", "Hunt reader asks for the hunt service interface only"); return fake::service; }
 void Log(const std::string&) {}
 namespace {
 using namespace fake;
@@ -96,8 +96,8 @@ struct Fixture {
     Obj hunts{}, classic{}, steps{};
     Fixture() {
         module = &state; state.ready = true; state.servicesReady = true;
-        service = Make("fdl"); hunts = Make("Dictionary"); Get(service).refs["hunts"] = hunts;
-        classic = Make("ha"); steps = Make("List"); Get(classic).refs["dcmw"] = steps; Get(hunts).table[0] = classic;
+        service = Make("ffr"); hunts = Make("Dictionary"); Get(service).refs["hunts"] = hunts;
+        classic = Make("hc"); steps = Make("List"); Get(classic).refs["dech"] = steps; Get(hunts).table[0] = classic;
         poiRoot = Make("PointsOfInterestDataRoot");
         auto statue = Make("PointOfInterestData"); Get(statue).refs["name"] = api.string_new("Statue de Xélor"); Get(poiRoot).table[14] = statue;
         poiLookupFails = false;
@@ -109,7 +109,7 @@ int main() {
     try {
         fake::Initialize();
         treasure::InstallHunt(); treasure::InstallHunt();
-        Check(guards.at("fdl.bdbm") == 0x6A01D0 && guards.at("PointOfInterestData.get_name") == 0x7B9740 && guards.at("DataCenterModule.get_pointsOfInterestDataRoot") == 0x7B1500, "Pinned native hunt contracts");
+        Check(guards.at("ffr.bdso") == 0x682250 && guards.at("PointOfInterestData.get_name") == 0x7A91C0 && guards.at("DataCenterModule.get_pointsOfInterestDataRoot") == 0x7A14E0, "Pinned native hunt contracts");
         {
             Fixture f;
             Check(!treasure::CurrentStep().active, "No known step means no active hunt");
@@ -124,7 +124,7 @@ int main() {
             poiLookupFails = true; Get(f.steps).items = {Step(1, 1, 2, 14, 0)};
             Check(treasure::CurrentStep().active && treasure::CurrentStep().hint.empty(), "A metadata failure never hides the step");
             poiLookupFails = false;
-            auto legendary = Make("ha"), legendarySteps = Make("List"); Get(legendary).refs["dcmw"] = legendarySteps; Get(legendarySteps).items = {Step(1, 3, 0, 0, 3)};
+            auto legendary = Make("hc"), legendarySteps = Make("List"); Get(legendary).refs["dech"] = legendarySteps; Get(legendarySteps).items = {Step(1, 3, 0, 0, 3)};
             Get(f.hunts).table.erase(0); Get(f.hunts).table[2] = legendary;
             Check(treasure::CurrentStep().type == 3 && treasure::CurrentStep().mapCount == 3, "Legendary hunts are read when no classic hunt runs");
             Get(f.steps).items.resize(65, Step(1, 1, 0, 1, 0)); Get(f.hunts).table[0] = f.classic;

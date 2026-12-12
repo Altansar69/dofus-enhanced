@@ -43,7 +43,7 @@ Entry& Find(const char* key){auto i=std::find_if(entries.begin(),entries.end(),[
 Obj Root(Obj menu){if(!menu)return nullptr;Obj root=api.Field(menu,"dofusContextualMenuRoot");return root&&api.Call(root,"get_menuData")==menu?root:nullptr;}
 bool Present(Obj menu,Obj item){Ref rows(api.Call(menu,"get_menuItems"));int n=api.Value<int>(api.Call(rows.get(),"get_Count"));if(n<0||n>256)return false;for(int i=0;i<n;++i)if(api.Call(rows.get(),"get_Item",{&i})==item)return true;return false;}
 void Close(Entry& e){e.armed=false;Ref root(Root(e.menu.get()));if(root.get()&&api.Call(root.get(),"get_panel")){bool delayed=false;api.Call(root.get(),"RemoveMenu",{&delayed});}e.callback.reset();e.item.reset();e.layoutRows.clear();e.menu.reset();}
-bool Current(const Entry& e){return Ready()&&e.window.get()&&e.manipulator.get()&&e.cached.get()==module->cached.get()&&e.compositor.get()==module->compositor.get()&&e.service.get()==module->FindService("fpz")&&api.Call(e.window.get(),"get_panel")&&api.Call(e.button.get(),"get_panel")==api.Call(e.window.get(),"get_panel")&&api.Value<bool>(api.Call(e.button.get(),"get_enabledInHierarchy"));}
+bool Current(const Entry& e){return Ready()&&e.window.get()&&e.manipulator.get()&&e.cached.get()==module->cached.get()&&e.compositor.get()==module->compositor.get()&&e.service.get()==module->FindService("fsc")&&api.Call(e.window.get(),"get_panel")&&api.Call(e.button.get(),"get_panel")==api.Call(e.window.get(),"get_panel")&&api.Value<bool>(api.Call(e.button.get(),"get_enabledInHierarchy"));}
 bool Populate(Obj owner,Obj event){
     auto found=std::find_if(entries.begin(),entries.end(),[&](const Entry& e){return owner&&owner==e.manipulator.get();});if(found==entries.end())return false;
     auto& e=*found;
@@ -97,8 +97,8 @@ void DropChoices(){
 }
 bool CurrentChoice(const Choice& c){
     if(!Ready()||c.cached.get()!=module->cached.get()||c.compositor.get()!=module->compositor.get())return false;
-    Ref service(module->FindService("frm"));
-    return service.get()&&service.get()==c.service.get()&&api.Field(service.get(),"<dzqi>k__BackingField")==c.owner.get();
+    Ref service(module->FindService("ftq"));
+    return service.get()&&service.get()==c.service.get()&&api.Field(service.get(),"<ebpv>k__BackingField")==c.owner.get();
 }
 // Checked state of the owned rows: the item data, and the rendered views
 // while the sub-menu is open (a native "all headers" toggle changes them).
@@ -121,7 +121,7 @@ Obj SubMenuHook(Obj self,Method method){
     Obj menu=originalSubMenu(self,method);
     try{
         if(!Ready()||!self||!menu)return menu;
-        Ref service(module->FindService("frm"));if(!service.get()||api.Field(service.get(),"<dzqi>k__BackingField")!=self)return menu;
+        Ref service(module->FindService("ftq"));if(!service.get()||api.Field(service.get(),"<ebpv>k__BackingField")!=self)return menu;
         DropChoices();
         Ref rows(api.Call(menu,"get_menuItems"));
         const auto count=[&rows]{int n=api.Value<int>(api.Call(rows.get(),"get_Count"));if(n<0||n>256)throw std::runtime_error("Header menu bounds");return n;};
@@ -146,7 +146,7 @@ void AllHeadersHook(Obj self,bool small,Method method){
     originalAll(self,small,method);
     try{
         if(!Ready())return;
-        Ref service(module->FindService("frm"));if(!service.get()||api.Field(service.get(),"<dzqi>k__BackingField")!=self)return;
+        Ref service(module->FindService("ftq"));if(!service.get()||api.Field(service.get(),"<ebpv>k__BackingField")!=self)return;
         Settings next=module->settings;bool changed=false;
         for(const auto& panel:HeaderPanels)if(next.*panel.small!=small){next.*panel.small=small;changed=true;}
         if(changed)module->Change(next);
@@ -199,22 +199,22 @@ void Install(){if(installed)return;
     // The panels' windows are built on the soul panel's contracts; their ⋯ menus get their rows through its menu hook.
     if(!soul::PanelReady())throw std::runtime_error("Soul panel unavailable");
     auto scroll=api.Class("UnityEngine.UIElementsModule.dll","UnityEngine.UIElements","ScrollView");
-    api.FindVerified(scroll,".ctor",0,0x570A3B0);api.FindVerified(scroll,"get_contentContainer",0,0x570A3C0);
+    api.FindVerified(scroll,".ctor",0,0x523B560);api.FindVerified(scroll,"get_contentContainer",0,0x523B570);
     auto klass=api.Class("Core.dll",Menus,"DofusContextualMenu");
-    appendTitle=api.FindVerified(klass,"AppendTitle",1,0x16C9960);appendSeparator=api.FindVerified(klass,"AppendSeparator",0,0x16C90D0);appendItem=api.FindVerified(klass,"AppendDefaultItem",13,0x16C8650);
-    appendCheckbox=api.FindVerified(klass,"AppendCheckboxItem",9,0x16C7DC0);
-    appendRadio=api.FindVerified(klass,"AppendRadioButtonItem",12,0x16C8CE0);
+    appendTitle=api.FindVerified(klass,"AppendTitle",1,0x173FEC0);appendSeparator=api.FindVerified(klass,"AppendSeparator",0,0x173F600);appendItem=api.FindVerified(klass,"AppendDefaultItem",13,0x173EBC0);
+    appendCheckbox=api.FindVerified(klass,"AppendCheckboxItem",9,0x173E330);
+    appendRadio=api.FindVerified(klass,"AppendRadioButtonItem",12,0x173F1F0);
     // "Réduire les titres des modules": the mod's rows move up before the game's separator.
-    insertItem=api.FindVerified(klass,"InsertItem",2,0x16CA240);removeItemAt=api.FindVerified(klass,"RemoveItemAt",1,0x16CA5E0);
+    insertItem=api.FindVerified(klass,"InsertItem",2,0x17407B0);removeItemAt=api.FindVerified(klass,"RemoveItemAt",1,0x1740B50);
     separatorItem=api.Class("Core.dll",Menus,"ContextMenuSeparatorItem");
-    auto extensions=api.Class("UnityEngine.UIElementsModule.dll","UnityEngine.UIElements","VisualElementExtensions");add=api.FindVerified(extensions,"AddManipulator",2,0x563CDD0);remove=api.FindVerified(extensions,"RemoveManipulator",2,0x563E270);
+    auto extensions=api.Class("UnityEngine.UIElementsModule.dll","UnityEngine.UIElements","VisualElementExtensions");add=api.FindVerified(extensions,"AddManipulator",2,0x516DF60);remove=api.FindVerified(extensions,"RemoveManipulator",2,0x516F400);
     auto window=api.Class("Core.dll","Core.UILogic.Components","MagneticDragWindow");
-    setHeaderSize=api.FindVerified(window,"SetHeaderSize",1,0x15A43B0);
+    setHeaderSize=api.FindVerified(window,"SetHeaderSize",1,0x1610050);
     // The native widget list ("…" in the top bar) receives no owned entries;
     // only its "Réduire les titres des modules" sub-menu lists the mod panels.
     auto manager=api.Class("Core.dll","Core.UILogic.Common","WidgetManager");
-    AddHook(api.FindVerified(manager,"CreateHeaderSubMenu",0,0x17CB760),0x17CB760,reinterpret_cast<void*>(&SubMenuHook),reinterpret_cast<void**>(&originalSubMenu));
-    AddHook(api.FindVerified(manager,"SetAllHeaderState",1,0x17CFA30),0x17CFA30,reinterpret_cast<void*>(&AllHeadersHook),reinterpret_cast<void**>(&originalAll));
+    AddHook(api.FindVerified(manager,"CreateHeaderSubMenu",0,0x1850750),0x1850750,reinterpret_cast<void*>(&SubMenuHook),reinterpret_cast<void**>(&originalSubMenu));
+    AddHook(api.FindVerified(manager,"SetAllHeaderState",1,0x1854A20),0x1854A20,reinterpret_cast<void*>(&AllHeadersHook),reinterpret_cast<void**>(&originalAll));
     soul::SetAuxiliaryPanelMenus(Populate,Callback);installed=true;
 }
 bool Available(){return installed;}
@@ -245,7 +245,7 @@ managed::Obj ScrollBody(managed::Obj window,managed::Obj root,bool resizable){
     pixels(window,"left",16);pixels(window,"top",48);
     api.Call(host.get(),"Add",{scroll.get()});return api.Call(scroll.get(),"get_contentContainer");
 }
-void AttachHeader(const char* key,Obj window){if(!installed)throw std::runtime_error("Tool panels unavailable");auto& e=Find(key);if(e.window.get())DetachHeader(key);e.window.reset(window);e.header.reset(api.Call(window,"get_headerWidget"));e.cached.reset(module->cached.get());e.compositor.reset(module->compositor.get());e.service.reset(module->FindService("fpz"));if(!e.service.get())throw std::runtime_error("Panel menu service unavailable");int more=202,left=0;bool yes=true,no=false;api.Call(window,"set_headerIconRight",{&more});api.Call(e.header.get(),"set_showRightButton",{&yes});e.button.reset(api.Field(e.header.get(),"rightButton"));if(!e.button.get())throw std::runtime_error("Panel header button unavailable");e.manipulator.reset(api.New(api.Class("Core.dll",Menus,"DofusContextualMenuManipulator"),{e.service.get(),nullptr,&left,&no}));api.Invoke(add,nullptr,{e.button.get(),e.manipulator.get()});
+void AttachHeader(const char* key,Obj window){if(!installed)throw std::runtime_error("Tool panels unavailable");auto& e=Find(key);if(e.window.get())DetachHeader(key);e.window.reset(window);e.header.reset(api.Call(window,"get_headerWidget"));e.cached.reset(module->cached.get());e.compositor.reset(module->compositor.get());e.service.reset(module->FindService("fsc"));if(!e.service.get())throw std::runtime_error("Panel menu service unavailable");int more=204,left=0;bool yes=true,no=false;api.Call(window,"set_headerIconRight",{&more});api.Call(e.header.get(),"set_showRightButton",{&yes});e.button.reset(api.Field(e.header.get(),"rightButton"));if(!e.button.get())throw std::runtime_error("Panel header button unavailable");e.manipulator.reset(api.New(api.Class("Core.dll",Menus,"DofusContextualMenuManipulator"),{e.service.get(),nullptr,&left,&no}));api.Invoke(add,nullptr,{e.button.get(),e.manipulator.get()});
     const auto panel=PanelIndex(key);if(panel<std::size(HeaderPanels))ApplySize(window,Small(panel));}
 void DetachHeader(const char* key){auto& e=Find(key);Close(e);if(e.manipulator.get()){api.Invoke(remove,nullptr,{e.button.get(),e.manipulator.get()});e.manipulator.reset();}e.button.reset();e.header.reset();e.window.reset();e.cached.reset();e.compositor.reset();e.service.reset();}
 void Tick(){try{

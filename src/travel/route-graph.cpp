@@ -10,7 +10,7 @@ namespace {
 // The Roublard temple under the Amakna cemetery: its interior maps (world -1,
 // subarea 6, all at [10,16]) and the cemetery map of its door, as the game's own
 // graph names them. Its statue teleports to the Temple des Douze and the Domaine
-// des dieux; the game's criteria (ens.wvs) decide who may use them.
+// des dieux; the game's criteria (eps.xle) decide who may use them.
 constexpr int64_t TempleMaps[] = {67108864, 67109888, 67110912, 67111936, 67112960, 67113984, 67110147};
 constexpr int64_t TempleDoorMap = 82314240;
 bool InTemple(int64_t map) { return std::find(std::begin(TempleMaps), std::end(TempleMaps), map) != std::end(TempleMaps); }

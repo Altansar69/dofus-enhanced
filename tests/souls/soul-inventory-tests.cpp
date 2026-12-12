@@ -86,9 +86,9 @@ struct Fixture {
         failMethod.clear(); logs.clear(); services.clear(); onConstruct = {}; onDispose = {}; onEquip = {};
         state.servicesReady = true;
         state.compositor.reset(Make("Compositor"));
-        for (const auto name : {"fmz", "fmo", "fmn", "fnm", "fng", "fou", "frf", "fjw", "fkq"})
-            services[name] = Make(name == std::string("fmo") ? "feh" : name);
-        service = services.at("fmo");
+        for (const auto name : {"fpd", "fos", "for", "fpq", "fpk", "fqy", "ftj", "fmb", "fmu"})
+            services[name] = Make(name == std::string("fos") ? "fgn" : name);
+        service = services.at("fos");
         inventory = Make("Inventory"); contents = Make("Dictionary");
         Get(service).refs["inventory"] = inventory;
         Get(inventory).refs["content"] = contents;
@@ -96,12 +96,12 @@ struct Fixture {
     ~Fixture() { soul::RestoreInventoryBridge(); module = nullptr; }
     Obj Item(uint32_t uid, int id = 9687, int quantity = 1, short position = 63,
              uint32_t type = 83, bool allowed = true, bool hasCriteria = true) {
-        auto item = Make("mc");
+        auto item = Make("me");
         Get(item).numbers = {{"uid", uid}, {"id", id}, {"quantity", quantity}, {"position", position}, {"type", type}};
         auto name = Make("String"); Get(name).text = "Objet natif " + std::to_string(id);
         Get(item).refs["name"] = name;
         if (hasCriteria) {
-            auto criteria = Make("mq"); Get(criteria).scalar = allowed; Get(item).refs["criteria"] = criteria;
+            auto criteria = Make("ms"); Get(criteria).scalar = allowed; Get(item).refs["criteria"] = criteria;
         }
         auto mask = Make("ItemMasks"); Get(mask).refs["item"] = item;
         Get(contents).items.push_back(mask);
@@ -125,13 +125,13 @@ void* Api::Native(Method method, uintptr_t rva) const {
     using namespace fake;
     const auto& m = *static_cast<const MethodInfo*>(method);
     static const std::map<std::string, std::pair<int, uintptr_t>> expected{
-        {"feh.bdoq", {0, 0x11DF400}},
-        {"Inventory.get_content", {0, 0x68E2B0}}, {"Inventory.GetItem", {1, 0x2AC1690}},
-        {"mc.mym", {0, 0x2932B80}}, {"mc.myn", {0, 0xF124C0}}, {"mc.myo", {0, 0x8535F0}},
-        {"mc.nag", {0, 0x29339A0}}, {"mc.mzb", {0, 0x2933160}}, {"mc.nan", {1, 0x29341B0}},
-        {"mc.nac", {0, 0x29338A0}},
-        {"mq.onc", {0, 0x2A8E810}}, {"EquipmentBehavior..ctor", {8, 0x2B37480}},
-        {"EquipmentBehavior.EquipItem", {1, 0x2B35A00}}
+        {"fgn.befn", {0, 0x138DC60}},
+        {"Inventory.get_content", {0, 0x6702A0}}, {"Inventory.GetItem", {1, 0x2B49C10}},
+        {"me.nff", {0, 0x29A4510}}, {"me.nfg", {0, 0xF29740}}, {"me.nfh", {0, 0x89A680}},
+        {"me.ngz", {0, 0x29A5330}}, {"me.nfu", {0, 0x29A4AF0}}, {"me.nhg", {1, 0x29A5B40}},
+        {"me.ngv", {0, 0x29A5230}},
+        {"ms.oty", {0, 0x2C2F020}}, {"EquipmentBehavior..ctor", {8, 0x2BECA70}},
+        {"EquipmentBehavior.EquipItem", {1, 0x2BEAFB0}}
     };
     Check(expected.at(m.klass->name + "." + m.name) == std::pair(m.argc, rva), "Native inventory ABI changed");
     return reinterpret_cast<void*>(rva);
@@ -142,7 +142,7 @@ Obj Api::New(Klass klass, std::initializer_list<void*> args) const {
     using namespace fake;
     Check(static_cast<fake::Class*>(klass)->name == "EquipmentBehavior" && args.size() == 8,
           "Only the verified native equipment constructor is allowed");
-    const std::array<const char*, 8> names{"fmz", "fmo", "fmn", "fnm", "fng", "fou", "frf", "fjw"};
+    const std::array<const char*, 8> names{"fpd", "fos", "for", "fpq", "fpk", "fqy", "ftj", "fmb"};
     size_t i = 0;
     for (auto arg : args) Check(arg == services.at(names[i++]), "Equipment dependency/order mismatch");
     ++constructors;
@@ -155,7 +155,7 @@ Obj Api::Call(Obj object, const char* rawName, std::initializer_list<void*> args
     if (name == failMethod) throw std::runtime_error("Fixture failure: " + name);
     auto& value = Get(object);
     const std::vector<void*> arguments(args);
-    if (name == "bdoq") { ++primaryReads; return value.refs.at("inventory"); }
+    if (name == "befn") { ++primaryReads; return value.refs.at("inventory"); }
     if (name == "bdom") throw std::runtime_error("Native notification flag is not an equipment lock");
     if (name == "bdrm") throw std::runtime_error("Equipment display must not read the derived equipment view");
     if (name == "get_content") return value.refs.at("content");
@@ -177,20 +177,20 @@ Obj Api::Call(Obj object, const char* rawName, std::initializer_list<void*> args
         }
         return nullptr;
     }
-    if (name == "mym") return Box(value.numbers.at("uid"));
-    if (name == "myn") return Box(value.numbers.at("id"));
-    if (name == "myo") return Box(value.numbers.at("quantity"));
-    if (name == "nag") return Box(value.numbers.at("position"));
-    if (name == "mzb") return Box(value.numbers.at("type"));
-    if (name == "nac") return value.refs.at("name");
-    if (name == "nan") {
-        Check(args.size() == 1 && arguments[0] == services.at("fkq"), "Item criterion must use current provider");
+    if (name == "nff") return Box(value.numbers.at("uid"));
+    if (name == "nfg") return Box(value.numbers.at("id"));
+    if (name == "nfh") return Box(value.numbers.at("quantity"));
+    if (name == "ngz") return Box(value.numbers.at("position"));
+    if (name == "nfu") return Box(value.numbers.at("type"));
+    if (name == "ngv") return value.refs.at("name");
+    if (name == "nhg") {
+        Check(args.size() == 1 && arguments[0] == services.at("fmu"), "Item criterion must use current provider");
         return value.refs["criteria"];
     }
-    if (name == "onc") { ++criteriaChecks; return Box(value.scalar); }
+    if (name == "oty") { ++criteriaChecks; return Box(value.scalar); }
     if (name == "EquipItem") {
         Check(value.klass->name == "EquipmentBehavior" && args.size() == 1, "Unexpected equip path");
-        ++requests; requested = arguments[0]; Get(services.at("fmo")).numbers["pending"] = 1;
+        ++requests; requested = arguments[0]; Get(services.at("fos")).numbers["pending"] = 1;
         if (onEquip) onEquip();
         return nullptr;
     }
@@ -273,7 +273,7 @@ void RejectStaleOrInvalidRequests() {
         if (scenario == 2) Get(item).numbers["id"] = 9688;
         if (scenario == 3) Get(item).numbers["type"] = 85;
         if (scenario == 4) Get(Get(item).refs.at("criteria")).scalar = false;
-        if (scenario == 5) services["fmo"] = Make("feh");
+        if (scenario == 5) services["fos"] = Make("fgn");
         if (scenario == 6) Get(f.contents).items.clear();
         if (scenario == 7) uid = 0x10000000CULL;
         if (scenario == 8) id = 9718;
@@ -335,9 +335,9 @@ void RejectAmbiguousOrChangingEquipment() {
         if (scenario == 3) onDispose = [&] { Get(item).numbers["position"] = 63; };
         if (scenario == 4) onDispose = [&] { Get(item).numbers["uid"] = 51; };
         if (scenario == 5) onDispose = [&] { Get(item).numbers["id"] = 9688; };
-        if (scenario == 6) onDispose = [&] { services["fmo"] = Make("feh"); };
+        if (scenario == 6) onDispose = [&] { services["fos"] = Make("fgn"); };
         if (scenario == 7) onDispose = [&] {
-            auto replacement = Make("mc");
+            auto replacement = Make("me");
             Get(replacement).numbers = Get(item).numbers;
             Get(Get(f.contents).items.front()).refs["item"] = replacement;
         };
@@ -350,7 +350,7 @@ void RejectAmbiguousOrChangingEquipment() {
     }
 }
 void FailuresAndLifetime() {
-    for (const auto failure : {"get_content", "MoveNext", "get_Current", "nan", "onc", "Dispose"}) {
+    for (const auto failure : {"get_content", "MoveNext", "get_Current", "nhg", "oty", "Dispose"}) {
         Fixture f; f.Item(1); failMethod = failure;
         const auto read = soul::ReadInventory(f.service);
         Check(!read.complete && read.bag.empty() && read.equippedGenericId == 0 && requests == 0,
@@ -363,7 +363,7 @@ void FailuresAndLifetime() {
         Check(!soul::ReadInventory(f.service).complete, "Duplicate item UID must not inflate stock");
     }
     {
-        Fixture f; f.Item(1); services.erase("fkq");
+        Fixture f; f.Item(1); services.erase("fmu");
         Check(!soul::ReadInventory(f.service).complete && !soul::EquipExactStone(f.service, 1, 9687),
               "Missing criterion provider must fail closed");
     }
@@ -418,7 +418,7 @@ void ConsumableNotificationDoesNotLockEquipment() {
     Fixture f; f.state.ready=true; f.state.settings.soulReminder=true;
     f.Item(201,1234,1,1,6);
     const auto stock=f.Item(202,9686,58);
-    // Native feh+0xF4 is left set after the position31/63 notification path.
+    // Native fgn+0xF4 is left set after the position31/63 notification path.
     // It is not an in-flight request lock, even with no stone currently worn.
     Get(f.service).numbers["pending"]=1;
     combat={soul::CombatState::Ready,43,50};

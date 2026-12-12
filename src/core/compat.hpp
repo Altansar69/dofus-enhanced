@@ -72,7 +72,7 @@ struct Adaptive {
     unsigned methods = 0, resolved = 0, gone = 0, changed = 0, ambiguous = 0, generic = 0, split = 0;
     // Two pinned bodies that are one now: neither address names it any more.
     unsigned merged = 0;
-    // The declarations with generated names ("fxc", "bfva"), and those of them found.
+    // The declarations with generated names ("fzl", "bfva"), and those of them found.
     unsigned generated = 0, generatedResolved = 0;
     unsigned fields = 0, fieldsMoved = 0, fieldsGone = 0;
     unsigned sites = 0, sitesFound = 0, callees = 0, calleesFound = 0;

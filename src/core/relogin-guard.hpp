@@ -3,8 +3,8 @@
 // « Reconnexion après une déconnexion » (settings.reloginGuard, 1.20.2).
 // After an inactivity disconnection, « Jouer » asks the Ankama launcher for
 // the account's details (eog.RequestUserInfos). When the launcher answers with
-// an error, the game builds its reply (cvg) without details (cvg.dhzn null:
-// JsonUtility.FromJson of no text) and its own reply handler (pw.phz) reads
+// an error, the game builds its reply (cvg) without details (cwp.djrl null:
+// JsonUtility.FromJson of no text) and its own reply handler (qb.pph) reads
 // them without a check: a NullReferenceException stops the login before it
 // asks the launcher for its connection token, and the loading never ends.
 // The guard gives that reply an empty details object (cvf, every field null),

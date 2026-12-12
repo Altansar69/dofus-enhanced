@@ -13,7 +13,7 @@
 // - Mini-map (option archiZonesMiniMap): every zone of the panel's type choice,
 //   same colours, without the panel.
 // The zones are the game's own shapes (AddAreaShape), shown the way its
-// anomaly and search modes show theirs (fgh.begr). Each option off: no square,
+// anomaly and search modes show theirs (fin.bexq). Each option off: no square,
 // no zone, no reading. No hook of its own: the map window comes from
 // resource-map-ui's hooks, clicks from the shared native click handlers.
 void InstallArchiZones();

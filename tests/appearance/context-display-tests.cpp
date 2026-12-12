@@ -329,9 +329,9 @@ Method Api::Find(Klass klass, const char* name, int argc) const {
 void* Api::Native(Method method, uintptr_t rva) const {
     fake::Check(rva != 0 && method, "Unpinned context native method");
     const auto& m = *static_cast<const fake::MethodInfo*>(method);
-    if (m.name == "AppendRadioButtonItem") fake::Check(m.argc == 12 && rva == 0x16C8CE0,
+    if (m.name == "AppendRadioButtonItem") fake::Check(m.argc == 12 && rva == 0x173F1F0,
         "Glow must reuse the verified native radio overload");
-    if (m.name == "AppendCheckboxItem") fake::Check(m.argc == 9 && rva == 0x16C7DC0,"Exact native checkbox ABI");
+    if (m.name == "AppendCheckboxItem") fake::Check(m.argc == 9 && rva == 0x173E330,"Exact native checkbox ABI");
     return reinterpret_cast<void*>(rva);
 }
 Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) const {
@@ -468,13 +468,13 @@ void Module::Change(Settings next, bool save) {
 void Log(const std::string& text) { fake::logs.push_back(text); }
 void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** original) {
     const auto& m = *static_cast<const fake::MethodInfo*>(method);
-    if (m.name == "CreateMenu" && m.klass->name == "WorldMenuMaker" && rva == 0x16F1A60) {
+    if (m.name == "CreateMenu" && m.klass->name == "WorldMenuMaker" && rva == 0x1795FC0) {
         fake::worldHook = reinterpret_cast<fake::CreateFn>(replacement);
         *original = reinterpret_cast<void*>(fake::NativeCreate);
-    } else if (m.name == "CreateMenu" && m.klass->name == "FightWorldMenuMaker" && rva == 0x16CDD50) {
+    } else if (m.name == "CreateMenu" && m.klass->name == "FightWorldMenuMaker" && rva == 0x1741410) {
         fake::fightHook = reinterpret_cast<fake::CreateFn>(replacement);
         *original = reinterpret_cast<void*>(fake::NativeCreate);
-    } else if (m.name == "InvokeCallback" && m.klass->name == "ClickCallbackHandler" && rva == 0x16BBFF0) {
+    } else if (m.name == "InvokeCallback" && m.klass->name == "ClickCallbackHandler" && rva == 0x172A4C0) {
         fake::callbackHook = reinterpret_cast<fake::CallbackFn>(replacement);
         *original = reinterpret_cast<void*>(fake::NativeCallback);
     } else throw std::runtime_error("Unexpected context hook ABI");
@@ -493,7 +493,7 @@ void ChoicesAndNativeIsolation() {
             std::find(rows.begin(), rows.end(), f.original) == rows.end(), "Only native creature row must be replaced");
         Check(Get(rows[2]).text == "Affichage" && Get(rows[3]).text == "Animations" && Items(f.Submenu()).size() == 4 + f.CategoryCount() &&
             Items(f.Submenu("Animations")).size() == AnimationCount, "Expected adjacent Affichage (modes, then categories) and Animations submenus");
-        Check(Get(rows[2]).numbers.at("iconLeft") == 136 && Get(rows[3]).numbers.at("iconLeft") == 226,
+        Check(Get(rows[2]).numbers.at("iconLeft") == 136 && Get(rows[3]).numbers.at("iconLeft") == 229,
             "Display and animation submenus must use the native eye and play icons");
         Check(rows[4] == f.Glow() && Get(rows[4]).numbers.at("iconLeft") == 136,
             "Glow submenu must follow Animations with native eye icon");

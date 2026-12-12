@@ -38,8 +38,8 @@ static DWORD Probe() {
             if (!name || std::string(name) != "Core.dll") continue;
             auto compositor = classGet(image, "Core.Engine.Compositor", "Compositor");
             auto update = compositor ? methodGet(compositor, "Update", 0) : nullptr;
-            auto creatures = classGet(image, "", "exf");
-            auto converter = creatures ? methodGet(creatures, "bazg", 2) : nullptr;
+            auto creatures = classGet(image, "", "eze");
+            auto converter = creatures ? methodGet(creatures, "bbpc", 2) : nullptr;
             log << "CORE_RESOLVED compositor=" << (compositor != nullptr)
                 << " update=" << (update != nullptr) << " creature_converter=" << (converter != nullptr) << std::endl;
             coreFound = update && converter;

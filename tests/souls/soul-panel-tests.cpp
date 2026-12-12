@@ -13,8 +13,8 @@ struct Fixture {
         contextService=Make("ContextService");hides=nativePopulates=0;lastMenuRoot=nullptr;
         auto options=Make("Options"),lockOption=Make("BoolOption");Get(lockOption).enabled=false;
         Get(options).fields["lockUI"]=lockOption;Get(owner.cached.get()).fields["options"]=options;
-        dependencies=Make("goc");input=Make("eqo");Get(dependencies).fields["cached"]=owner.cached.get();
-        for(const auto* key:{"ydf","ydh","ydj","ydl"}) {
+        dependencies=Make("gqy");input=Make("esm");Get(dependencies).fields["cached"]=owner.cached.get();
+        for(const auto* key:{"yta","ytc","yte","ytg"}) {
             auto event=Make("InputCustomEvent"),list=Make("List"),foreign=Make("Action");
             Get(foreign).fields["target"]=Make("NativeDragger");Get(list).children.push_back(foreign);
             Get(event).fields["m_input"]=list;Get(input).fields[key]=event;
@@ -22,9 +22,9 @@ struct Fixture {
         snapCleanups=removedInputs=initFailures=0;
         bindSuccess=true;equips=saves=globalWrites=layoutSaves=0;globalDragging=false;capture=nullptr;
         root=Element("Root");Get(root).dimensions["width"]=1200;Get(root).dimensions["height"]=800;Get(root).fields["panel"]=Make("Panel");
-        nativeRoot=Element("Document");auto layers=Element("gmy"),layerService=Make("gmo");
+        nativeRoot=Element("Document");auto layers=Element("VisualElement"),layerService=Make("gpm");
         Get(nativeRoot).fields["panel"]=Get(root).fields["panel"];
-        Get(nativeRoot).fields["layersService"]=layerService;Get(layerService).fields["dzrv"]=layers;
+        Get(nativeRoot).fields["layersService"]=layerService;Get(layerService).fields["ebrh"]=layers;
         Add(nativeRoot,layers);Add(layers,root);Get(root).name="RootLow";
         nativeChild=Element("NativeUi");Add(root,nativeChild);
         panel.Install(&Equip,&Save,&HideModule);panel.Render(root,view);
@@ -118,13 +118,13 @@ void CreationAndClicks() {
 void EquippedItemRow() {
     Fixture f;auto content=Get(f.Window()).fields.at("content");
     auto row=Get(content).children[2];auto label=Get(row).children[1];
-    auto item=Make("mc");f.view.equippedItem=item;f.view.equipped="Pierre moyenne";
+    auto item=Make("me");f.view.equippedItem=item;f.view.equipped="Pierre moyenne";
     f.panel.Render(f.root,f.view);
     Check(itemBound==item&&Get(itemSlot).enums["display"]==0,"Equipped native instance must bind and show icon");
     Check(Get(row).enums["flexDirection"]==2&&Get(label).text=="Pierre moyenne","Item icon/text row layout");
     f.view.equipmentChecked=false;f.panel.Render(f.root,f.view);
     Check(Get(label).dimensions["red"]==Get(label).dimensions["green"],"Combat must not reuse placement warning color");
-    bindSuccess=false;f.view.equippedItem=Make("mc");f.panel.Render(f.root,f.view);
+    bindSuccess=false;f.view.equippedItem=Make("me");f.panel.Render(f.root,f.view);
     Check(Get(itemSlot).enums["display"]==1,"Failed binding must hide stale previous icon");
     bindSuccess=true;f.panel.Render(f.root,f.view);Check(itemBound==f.view.equippedItem&&Get(itemSlot).enums["display"]==0,"Binding recovery must show new item");
     f.view.equippedItem=nullptr;f.panel.Render(f.root,f.view);
@@ -170,7 +170,7 @@ void CaptureStatusAndActionVisibility() {
     Fixture f;
     auto content=Get(f.Window()).fields.at("content");
     auto status=Get(Get(content).children[3]).children[1];
-    f.view.equippedItem=Make("mc"); f.panel.Render(f.root,f.view);
+    f.view.equippedItem=Make("me"); f.panel.Render(f.root,f.view);
     Check(itemBound==f.view.equippedItem,"Placement must bind actual native item before combat transition");
     // A stale placement view must still clear the binding and hide every
     // equipment row solely from the capture-only flag.
@@ -235,22 +235,22 @@ void DetachedAndFailureCleanup() {
 void NativeSubscriptionsAndPartialInit() {
     Fixture f;
     auto count=[](const char* key){return Get(Get(Get(input).fields.at(key)).fields.at("m_input")).children.size();};
-    for(const auto* key:{"ydf","ydh","ydj","ydl"})Check(count(key)==5,"Native Init must subscribe all owned draggers and disabled resizers");
+    for(const auto* key:{"yta","ytc","yte","ytg"})Check(count(key)==5,"Native Init must subscribe all owned draggers and disabled resizers");
     f.panel.Hide();
     Check(removedInputs==16&&!soul::PanelCleanupPending(),"Hide must remove all owned keyboard subscriptions");
-    for(const auto* key:{"ydf","ydh","ydj","ydl"})Check(count(key)==1,"Foreign native input callback must survive Hide");
+    for(const auto* key:{"yta","ytc","yte","ytg"})Check(count(key)==1,"Foreign native input callback must survive Hide");
     initFailures=1;bool failed=false;
     try{f.panel.Render(f.root,f.view);}catch(const std::exception&){failed=true;}
     Check(failed&&OnlyModuleRefs()&&!soul::PanelCleanupPending(),"Partial Init failure must release widget and subscribed callbacks");
-    for(const auto* key:{"ydf","ydh","ydj","ydl"})Check(count(key)==1,"Partial Init cannot leak even its first event subscription");
+    for(const auto* key:{"yta","ytc","yte","ytg"})Check(count(key)==1,"Partial Init cannot leak even its first event subscription");
     f.panel.Render(f.root,f.view);
-    failOwner=Get(input).fields.at("ydf");failMethod="UnSubscribe";
+    failOwner=Get(input).fields.at("yta");failMethod="UnSubscribe";
     f.panel.Hide();
     Check(soul::PanelCleanupPending()&&handles.size()>2,"Failed unsubscribe retains roots and exposes cleanup pending to stop pump");
     Check(Get(f.root).children.size()==1,"Detach still proceeds after an unsubscribe failure");
     f.panel.Hide();
     Check(!soul::PanelCleanupPending()&&OnlyModuleRefs(),"Retry drains exact input delegates and releases owned refs");
-    for(const auto* key:{"ydf","ydh","ydj","ydl"})Check(count(key)==1,"Cleanup retries must preserve unrelated subscriptions");
+    for(const auto* key:{"yta","ytc","yte","ytg"})Check(count(key)==1,"Cleanup retries must preserve unrelated subscriptions");
 }
 void ImmediateSnapAndNativeGroupMove() {
     Fixture f;f.panel.Render(f.root,f.view,24,180,10);

@@ -5,19 +5,19 @@
 using namespace managed;
 
 void SizeMeasurements::Install() {
-    library = api.Class("Ankama.Dofus.Core.Characters.dll", "", "mhy");
-    resolveKey = api.Find(library, "dcdf", 3);
-    api.Native(resolveKey, 0x763740);
+    library = api.Class("Ankama.Dofus.Core.Characters.dll", "", "mnx");
+    resolveKey = api.Find(library, "dccr", 3);
+    api.Native(resolveKey, 0x75B440);
     idle.reset(api.string_new("AnimStatique"));
     installed = true;
 }
 std::optional<float> SizeMeasurements::Height(Obj look) {
     // Resolve the ORIGINAL look's idle asset, including breed mapping for bone 1.
     // Never call the library loader: only read definitions already in its cache.
-    Ref cache(api.StaticField(library, "fhod"));
+    Ref cache(api.StaticField(library, "fkdk"));
     if (!cache.get()) return std::nullopt;
-    if (Read<int>(look, FieldAt("Core.Rendering.Look.EntityLook", "fhyt", 0x1C)) == 1 && (!api.StaticField(library, "fhns") ||
-        !api.StaticField(library, "fhnr"))) return std::nullopt;
+    if (Read<int>(look, FieldAt("Core.Rendering.Look.EntityLook", "fkns", 0x1C)) == 1 && (!api.StaticField(library, "fkcz") ||
+        !api.StaticField(library, "fkcy"))) return std::nullopt;
     Obj rawKey = nullptr;
     if (!api.Value<bool>(api.Invoke(resolveKey, nullptr, {look, idle.get(), &rawKey})) || !rawKey) return std::nullopt;
     Ref key(rawKey);
@@ -55,7 +55,7 @@ std::optional<float> SizeMeasurements::Height(Obj look) {
         if (authoredHeight <= 0) return std::nullopt;
         if (heights.size() < 4096) heights.emplace(name, authoredHeight);
     }
-    const float scaled = authoredHeight * std::abs(Read<float>(look, FieldAt("Core.Rendering.Look.EntityLook", "fhyx", 0x30)));
+    const float scaled = authoredHeight * std::abs(Read<float>(look, FieldAt("Core.Rendering.Look.EntityLook", "fknx", 0x38)));
     if (!std::isfinite(scaled) || scaled <= 0) return std::nullopt;
     return scaled;
 }
@@ -63,9 +63,9 @@ std::optional<float> SizeMeasurements::Measure(Obj look, bool player, bool defer
     if (!installed) return std::nullopt;
     const auto height = Height(look);
     // The root bone 1 is the unmounted player body. A mount's root is excluded.
-    bool referencePlayer = height && player && Read<int>(look, FieldAt("Core.Rendering.Look.EntityLook", "fhyt", 0x1C)) == 1 && playerHeight == 0;
+    bool referencePlayer = height && player && Read<int>(look, FieldAt("Core.Rendering.Look.EntityLook", "fkns", 0x1C)) == 1 && playerHeight == 0;
     if (referencePlayer) {
-        Ref children(api.Field(look, "fhyu"));
+        Ref children(api.Field(look, "fknt"));
         int riderSlot = 2;
         Obj rawRiders = nullptr;
         if (children.get() && api.Value<bool>(api.Call(children.get(), "TryGetValue", {&riderSlot, &rawRiders})) && rawRiders) {

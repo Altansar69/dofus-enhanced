@@ -57,7 +57,7 @@ std::string StoneLabel(const StoneType& stone) {
     return std::string(stone.name) + " (" + std::to_string(stone.power) + ")";
 }
 void RefreshInventory(uint64_t now) {
-    Ref inventory(module->FindService("fmo"));
+    Ref inventory(module->FindService("fos"));
     if (inventory.get() == state.inventory.get() && now < state.nextInventory) return;
     state.inventory = std::move(inventory);
     state.contents = state.inventory.get() ? ReadInventory(state.inventory.get()) : InventorySnapshot{};
@@ -103,7 +103,7 @@ void TryEquip(bool automatic) {
             state.clickable = false; state.nextInventory = 0; return;
         }
         if (automatic && !state.autoAttempts.Allowed(fresh.fightIdentity, required->genericId)) return;
-        Ref inventory(module->FindService("fmo"));
+        Ref inventory(module->FindService("fos"));
         if (!inventory.get() || inventory.get() != state.inventory.get()) { state.clickable = false; return; }
         const auto contents = ReadInventory(inventory.get());
         const auto selected = SelectStone(*required, contents);

@@ -27,7 +27,7 @@ std::map<std::string, Type> classes;
 std::vector<std::unique_ptr<Object>> objects;
 std::map<GCHandle, Obj> handles;
 GCHandle nextHandle = 0x123456780000ULL;
-MethodInfo lookup{"vkq", 0x2723DF0}, fighter{"bamm", 0x1950980}, flags{"bajs", 0x193E4A0};
+MethodInfo lookup{"vxf", 0x27A66E0}, fighter{"bbcq", 0x19D0680}, flags{"bazw", 0x19CBB00};
 StepFn hook{};
 unsigned starts = 0, completions = 0, remembered = 0, getterCalls = 0;
 bool reenter = false, throwCompletion = false, throwLookup = false;
@@ -75,9 +75,9 @@ Klass Api::Class(const char*, const char*, const char* name) const { return fake
 Method Api::Find(Klass type, const char* name, int count) const {
     const auto& owner = static_cast<fake::Type*>(type)->name;
     // The fight entity check's own copies of the fighter lookup and the flags test.
-    if (owner == "evv" && std::string(name) == "bamm" && count == 2) return &fake::fighter;
-    if (owner == "EntityInfo" && std::string(name) == "bajs" && count == 1) return &fake::flags;
-    fake::Check(owner == "ebm" && std::string(name) == "vkq" && count == 1, "Unexpected animation method lookup");
+    if (owner == "exu" && std::string(name) == "bbcq" && count == 2) return &fake::fighter;
+    if (owner == "EntityInfo" && std::string(name) == "bazw" && count == 1) return &fake::flags;
+    fake::Check(owner == "edh" && std::string(name) == "vxf" && count == 1, "Unexpected animation method lookup");
     return &fake::lookup;
 }
 void* Api::Native(Method method, uintptr_t rva) const {
@@ -85,7 +85,7 @@ void* Api::Native(Method method, uintptr_t rva) const {
     return reinterpret_cast<void*>(rva);
 }
 void* Api::NativeAt(uintptr_t rva) const {
-    fake::Check(rva == 0x2044380, "Unexpected completion RVA");
+    fake::Check(rva == 0x20FDA80, "Unexpected completion RVA");
     return reinterpret_cast<void*>(fake::Complete);
 }
 Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) const {
@@ -93,14 +93,14 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) cons
     auto name = static_cast<const MethodInfo*>(method)->name;
     if (throwLookup) throw std::runtime_error("Membership lookup failed before dispatch");
     const auto parameters = args.begin();
-    if (name == "bajs") {
+    if (name == "bazw") {
         Check(args.size() == 1 && *static_cast<int*>(parameters[0]) == 1, "Wrong fighter flag");
         return Box(Get(self).boolean);
     }
     auto found = Get(self).entries.find(*static_cast<int64_t*>(parameters[0]));
     auto result = found == Get(self).entries.end() ? nullptr : found->second;
-    if (name == "vkq") { Check(args.size() == 1, "Wrong entity lookup ABI"); return result; }
-    Check(name == "bamm" && args.size() == 2, "Wrong fighter lookup ABI");
+    if (name == "vxf") { Check(args.size() == 1, "Wrong entity lookup ABI"); return result; }
+    Check(name == "bbcq" && args.size() == 2, "Wrong fighter lookup ABI");
     *static_cast<Obj*>(parameters[1]) = result;
     return Box(result != nullptr);
 }
@@ -123,11 +123,11 @@ AnimationStepKind ClassifyAnimationStep(managed::Obj) { return fake::kind; }
 void RememberSkippedAnimation(managed::Obj) { ++fake::remembered; }
 void ClearInstantWaits() {}
 void AddNativeHook(uintptr_t rva, void* replacement, void** original) {
-    if (rva == 0x206A040) {
+    if (rva == 0x2125EC0) {
         fake::hook = reinterpret_cast<fake::StepFn>(replacement);
         *original = reinterpret_cast<void*>(fake::Original);
     } else {
-        fake::Check(rva == 0x38C85D0, "Unexpected hook RVA");
+        fake::Check(rva == 0x3452B30, "Unexpected hook RVA");
         *original = reinterpret_cast<void*>(fake::OriginalGetter);
     }
 }
@@ -144,7 +144,7 @@ int main() {
         state.features = std::make_unique<Features>();
         state.features->fighterTryGet = &fighter; state.features->flagsTest = &flags;
         state.features->lookAnimatedEntityClass = Class("AnimatedEntity");
-        state.features->lookEntityRegistryClass = Class("evv");
+        state.features->lookEntityRegistryClass = Class("exu");
         // Each part installs alone; the skip refuses to without the fight entity check.
         bool refused = false;
         try { InstallAnimationSkip(); } catch (const std::runtime_error&) { refused = true; }
@@ -154,16 +154,16 @@ int main() {
         Check(hook && FightEntityCheckAvailable(), "Every animation part installed");
         state.ready = true; state.servicesReady = true;
         Check(state.features->lookAnimatedEntityClass==Class("AnimatedEntity") &&
-              state.features->lookEntityRegistryClass==Class("evv"),
+              state.features->lookEntityRegistryClass==Class("exu"),
               "Animation installation must not overwrite the appearance registry classes");
-        auto fight = Make("fxc"), aggregate = Make("fyb"), rendered = Make("fxw");
-        auto registry = Make("ebm"), fighters = Make("evv"), entity = Make("AnimatedEntity"), info = Make("EntityInfo");
+        auto fight = Make("fzl"), aggregate = Make("gal"), rendered = Make("gaf");
+        auto registry = Make("edh"), fighters = Make("exu"), entity = Make("AnimatedEntity"), info = Make("EntityInfo");
         constexpr int64_t id = -900123456789LL;
         Put(fight, 0xB0, true); Put(fight, 0x18, aggregate); Put(aggregate, 0x58, fighters);
-        Put(aggregate, 0x68, rendered); Put(rendered, 0x150, registry); Put(entity, 0x1C8, id);
+        Put(aggregate, 0x68, rendered); Put(rendered, 0x150, registry); Put(entity, 0x210, id);
         Get(registry).entries[id] = entity; Get(fighters).entries[id] = info; Get(info).boolean = true;
         state.fight.reset(fight);
-        auto NewStep = [&] { auto step = Make("gpy"); Put(step, 0x78, entity); return step; };
+        auto NewStep = [&] { auto step = Make("gsu"); Put(step, 0x78, entity); return step; };
         auto Reset = [&] { starts = completions = remembered = getterCalls = 0; reenter = throwCompletion = throwLookup = false; nestedStep = nullptr; state.stopRequested = false; kind = AnimationStepKind::Ordinary; };
         auto Toggles = [&](unsigned mask) {
             for (size_t i = 0; i < std::size(AnimationToggles); ++i) state.settings.*AnimationToggles[i] = ((mask >> i) & 1) != 0;
@@ -229,7 +229,7 @@ int main() {
         // exactly when its toggle is ticked; any other read keeps the account value.
         auto option = Make("AccountOptionJson`1");
         state.spellEffectsOption.reset(option);
-        const uintptr_t callers[] = {0x1EBC4CC, 0x26E11AD, 0x26F17AA, 0x1EBC4C7, 0x26E11A8, 0x26F17AB, 0x38C85D0};
+        const uintptr_t callers[] = {0x1F54BAC, 0x2740BC0, 0x2770FFF, 0x1F54BA7, 0x2740BBB, 0x2771000, 0x3452B30};
         for (unsigned mask = 0; mask < 64; ++mask) for (auto caller : callers) for (int account : {0, 1}) {
             Reset(); Toggles(mask); accountValue = static_cast<unsigned char>(account);
             unsigned char result = 0xAA;
@@ -239,15 +239,15 @@ int main() {
         }
         Reset(); state.settings.ApplyLegacyAnimationMode(1); accountValue = 1;
         unsigned char result = 0xAA;
-        OptionGetterAt(Make("OtherOption"), &result, nullptr, gameBase + 0x1EBC4CC);
+        OptionGetterAt(Make("OtherOption"), &result, nullptr, gameBase + 0x1F54BAC);
         Check(getterCalls == 1 && result == 1, "Another option's read keeps its value");
         Put(fight, 0xB0, false); result = 0xAA;
-        OptionGetterAt(option, &result, nullptr, gameBase + 0x26F17AA);
+        OptionGetterAt(option, &result, nullptr, gameBase + 0x2770FFF);
         Check(result == 1, "Out of combat the account value stays"); Put(fight, 0xB0, true);
         state.stopRequested = true; result = 0xAA;
-        OptionGetterAt(option, &result, nullptr, gameBase + 0x26E11AD);
+        OptionGetterAt(option, &result, nullptr, gameBase + 0x2740BC0);
         Check(result == 1, "A stopping module keeps the account value"); state.stopRequested = false;
-        OptionGetterAt(option, nullptr, nullptr, gameBase + 0x1EBC4CC);
+        OptionGetterAt(option, nullptr, nullptr, gameBase + 0x1F54BAC);
         Check(getterCalls == 4, "Every read runs the native getter once, even without a result buffer");
         module = nullptr;
         std::cout << "PASS: actual animation hooks for all 64 toggle combinations x step provenance (skip, waiter release), "

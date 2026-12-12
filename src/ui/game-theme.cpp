@@ -1,7 +1,7 @@
 #include "ui/game-theme.hpp"
 #include "core/module.hpp"
 
-// As the game's own reads (eqr.yvl, OptionGeneralUi.CreateThemeCategory):
+// As the game's own reads (esp.zli, OptionGeneralUi.CreateThemeCategory):
 // the options service's DofusOptionsContainer, its currentTheme (a
 // SharedOptionJson<Int32>), its value (OptionJson.get_property, guarded).
 int ReadGameTheme() {

@@ -68,10 +68,10 @@ template<class T> Obj Box(T value, const char* type = "Box") {
 }
 Obj String(const std::string& text) { auto result = Make("String"); Get(result).text = text; return result; }
 int64_t& Slot(Obj object, const char* name) { return Get(object).slots[name][0]; }
-// fgf's stored fill and outline (dtvm, dtvn, written by befi and befk), which
+// fil's stored fill and outline (dtvm, dtvn, written by befi and befk), which
 // its vertices show.
-void SetFill(Obj shape, const archiZones::Color& c) { Get(shape).fill = c; std::memcpy(Get(shape).slots["dtvm"].data(), &c, sizeof c); }
-void SetLine(Obj shape, const archiZones::Color& c) { Get(shape).line = c; std::memcpy(Get(shape).slots["dtvn"].data(), &c, sizeof c); }
+void SetFill(Obj shape, const archiZones::Color& c) { Get(shape).fill = c; std::memcpy(Get(shape).slots["dvrr"].data(), &c, sizeof c); }
+void SetLine(Obj shape, const archiZones::Color& c) { Get(shape).line = c; std::memcpy(Get(shape).slots["dvrs"].data(), &c, sizeof c); }
 archiZones::Color Stored(Obj shape, const char* field) { archiZones::Color c{}; std::memcpy(&c, Get(shape).slots[field].data(), sizeof c); return c; }
 void Detach(Obj child) {
     auto parent = Get(child).fields["parent"];
@@ -131,13 +131,13 @@ uint64_t clock = 5'000'000;
 std::map<Obj, std::pair<int, float>> resolvedStyles;
 
 Obj Layer(Obj view, int fia) {
-    if (fia == -1) return Get(view).fields.at("dugq");
+    if (fia == -1) return Get(view).fields.at("dwcn");
     auto& layer = Get(view).layers[fia];
-    if (!layer) { layer = Make("VisualElement"); Get(layer).name = "layer" + std::to_string(fia); Add(Get(view).fields.at("dugq"), layer); }
+    if (!layer) { layer = Make("VisualElement"); Get(layer).name = "layer" + std::to_string(fia); Add(Get(view).fields.at("dwcn"), layer); }
     return layer;
 }
 Obj Registry(Obj view, int world) {
-    auto& inner = Get(Get(view).fields.at("<duic>k__BackingField")).intKeys[world];
+    auto& inner = Get(Get(view).fields.at("<dwdx>k__BackingField")).intKeys[world];
     if (!inner) inner = Make("Dictionary");
     return inner;
 }
@@ -146,23 +146,23 @@ Obj Registry(Obj view, int world) {
 // shape (isFixed false) is built transparent, a fixed one opaque.
 void CompleteShapes() {
     for (const auto& c : pendingCreations) {
-        auto shape = Make("fgf"), root = Make("VisualElement");
+        auto shape = Make("fil"), root = Make("VisualElement");
         auto parent = Layer(c.view, c.fia);
-        Get(shape).fields["<dtwe>k__BackingField"] = root;
-        Get(shape).fields["<dtwq>k__BackingField"] = parent;
+        Get(shape).fields["<dvsj>k__BackingField"] = root;
+        Get(shape).fields["<dvsv>k__BackingField"] = parent;
         SetFill(shape, c.fill);
         SetLine(shape, c.line);
         Get(shape).ints["fixed"] = c.flag ? 1 : 0;
         const Vec3 scale{.6f, .6f, .6f};
-        std::memcpy(Get(shape).slots["dtvo"].data(), &scale, sizeof(scale));
+        std::memcpy(Get(shape).slots["dvrt"].data(), &scale, sizeof(scale));
         const float one = 1.0f; // the constructor's hover factors
-        std::memcpy(Get(shape).slots["dtvk"].data(), &one, sizeof one);
-        std::memcpy(Get(shape).slots["dtvl"].data(), &one, sizeof one);
+        std::memcpy(Get(shape).slots["dvrp"].data(), &one, sizeof one);
+        std::memcpy(Get(shape).slots["dvrq"].data(), &one, sizeof one);
         SetStyle(root, "display", 0);
         SetStyle(root, "opacity", c.flag ? 1.0f : 0.0f);
         Get(root).bounds = {-300, -200, 1600, 1200};
         Add(parent, root);
-        const int world = static_cast<int>(Slot(Get(c.view).fields.at("<dugi>k__BackingField"), "id"));
+        const int world = static_cast<int>(Slot(Get(c.view).fields.at("<dwcf>k__BackingField"), "id"));
         Get(Registry(c.view, world)).stringKeys[c.name] = shape;
     }
     pendingCreations.clear();
@@ -173,7 +173,7 @@ float FloatSlot(Obj object, const char* name) { float value = 0; std::memcpy(&va
 // ancestor.
 bool Pickable(Obj shape) {
     if (Get(shape).ints["fixed"]) return false;
-    const Obj root = Get(shape).fields.at("<dtwe>k__BackingField");
+    const Obj root = Get(shape).fields.at("<dvsj>k__BackingField");
     if (Get(root).ints.contains("picking") && Get(root).ints.at("picking") == 1) return false;
     for (Obj node = root; node; node = Get(node).fields["parent"]) if (!Shown(node)) return false;
     return true;
@@ -181,7 +181,7 @@ bool Pickable(Obj shape) {
 archiZones::Color Scaled(const archiZones::Color& c, float k, float l, bool up) {
     return up ? archiZones::Color{c.r * k, c.g * k, c.b * k, c.a * l} : archiZones::Color{c.r / k, c.g / k, c.b / k, c.a / l};
 }
-// fgf.befs and fgf.befr as the game runs them (UI Toolkit: a leave only after
+// fil.bewr and fil.bewq as the game runs them (UI Toolkit: a leave only after
 // an enter): the stored outline scaled by (k, k, k, l) on enter and divided back
 // on leave; with the constructor's l = 1 the shape fades in and out (opacity),
 // otherwise its stored fill is scaled too.
@@ -189,26 +189,26 @@ void Hover(Obj shape, bool enter) {
     auto& o = Get(shape);
     if (enter == (o.ints["hovered"] != 0) || (enter && !Pickable(shape))) return;
     o.ints["hovered"] = enter ? 1 : 0;
-    const float k = FloatSlot(shape, "dtvk"), l = FloatSlot(shape, "dtvl");
-    SetLine(shape, Scaled(Stored(shape, "dtvn"), k, l, enter));
-    if (l == 1.0f) SetStyle(o.fields.at("<dtwe>k__BackingField"), "opacity", enter ? 1.0f : 0.0f);
-    else SetFill(shape, Scaled(Stored(shape, "dtvm"), k, l, enter));
+    const float k = FloatSlot(shape, "dvrp"), l = FloatSlot(shape, "dvrq");
+    SetLine(shape, Scaled(Stored(shape, "dvrs"), k, l, enter));
+    if (l == 1.0f) SetStyle(o.fields.at("<dvsj>k__BackingField"), "opacity", enter ? 1.0f : 0.0f);
+    else SetFill(shape, Scaled(Stored(shape, "dvrr"), k, l, enter));
 }
 void PointerEnter(Obj shape) { Hover(shape, true); }
 void PointerLeave(Obj shape) { Hover(shape, false); }
-// The game's zoom (fhw.bers, then beso): the map content sized in pixels, then
+// The game's zoom (fkb.bfil, then beso): the map content sized in pixels, then
 // every registered shape's stored parent sized 100 % and the shape put back in it.
 void Zoom(Obj view, float width, float height) {
-    const Obj root = Get(view).fields.at("dugq");
+    const Obj root = Get(view).fields.at("dwcn");
     SetStyle(root, "width", LengthValue{width, 0});
     SetStyle(root, "height", LengthValue{height, 0});
-    const int world = static_cast<int>(Slot(Get(view).fields.at("<dugi>k__BackingField"), "id"));
+    const int world = static_cast<int>(Slot(Get(view).fields.at("<dwcf>k__BackingField"), "id"));
     for (const auto& [name, shape] : Get(Registry(view, world)).stringKeys) {
-        const Obj parent = Get(shape).fields["<dtwq>k__BackingField"];
+        const Obj parent = Get(shape).fields["<dvsv>k__BackingField"];
         if (!parent) continue;
         SetStyle(parent, "width", LengthValue{100, 1});
         SetStyle(parent, "height", LengthValue{100, 1});
-        const Obj shapeRoot = Get(shape).fields.at("<dtwe>k__BackingField");
+        const Obj shapeRoot = Get(shape).fields.at("<dvsj>k__BackingField");
         Detach(shapeRoot);
         Add(parent, shapeRoot);
     }
@@ -225,10 +225,10 @@ void StylePass() {
         resolvedStyles[object.get()] = value;
     }
 }
-// The game showing a world (fhw.besm): every registered shape hidden.
+// The game showing a world (fkb.bfjf): every registered shape hidden.
 void HideAll(Obj view) {
-    for (const auto& [world, inner] : Get(Get(view).fields.at("<duic>k__BackingField")).intKeys)
-        for (const auto& [name, shape] : Get(inner).stringKeys) SetStyle(Get(shape).fields.at("<dtwe>k__BackingField"), "display", 1);
+    for (const auto& [world, inner] : Get(Get(view).fields.at("<dwdx>k__BackingField")).intKeys)
+        for (const auto& [name, shape] : Get(inner).stringKeys) SetStyle(Get(shape).fields.at("<dvsj>k__BackingField"), "display", 1);
 }
 
 Obj Invoke(Method method, Obj self, std::initializer_list<void*> arguments) {
@@ -257,12 +257,12 @@ Obj Invoke(Method method, Obj self, std::initializer_list<void*> arguments) {
         return Get(data).fields.at(m.name);
     }
     auto& o = Get(self);
-    if (t == "fhi") {
-        if (m.name == "bejv") { const int mode = *static_cast<int*>(args[0]); leaves.push_back(mode); Slot(self, "dubo") = mode == Slot(self, "dubo") ? 0 : mode; return nullptr; }
-        if (m.name == "beki") { moves.emplace_back(*static_cast<int*>(args[0]), *static_cast<int*>(args[1])); return Box(uint8_t(0)); }
-        if (m.name == "belb") { const int world = *static_cast<int*>(args[0]); worldSwitches.push_back(world); Slot(bigWorld, "id") = world; return nullptr; }
+    if (t == "fjo") {
+        if (m.name == "bfau") { const int mode = *static_cast<int*>(args[0]); leaves.push_back(mode); Slot(self, "dvxt") = mode == Slot(self, "dvxt") ? 0 : mode; return nullptr; }
+        if (m.name == "bfbh") { moves.emplace_back(*static_cast<int*>(args[0]), *static_cast<int*>(args[1])); return Box(uint8_t(0)); }
+        if (m.name == "bfca") { const int world = *static_cast<int*>(args[0]); worldSwitches.push_back(world); Slot(bigWorld, "id") = world; return nullptr; }
     }
-    if (m.name == "besn") {
+    if (m.name == "bfjg") {
         Creation c{self, *static_cast<int*>(args[0]), *static_cast<int*>(args[1]), *static_cast<archiZones::Color*>(args[2]),
             *static_cast<archiZones::Color*>(args[3]), *static_cast<float*>(args[4]), Get(static_cast<Obj>(args[5])).text,
             *static_cast<bool*>(args[6]), *static_cast<int*>(args[7])};
@@ -270,17 +270,17 @@ Obj Invoke(Method method, Obj self, std::initializer_list<void*> arguments) {
         pendingCreations.push_back(c);
         return Box(0, "UniTask");
     }
-    if (m.name == "bexb") return Layer(self, *static_cast<int*>(args[0]));
-    if (m.name == "befi") { SetFill(self, *static_cast<archiZones::Color*>(args[0])); ++o.paints; return nullptr; }
-    if (m.name == "befk") { SetLine(self, *static_cast<archiZones::Color*>(args[0])); return nullptr; }
-    if (m.name == "befo") { o.hover = *static_cast<bool*>(args[0]); return nullptr; }
-    if (m.name == "bege") {
-        Add(static_cast<Obj>(args[0]), o.fields.at("<dtwe>k__BackingField"));
-        o.fields["<dtwq>k__BackingField"] = static_cast<Obj>(args[0]);
+    if (m.name == "bfnt") return Layer(self, *static_cast<int*>(args[0]));
+    if (m.name == "bewh") { SetFill(self, *static_cast<archiZones::Color*>(args[0])); ++o.paints; return nullptr; }
+    if (m.name == "bewj") { SetLine(self, *static_cast<archiZones::Color*>(args[0])); return nullptr; }
+    if (m.name == "bewn") { o.hover = *static_cast<bool*>(args[0]); return nullptr; }
+    if (m.name == "bexd") {
+        Add(static_cast<Obj>(args[0]), o.fields.at("<dvsj>k__BackingField"));
+        o.fields["<dvsv>k__BackingField"] = static_cast<Obj>(args[0]);
         return nullptr;
     }
-    if (m.name == "begd") { Check(!o.disposed, "Shape disposed twice"); o.disposed = true; Detach(o.fields.at("<dtwe>k__BackingField")); return nullptr; }
-    if (m.name == "begr") { Check(t == "fgh", "begr is fgh's"); SetStyle(o.fields.at("<dtwe>k__BackingField"), "opacity", 1.0f); ++o.reveals; return nullptr; }
+    if (m.name == "bexc") { Check(!o.disposed, "Shape disposed twice"); o.disposed = true; Detach(o.fields.at("<dvsj>k__BackingField")); return nullptr; }
+    if (m.name == "bexq") { Check(t == "fin", "begr is fgh's"); SetStyle(o.fields.at("<dvsj>k__BackingField"), "opacity", 1.0f); ++o.reveals; return nullptr; }
     if (m.name == "MarkDirtyRepaint") { ++o.repaints; return nullptr; }
     if (m.name == "get_worldBound") return Box(o.bounds, "Rect");
     // The resolved style (one cached ResolvedStyleAccess per element): the
@@ -417,7 +417,7 @@ Module* module = nullptr;
 Module::Module(std::filesystem::path) : features(nullptr), ui(nullptr) {}
 managed::Obj Module::FindService(const char* name) const {
     const std::string service(name);
-    return service == "fng" ? fake::character : service == "fkc" ? fake::service : nullptr;
+    return service == "fpk" ? fake::character : service == "fmh" ? fake::service : nullptr;
 }
 void Log(const std::string& text) { fake::logs.push_back(text); }
 void AddHook(managed::Method, uintptr_t, void*, void**) { ++fake::hooks; throw std::runtime_error("The Ocre zones must never hook a native method"); }
@@ -462,16 +462,16 @@ void Init() {
     };
     api.field_get_offset = [](void* field) -> size_t { return *static_cast<size_t*>(field); };
     for (const auto* name : {"Box", "Length", "StyleValue", "CartographyMapUIBinding", "UniTask", "Rect"}) Class(name)->value = true;
-    Class("CartographyMapView")->parent = Class("fhw");
-    Class("fgf")->parent = Class("fgg");
-    Class("fgg")->parent = Class("fgh");
+    Class("CartographyMapView")->parent = Class("fkb");
+    Class("fil")->parent = Class("fim");
+    Class("fim")->parent = Class("fin");
     offsets = {
-        {{"fhi", "dtzx"}, 0x408}, {{"fhi", "dtzy"}, 0x410}, {{"fhi", "dtzz"}, 0x418}, {{"fhi", "dubo"}, 0x52C}, {{"fhi", "ducm"}, 0x5D0},
-        {{"fhw", "<dugf>k__BackingField"}, 0x20}, {{"fhw", "<dugh>k__BackingField"}, 0x30},
-        {{"fhw", "dugq"}, 0x68}, {{"fhw", "dugv"}, 0x90}, {{"fhw", "dugy"}, 0xA8}, {{"fhw", "<dugi>k__BackingField"}, 0x38},
-        {{"fhw", "<duic>k__BackingField"}, 0x160}, {{"fhk", "dueo"}, 0x98}, {{"WorldMapData", "id"}, 0x10},
-        {{"fgh", "<dtwe>k__BackingField"}, 0x10}, {{"fgh", "<dtwq>k__BackingField"}, 0x58}, {{"fgf", "dtvo"}, 0xE0},
-        {{"fgf", "dtvk"}, 0xB8}, {{"fgf", "dtvl"}, 0xBC}, {{"fgf", "dtvm"}, 0xC0}, {{"fgf", "dtvn"}, 0xD0},
+        {{"fjo", "dvwc"}, 0x408}, {{"fjo", "dvwd"}, 0x410}, {{"fjo", "dvwe"}, 0x418}, {{"fjo", "dvxt"}, 0x52C}, {{"fjo", "dvyr"}, 0x5D0},
+        {{"fkb", "<dwcc>k__BackingField"}, 0x20}, {{"fkb", "<dwce>k__BackingField"}, 0x30},
+        {{"fkb", "dwcn"}, 0x68}, {{"fkb", "dwcs"}, 0x90}, {{"fkb", "dwcv"}, 0xA8}, {{"fkb", "<dwcf>k__BackingField"}, 0x38},
+        {{"fkb", "<dwdx>k__BackingField"}, 0x150}, {{"fjq", "dwat"}, 0x98}, {{"WorldMapData", "id"}, 0x10},
+        {{"fin", "<dvsj>k__BackingField"}, 0x10}, {{"fin", "<dvsv>k__BackingField"}, 0x58}, {{"fil", "dvrt"}, 0xE0},
+        {{"fil", "dvrp"}, 0xB8}, {{"fil", "dvrq"}, 0xBC}, {{"fil", "dvrr"}, 0xC0}, {{"fil", "dvrs"}, 0xD0},
         {{"MonsterData", "subareas"}, 0x50},
         {{"SubAreaData", "mapIds"}, 0x20}, {{"SubAreaData", "shape"}, 0x30}, {{"SubAreaData", "level"}, 0x40},
         {{"SubAreaData", "displayOnWorldMap"}, 0x46}, {{"SubAreaData", "dungeonId"}, 0x98}, {{"DungeonData", "entranceMapId"}, 0x28},
@@ -493,10 +493,10 @@ Obj MakeView(const char* type, Obj& root, Obj& world, int worldId) {
     world = Make("WorldMapData");
     Slot(world, "id") = worldId;
     auto registry = Make("IntDictionary");
-    Get(view).fields = {{"dugq", root}, {"dugv", service}, {"dugy", character}, {"<dugi>k__BackingField", world}, {"<duic>k__BackingField", registry}};
+    Get(view).fields = {{"dwcn", root}, {"dwcs", service}, {"dwcv", character}, {"<dwcf>k__BackingField", world}, {"<dwdx>k__BackingField", registry}};
     const double zoom = .6, base = 1.0;
-    std::memcpy(&Slot(view, "<dugf>k__BackingField"), &zoom, sizeof zoom);
-    std::memcpy(&Slot(view, "<dugh>k__BackingField"), &base, sizeof base);
+    std::memcpy(&Slot(view, "<dwcc>k__BackingField"), &zoom, sizeof zoom);
+    std::memcpy(&Slot(view, "<dwce>k__BackingField"), &base, sizeof base);
     Layer(view, 0); Layer(view, 6); Layer(view, 24); // native layers, map icons above the first
     return view;
 }
@@ -542,18 +542,18 @@ struct Scenario {
         owner.compositor.reset(Make("Compositor"));
         owner.settings.archiZonesMap = false; owner.settings.archiZonesMiniMap = false;
         character = Make("Character");
-        service = Make("fhk");
+        service = Make("fjq");
         viewsDictionary = Make("IntDictionary");
-        Get(service).fields["dueo"] = viewsDictionary;
+        Get(service).fields["dwat"] = viewsDictionary;
         bigView = MakeView("CartographyMapView", bigRoot, bigWorld, 1);
-        miniView = MakeView("fhw", miniRoot, miniWorld, 1);
+        miniView = MakeView("fkb", miniRoot, miniWorld, 1);
         Get(viewsDictionary).intKeys = {{0, miniView}, {1, bigView}};
         // A native anomaly shape already registered: never touched.
-        nativeShape = Make("fgf");
-        Get(nativeShape).fields["<dtwe>k__BackingField"] = Make("VisualElement");
+        nativeShape = Make("fil");
+        Get(nativeShape).fields["<dvsj>k__BackingField"] = Make("VisualElement");
         Get(Registry(bigView, 1)).stringKeys["anomaly_shape99"] = nativeShape;
         // The map window, its root and its mode column (CartographyMapUI).
-        window = Make("fhi");
+        window = Make("fjo");
         cartoRoot = Make("VisualElement");
         Get(cartoRoot).fields["panel"] = Make("Panel");
         buttons = Make("VisualElement");
@@ -564,9 +564,9 @@ struct Scenario {
         Get(bindingData).fields = {{"get_ctr_worldmapButtons", buttons}, {"get_btn_conquest", conquest}};
         auto binding = Make("CartographyMapUIBinding");
         std::memcpy(Get(binding).data.data(), &bindingData, sizeof(Obj));
-        Get(window).fields = {{"dzyi", binding}, {"dzyj", cartoRoot}, {"dtzy", character}, {"dtzz", service}, {"ducm", bigView}};
-        Slot(window, "dtzx") = 1;
-        Slot(window, "dubo") = 0;
+        Get(window).fields = {{"ebxm", binding}, {"ebxn", cartoRoot}, {"dvwd", character}, {"dvwe", service}, {"dvyr", bigView}};
+        Slot(window, "dvwc") = 1;
+        Slot(window, "dvxt") = 0;
         cartographyWindow = window;
         // The game's data.
         subRoot = Make("SubAreasDataRoot");
@@ -652,13 +652,13 @@ const archiZones::Row& RowOf(int zone) {
 // Our shapes registered in a view's registry for its world: zone id -> shape.
 std::map<int, Obj> Shapes(Obj view) {
     std::map<int, Obj> shapes;
-    const int world = static_cast<int>(Slot(Get(view).fields.at("<dugi>k__BackingField"), "id"));
+    const int world = static_cast<int>(Slot(Get(view).fields.at("<dwcf>k__BackingField"), "id"));
     for (const auto& [name, shape] : Get(Registry(view, world)).stringKeys)
         if (name.starts_with("dofus_miniatures_ocre_")) shapes[std::stoi(name.substr(22))] = shape;
     return shapes;
 }
 std::set<int> Ids(const std::map<int, Obj>& shapes) { std::set<int> ids; for (const auto& [id, _] : shapes) ids.insert(id); return ids; }
-Obj RootOf(Obj shape) { return Get(shape).fields.at("<dtwe>k__BackingField"); }
+Obj RootOf(Obj shape) { return Get(shape).fields.at("<dvsj>k__BackingField"); }
 // Seen on the map: displayed and opaque (the game builds hover shapes transparent).
 bool Visible(Obj shape) { auto root = RootOf(shape); return Shown(root) && StyleFloat(root, "opacity") > .99f; }
 bool Near(float a, float b) { return std::abs(a - b) < 0.002f; }
@@ -749,18 +749,18 @@ void InstallNoHooks() {
     InstallArchiZones();
     Check(archiZones::installed && hooks == 0, "Installed without any hook of its own");
     Check(buttonHandler == archiZones::ButtonClick && rowHandler == archiZones::RowClick, "Clicks come from the shared native click handlers");
-    Check(guards.at("fhw.besn") == 0x1BE1430 && guards.at("fhi.bejv") == 0x1BAA520 && guards.at("fhi.beki") == 0x1BAC280 &&
-        guards.at("fhi.belb") == 0x1BAF150 && guards.at("CartographyMapUIBinding.get_btn_conquest") == 0x2E689A0 &&
-        guards.at("CartographyMapUIBinding.get_ctr_worldmapButtons") == 0x2E6A7D0 && guards.at("fgg.bege") == 0x1C29890 &&
-        guards.at("fgg.begd") == 0x1C29720 && guards.at("fgf.befi") == 0x1BA1CC0 && guards.at("fgf.befk") == 0x1BA1DA0 &&
-        guards.at("fgf.befo") == 0x1BA1FD0 && guards.at("SubAreasDataRoot.GetSubAreaById") == 0x7C27E0 &&
-        guards.at("MonsterData.GetById") == 0x7D8E30 && guards.at("WindowFigma.get_closeButton") == 0x178A930 &&
-        guards.at("TableColumnHeader.set_state") == 0x1777290, "Exact verified native contracts");
-    Check(guards.at("fgh.begr") == 0x1C2B070 && guards.at("VisualElement.MarkDirtyRepaint") == 0x55AD380 &&
-        guards.at("VisualElement.get_worldBound") == 0x55BF4A0 && !guards.contains("VisualElement.get_childCount") &&
-        guards.at("DofusIcon..ctor") == 0x17005C0 && guards.at("DofusIcon.set_icon") == 0x1700E70 &&
-        guards.at("VisualElement.get_resolvedStyle") == 0x55BEAC0 && guards.at("ResolvedStyleAccess.get_display") == 0x55A1070 &&
-        guards.at("ResolvedStyleAccess.get_opacity") == 0x55A14B0,
+    Check(guards.at("fkb.bfjg") == 0x1C65D70 && guards.at("fjo.bfau") == 0x1C2C640 && guards.at("fjo.bfbh") == 0x1C2E420 &&
+        guards.at("fjo.bfca") == 0x1C31350 && guards.at("CartographyMapUIBinding.get_btn_conquest") == 0x2F3BD90 &&
+        guards.at("CartographyMapUIBinding.get_ctr_worldmapButtons") == 0x2F3DBC0 && guards.at("fim.bexd") == 0x1C1DBD0 &&
+        guards.at("fim.bexc") == 0x1C1D9E0 && guards.at("fil.bewh") == 0x1C1BA60 && guards.at("fil.bewj") == 0x1C1BB40 &&
+        guards.at("fil.bewn") == 0x1C1BD70 && guards.at("SubAreasDataRoot.GetSubAreaById") == 0x7B2640 &&
+        guards.at("MonsterData.GetById") == 0x7C88D0 && guards.at("WindowFigma.get_closeButton") == 0x180F050 &&
+        guards.at("TableColumnHeader.set_state") == 0x17DE990, "Exact verified native contracts");
+    Check(guards.at("fin.bexq") == 0x1C1EFC0 && guards.at("VisualElement.MarkDirtyRepaint") == 0x50DE570 &&
+        guards.at("VisualElement.get_worldBound") == 0x50F0690 && !guards.contains("VisualElement.get_childCount") &&
+        guards.at("DofusIcon..ctor") == 0x179B5E0 && guards.at("DofusIcon.set_icon") == 0x179BE90 &&
+        guards.at("VisualElement.get_resolvedStyle") == 0x50EFCB0 && guards.at("ResolvedStyleAccess.get_display") == 0x50D2260 &&
+        guards.at("ResolvedStyleAccess.get_opacity") == 0x50D26A0,
         "The reveal, the repaint, the probe and the detail's icons are verified too");
     // Every RVA verified here has a 16-byte guard in the shared table.
     for (const auto& [name, rva] : guards)
@@ -809,11 +809,11 @@ void SquareFollowsOption() {
 void ModePanelAndData() {
     Scenario s;
     s.owner.settings.archiZonesMap = true;
-    Slot(window, "dubo") = 1; // the game's anomaly mode is on
+    Slot(window, "dvxt") = 1; // the game's anomaly mode is on
     Pump(1);
     Check(buttonHandler(Square()), "The square's native click is ours");
     Pump(1);
-    Check(archiZones::active && leaves == std::vector<int>{0} && Slot(window, "dubo") == 0,
+    Check(archiZones::active && leaves == std::vector<int>{0} && Slot(window, "dvxt") == 0,
         "Entering Ocre leaves the anomaly mode the way its window's close button does");
     Check(LastLog("ARCHI_ZONES_MODE") == "ARCHI_ZONES_MODE on", "Mode logged");
     auto panel = PanelWindow();
@@ -869,7 +869,7 @@ void Activate(Scenario& s) {
 }
 // The r111 failure: every shape created, registered, adopted and displayed, but
 // left transparent by the game's constructor (isFixed false). Now each one is
-// revealed the game's way (fgh.begr) and checked again at every pump.
+// revealed the game's way (fin.bexq) and checked again at every pump.
 void ShapesAreVisible() {
     Scenario s;
     Activate(s);
@@ -884,7 +884,7 @@ void ShapesAreVisible() {
         Check(Visible(shape), "Zone " + std::to_string(id) + " seen: displayed and opaque");
         Check(Get(shape).reveals >= 1 && Get(shape).hover, "Revealed with fgh.begr; map info hover kept on the big map");
         Check(Get(RootOf(shape)).repaints >= 1, "Repainted after its colours were set");
-        Check(Near(FloatSlot(shape, "dtvk"), 1.2f) && Near(FloatSlot(shape, "dtvl"), 1.5f),
+        Check(Near(FloatSlot(shape, "dvrp"), 1.2f) && Near(FloatSlot(shape, "dvrq"), 1.5f),
             "The hover factors of the game's revealed zones (anomaly and search continuations)");
         const auto fill = Get(shape).fill, line = Get(shape).line;
         PointerEnter(shape);
@@ -893,14 +893,14 @@ void ShapesAreVisible() {
         Check(Visible(shape) && archiZones::Same(Get(shape).fill, fill) && archiZones::Same(Get(shape).line, line),
             "The mouse passing over a zone leaves it shown, its colours back (a highlight, not a fade out)");
     }
-    // The game hides every shape when it shows a world (fhw.besm): back at the next pump.
+    // The game hides every shape when it shows a world (fkb.bfjf): back at the next pump.
     HideAll(bigView);
     StylePass();
     for (const auto& [id, shape] : shapes) Check(!Visible(shape), "Hidden by the game");
     Pump(1);
     for (const auto& [id, shape] : shapes) Check(Visible(shape), "Every shape back after the game hid them");
     Check(LastLog("ARCHI_ZONES_RESHOW") == "ARCHI_ZONES_RESHOW view=big reason=display shapes=4", "The reshow logged");
-    // An opacity taken back (fgh.begs on our shapes) is restored too, the reshow log rate-limited.
+    // An opacity taken back (fin.bexr on our shapes) is restored too, the reshow log rate-limited.
     for (const auto& [id, shape] : shapes) SetStyle(RootOf(shape), "opacity", 0.0f);
     StylePass();
     Pump(1);
@@ -945,7 +945,7 @@ void MissingAndShapes() {
     const auto firstAt = std::find(rootChildren.begin(), rootChildren.end(), Get(bigView).layers.at(0)) - rootChildren.begin();
     Check(layerAt == 1 && firstAt == 2, "Above the map picture, just under the first native layer");
     for (const auto& [id, shape] : shapes)
-        Check(Get(RootOf(shape)).fields["parent"] == layer && Get(shape).fields.at("<dtwq>k__BackingField") == layer,
+        Check(Get(RootOf(shape)).fields["parent"] == layer && Get(shape).fields.at("<dvsv>k__BackingField") == layer,
             "Shapes in the mod's layer (the game's zoom rescale keeps them there)");
     // Bag unknown: counted as not in the bag; only the changed zones are repainted.
     const int paints20 = Get(shapes[20]).paints, paints10 = Get(shapes[10]).paints, paints60 = Get(shapes[60]).paints;
@@ -985,7 +985,7 @@ void MissingAndShapes() {
     Check(Ids(shapes) == std::set<int>{10, 20, 31, 60} && SameColor(Get(shapes[20]).fill, archiZones::CompleteBand, .28f) &&
         RowOf(20).countText == "0" && Rows().back() == 40 && Get(Get(Registry(bigView, 1)).stringKeys.at("anomaly_shape99")).disposed == false,
         "Zone 20 complete: recoloured Complet and listed with the complete zones; native shapes untouched");
-    Check(std::count_if(objects.begin(), objects.end(), [](const auto& o) { return o->type->name == "fgf" && o->disposed; }) == 0,
+    Check(std::count_if(objects.begin(), objects.end(), [](const auto& o) { return o->type->name == "fil" && o->disposed; }) == 0,
         "Nothing disposed: every zone stays coloured");
     // Ocre unknown again: nothing coloured at all.
     ocre.clear();
@@ -1232,11 +1232,11 @@ void Diagnostics() {
     Pump(40);
     Check(CountLogs("ARCHI_ZONES_SHAPES") == lines, "Nothing new: no new line");
     // The view no longer the session's: the reason is logged once, the shapes leave.
-    Get(bigView).fields["dugv"] = Make("OtherService");
+    Get(bigView).fields["dwcs"] = Make("OtherService");
     Pump(3);
     Check(LastLog("ARCHI_ZONES_FRAME") == "ARCHI_ZONES_FRAME view=big reason=services" && CountLogs("ARCHI_ZONES_FRAME") == 1 &&
         Shapes(bigView).empty(), "Frame failure logged once with its reason");
-    Get(bigView).fields["dugv"] = service;
+    Get(bigView).fields["dwcs"] = service;
     Pump(30);
     Check(LastLog("ARCHI_ZONES_SHAPES").find("shown=4") != std::string::npos &&
         LastLog("ARCHI_ZONES_SHAPES").find("first=frame:services") != std::string::npos, "Back, with the first failure kept");
@@ -1285,8 +1285,8 @@ void HighlightAndRecolour() {
     Pump(10);
     Check(SameColor(Get(z10).fill, 2, .35f) && CountLogs("ARCHI_ZONES_RECOLOUR") == 0, "Nothing to repair");
     // Colours a hover handler divided without scaling them first: painted again.
-    SetFill(z20, Scaled(Stored(z20, "dtvm"), 1.2f, 1.5f, false));
-    SetLine(z20, Scaled(Stored(z20, "dtvn"), 1.2f, 1.5f, false));
+    SetFill(z20, Scaled(Stored(z20, "dvrr"), 1.2f, 1.5f, false));
+    SetLine(z20, Scaled(Stored(z20, "dvrs"), 1.2f, 1.5f, false));
     Pump(1);
     Check(SameColor(Get(z20).fill, 0, .35f) && SameColor(Get(z20).line, 0, .8f) &&
         LastLog("ARCHI_ZONES_RECOLOUR") == "ARCHI_ZONES_RECOLOUR view=big zone=20 shapes=1", "Wrong colours painted again, logged");
@@ -1413,7 +1413,7 @@ void LeavingTheMode() {
     buttonHandler(Square());
     Pump(3);
     Check(archiZones::active && PanelWindow() && !Shapes(bigView).empty(), "The square enters it again");
-    Slot(window, "dubo") = 2; // the game's conquest mode chosen
+    Slot(window, "dvxt") = 2; // the game's conquest mode chosen
     Pump(2);
     Check(!archiZones::active && !PanelWindow() && Shapes(bigView).empty(), "Choosing Conquête leaves the Ocre mode");
     buttonHandler(Square());
@@ -1630,18 +1630,18 @@ void WorldChangeWhileCreating() {
 void ContractMismatchDisablesOnlyThis() {
     Scenario s;
     archiZones::installed = false;
-    offsets[{"fhi", "dubo"}] = 0x530;
+    offsets[{"fjo", "dvxt"}] = 0x530;
     InstallArchiZones();
-    offsets[{"fhi", "dubo"}] = 0x52C;
+    offsets[{"fjo", "dvxt"}] = 0x52C;
     Check(!archiZones::installed && !logs.empty() && logs.back().starts_with("ARCHI_ZONES_DISABLED"), "A field mismatch disables only the Ocre zones");
     s.owner.settings.archiZonesMap = s.owner.settings.archiZonesMiniMap = true;
     calls = 0;
     TickArchiZones();
     RestoreArchiZones();
     Check(calls == 0 && !ArchiZonesCleanupPending(), "Disabled: inert");
-    failMethod = "begr";
+    failMethod = "bexq";
     InstallArchiZones();
-    Check(!archiZones::installed && logs.back().find("begr") != std::string::npos, "A missing verified method disables it too");
+    Check(!archiZones::installed && logs.back().find("bexq") != std::string::npos, "A missing verified method disables it too");
     InstallArchiZones();
     Check(archiZones::installed, "Installs once the contracts match");
     std::cout << "PASS: a contract mismatch disables only the Ocre zones\n";

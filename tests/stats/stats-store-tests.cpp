@@ -47,10 +47,10 @@ GCHandle serial = 0x1000;
 std::vector<std::string> logs;
 std::vector<uintptr_t> verified;
 // The fake client: no runtime at all, no character service, or a character
-// service whose base information (esg.dpzj) is not there yet.
+// service whose base information (eue.drvh) is not there yet.
 bool runtimeMissing = false, noService = false, noBase = false;
 int64_t characterId = 0;
-// The played character's class (z.dbrp, BreedEnum; 0: not told).
+// The played character's class (z.ddgn, BreedEnum; 0: not told).
 int32_t characterClass = 0;
 std::string characterName;
 std::map<int64_t, std::string> spells, dungeons;
@@ -73,20 +73,20 @@ std::string listType = "List`1";
 unsigned listCalls = 0;
 // The fields RequireField checks, at the pinned snapshot's offsets; List`1's
 // as Unity 6000.3 lays a list of references (List<DungeonData>).
-const FieldData Fields[] = {{"esg", "dpzj", 0x128}, {"z", "dbrm", 0x18}, {"z", "dbrp", 0x30}, {"SpellVariantData", "breedId", 0x14},
+const FieldData Fields[] = {{"eue", "drvh", 0x130}, {"z", "ddgk", 0x18}, {"z", "ddgn", 0x30}, {"SpellVariantData", "breedId", 0x14},
     {"DungeonData", "id", 0x10}, {"List`1", "_items", 0x10}, {"List`1", "_size", 0x18}};
 const FieldData MovedSize{"List`1", "_size", 0x1C};
 // The calls stats.cpp verifies, exactly as in the pinned snapshot.
 const MethodData Contracts[] = {
-    {"esg", "zcx", 0, 0x18B07F0}, {"SpellData", "GetById", 1, 0x7BE5A0}, {"SpellData", "get_name", 0, 0x7BEA80},
-    {"SpellData", "get_spellVariant", 0, 0x7BEE30},
-    {"DataCenterModule", "get_dungeonsDataRoot", 0, 0x7ADF40}, {"MetadataRoot`1", "GetObjects", 0, 0x383CCB0},
-    {"DungeonData", "get_name", 0, 0x7B3C40}, {"WorldMapData", "GetWorldMapById", 1, 0x7C54D0}, {"WorldMapData", "get_name", 0, 0x7C5560}};
+    {"eue", "zta", 0, 0x1929C10}, {"SpellData", "GetById", 1, 0x7ADFE0}, {"SpellData", "get_name", 0, 0x7AE4C0},
+    {"SpellData", "get_spellVariant", 0, 0x7AE870},
+    {"DataCenterModule", "get_dungeonsDataRoot", 0, 0x79DDE0}, {"MetadataRoot`1", "GetObjects", 0, 0x340FF60},
+    {"DungeonData", "get_name", 0, 0x7A3CC0}, {"WorldMapData", "GetWorldMapById", 1, 0x7B5350}, {"WorldMapData", "get_name", 0, 0x7B53E0}};
 // The method pointer the client's MethodInfo holds, the one FindVerified
 // compares (0: no such method): each contract's own address. Unity 6000.3
 // shares generic code fully: MetadataRoot<DungeonData>.GetObjectById returns
 // its type parameter T, so its MethodInfo holds a signature adapter (an
-// unresolved call stub), the shared code (0x383CB80) only behind it, and
+// unresolved call stub), the shared code (0x340FE30) only behind it, and
 // FindVerified never finds it there (1.15.0's log: STATS_DUNGEON_NAMES_DISABLED
 // Verified method unavailable: MetadataRoot`1.GetObjectById). GetObjects
 // returns a List<T>, a reference: its MethodInfo holds the shared code.
@@ -196,8 +196,8 @@ Method Api::FindVerified(Klass klass, const char* name, int argc, uintptr_t rva)
 Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) const {
     const auto& call = *static_cast<const fake::MethodData*>(method);
     const auto argument = [&](size_t index) { return *(args.begin() + index); };
-    if (call.name == "zcx") {
-        fake::Check(self && fake::Get(self).type == "esg" && fake::Get(self).fields.at("dpzj"), "zcx needs esg.dpzj");
+    if (call.name == "zta") {
+        fake::Check(self && fake::Get(self).type == "eue" && fake::Get(self).fields.at("drvh"), "zcx needs esg.dpzj");
         return fake::Make("Int64", {}, fake::characterId);
     }
     if (call.name == "GetById") {
@@ -247,15 +247,15 @@ std::string Api::String(Obj self) const { return self ? fake::Get(self).text : s
 
 Module* module = nullptr;
 Module::Module(std::filesystem::path path) : folder(std::move(path)) {}
-// The played character service (fng, class esg) of the fake client.
+// The played character service (fpk, class eue) of the fake client.
 managed::Obj Module::FindService(const char* name) const {
-    if (fake::noService || std::string(name) != "fng") return nullptr;
-    const auto service = fake::Make("esg");
+    if (fake::noService || std::string(name) != "fpk") return nullptr;
+    const auto service = fake::Make("eue");
     if (!fake::noBase) {
         const auto base = fake::Make("z");
-        fake::Get(base).fields["dbrm"] = fake::Make("String", fake::characterName);
+        fake::Get(base).fields["ddgk"] = fake::Make("String", fake::characterName);
         fake::Set<int32_t>(base, 0x30, fake::characterClass);
-        fake::Get(service).fields["dpzj"] = base;
+        fake::Get(service).fields["drvh"] = base;
     }
     return service;
 }
@@ -964,7 +964,7 @@ void Install() {
 void NextSecond() { stats::state.nextRead = 0; }
 
 // Counting only while statsEnabled is on and the module runs; the played
-// character read from esg; a write after a minute, at a change of character
+// character read from eue; a write after a minute, at a change of character
 // and at Stop; the totals, the resets and the names the options show.
 void ModuleSide() {
     const auto folder = Folder("module");
@@ -1090,7 +1090,7 @@ void ModuleSide() {
 // and only them.
 void DungeonNames() {
     std::string refused;
-    try { managed::api.FindVerified(managed::api.class_get_parent(fake::Type("DungeonsDataRoot")), "GetObjectById", 1, 0x383CB80); }
+    try { managed::api.FindVerified(managed::api.class_get_parent(fake::Type("DungeonsDataRoot")), "GetObjectById", 1, 0x340FE30); }
     catch (const std::exception& error) { refused = error.what(); }
     Check(refused == "Verified method unavailable: MetadataRoot`1.GetObjectById", "1.15.0's lookup by id, refused as in the client's log");
     const auto disabled = [] {
@@ -1258,7 +1258,7 @@ void ModuleConvertsOldSpells() {
     fake::classSpells.clear();
 }
 
-// The played character's class from esg.dpzj.dbrp, its spells' from their
+// The played character's class from eue.drvh.dbrp, its spells' from their
 // SpellVariantData.breedId: a sheet counted by 1.16.1 to 1.18.0 is checked at
 // once, the other classes' spells dropped with their casts.
 void ModuleChecksClass() {
@@ -1283,7 +1283,7 @@ void ModuleChecksClass() {
     Check(mine.Count(Counter::SpellCasts) == 24 && mine.Entries(Table::Spells) == std::vector<std::pair<int, int64_t>>{{13107, 15}, {13110, 9}} &&
         file["characters"][0]["spellsChecked"] == true && !file["characters"][1].contains("spellsChecked"),
         "Checked at once: the Iop's own spells kept, the Steamer's dropped; the other character waits");
-    // The class not told (z.dbrp 0, or outside BreedEnum's classes): nothing checked.
+    // The class not told (z.ddgn 0, or outside BreedEnum's classes): nothing checked.
     Put(path, ClassFile().dump(1));
     for (const int32_t unknown : {0, -1, 65}) {
         fake::characterClass = unknown;

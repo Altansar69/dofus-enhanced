@@ -146,7 +146,7 @@ Color Fill(int band, bool mini) {
 }
 Color Line(int band) { const auto& c = Scale.at(band); return {c.r, c.g, c.b, band == CompleteBand ? .7f : .8f}; }
 // A zone under the mouse is highlighted: the hover handlers of the game's
-// revealed zones (fgf.befs, fgf.befr) scale its stored fill and outline by
+// revealed zones (fil.bewr, fil.bewq) scale its stored fill and outline by
 // (1.2, 1.2, 1.2, 1.5) when the mouse enters and divide them back when it leaves.
 constexpr float HoverRgb = 1.2f, HoverAlpha = 1.5f;
 Color Highlight(const Color& c) { return {c.r * HoverRgb, c.g * HoverRgb, c.b * HoverRgb, c.a * HoverAlpha}; }
@@ -418,11 +418,11 @@ constexpr const char* WorldSpace = "Core.DataCenter.Metadata.World";
 constexpr const char* ShapePrefix = "dofus_miniatures_ocre_";
 constexpr const char* LayerName = "dofus_miniatures_ocre";
 // The native layer AddAreaShape builds the mod's shapes in, until the mod adopts
-// them: fia 27, which no game code asks for (fhw.bexb creates it on first use,
+// them: fia 27, which no game code asks for (fkb.bfnt creates it on first use,
 // on top of the map content).
 constexpr int WaitingLayer = 27;
 // FigmaIcons: archimonster, boss, magnifier.
-constexpr int IconArchimonster = 10, IconBoss = 61, IconMagnifier = 194;
+constexpr int IconArchimonster = 10, IconBoss = 61, IconMagnifier = 196;
 // Work per pump: monsters and zones read, shapes created, removed and checked,
 // rows built and rows written.
 constexpr size_t GoalBudget = 48, ZoneBudget = 24, CreateBudget = 12, RemoveBudget = 32, WatchBudget = 8, RowBudget = 8,
@@ -779,10 +779,10 @@ void Count(uint64_t now) {
 // ------------------------------------------------------------- the window
 bool CurrentWindow(Obj window) {
     return window && Session() && api.object_get_class(window) == n.window &&
-        api.Field(window, "dtzy") == module->FindService("fng") && api.Field(window, "dtzz") == module->FindService("fkc") &&
-        At<bool>(window, "dtzx");
+        api.Field(window, "dvwd") == module->FindService("fpk") && api.Field(window, "dvwe") == module->FindService("fmh") &&
+        At<bool>(window, "dvwc");
 }
-int Mode(Obj window) { return At<int>(window, "dubo"); }
+int Mode(Obj window) { return At<int>(window, "dvxt"); }
 void DetachSquare() {
     Remove(square.button);
     square = {};
@@ -801,7 +801,7 @@ void DetachUi() {
 void EnsureSquare(Obj window) {
     if (square.window.get() == window && square.button.get() && Parent(square.button.get()) == square.buttons.get()) return;
     DetachSquare();
-    Ref binding(api.Field(window, "dzyi"));
+    Ref binding(api.Field(window, "ebxm"));
     if (!binding.get() || api.object_get_class(binding.get()) != n.binding) throw std::runtime_error("Cartography binding unavailable");
     auto* data = api.object_unbox(binding.get());
     Ref buttons(api.Invoke(n.worldButtons, data)), conquest(api.Invoke(n.conquestButton, data));
@@ -1274,9 +1274,9 @@ void Center(Obj window, size_t index) {
         x = At<int>(point.get(), "x");
         y = At<int>(point.get(), "y");
     }
-    Ref view(api.Field(window, "ducm"));
+    Ref view(api.Field(window, "dvyr"));
     if (view.get() && world > 0) {
-        Ref map(api.Field(view.get(), "<dugi>k__BackingField"));
+        Ref map(api.Field(view.get(), "<dwcf>k__BackingField"));
         if (map.get() && At<int>(map.get(), "id") != world) api.Invoke(n.switchWorld, window, {&world});
     }
     api.Invoke(n.moveTo, window, {&x, &y});
@@ -1290,7 +1290,7 @@ void Choose(Obj window, size_t index) {
     Center(window, index);
 }
 void EnsurePanel(Obj window) {
-    Ref root(api.Field(window, "dzyj"));
+    Ref root(api.Field(window, "ebxn"));
     if (!root.get() || !api.Invoke(n.panel, root.get())) { DetachPanel(); return; }
     if (panel && (panel->root.get() != root.get() || Parent(panel->window.get()) != root.get())) DetachPanel();
     if (!panel) CreatePanel(root.get());
@@ -1298,7 +1298,7 @@ void EnsurePanel(Obj window) {
 
 // -------------------------------------------------------------- the shapes
 Obj Registry(Obj owner, int world) {
-    Ref all(api.Field(owner, "<duic>k__BackingField"));
+    Ref all(api.Field(owner, "<dwdx>k__BackingField"));
     if (!all.get()) return nullptr;
     Obj inner = nullptr;
     return api.Value<bool>(api.Call(all.get(), "TryGetValue", {&world, &inner})) ? inner : nullptr;
@@ -1309,7 +1309,7 @@ Obj Lookup(Obj registry, Obj name) {
     if (!api.Value<bool>(api.Call(registry, "TryGetValue", {name, &shape})) || !shape) return nullptr;
     return api.object_get_class(shape) == n.shape ? shape : nullptr;
 }
-Obj ShapeRoot(Obj shape) { return api.Field(shape, "<dtwe>k__BackingField"); }
+Obj ShapeRoot(Obj shape) { return api.Field(shape, "<dvsj>k__BackingField"); }
 // befi and befk store the colours (dtvm, dtvn) and only retint the shape's
 // vertices (the game's own hover handlers repaint after them): redrawn at once.
 // A shape under the mouse takes them highlighted, as the game's enter handler
@@ -1323,11 +1323,11 @@ void Paint(Obj shape, int band, bool mini, bool highlighted = false) {
     Ref root(ShapeRoot(shape));
     if (root.get()) api.Invoke(n.repaint, root.get());
 }
-Tint StoredTint(Obj shape, int band, bool mini) { return TintOf(At<Color>(shape, "dtvm"), At<Color>(shape, "dtvn"), band, mini); }
+Tint StoredTint(Obj shape, int band, bool mini) { return TintOf(At<Color>(shape, "dvrr"), At<Color>(shape, "dvrs"), band, mini); }
 // The game's own way to show one of its zone shapes (its anomaly and search
 // continuations, its layer toggles): AddAreaShape builds every hover shape
-// transparent (fgf..ctor: opacity = isFixed ? 1 : 0) and fgh.begr gives it its
-// opacity back. Display back to flex too: fhw.besm hides every shape when the
+// transparent (fgf..ctor: opacity = isFixed ? 1 : 0) and fin.bexq gives it its
+// opacity back. Display back to flex too: fkb.bfjf hides every shape when the
 // game shows a world.
 void Reveal(Obj shape) {
     Ref root(ShapeRoot(shape));
@@ -1372,11 +1372,11 @@ void Dispose(View& v, Shape& s) {
 // layer (the game's zoom rescale keeps it there); on the mini-map neither the
 // map info hover nor any pointer event. First the hover factors the game's
 // anomaly and search continuations give their zones (the highlight): left at
-// AddAreaShape's 1, the hover handlers (fgf.befs, fgf.befr) would fade the
+// AddAreaShape's 1, the hover handlers (fil.bewr, fil.bewq) would fade the
 // shape in on enter and out again on leave.
 void Adopt(View& v, Shape& s, Obj shape, bool mini, uint64_t now) {
-    At<float>(shape, "dtvk") = HoverRgb;
-    At<float>(shape, "dtvl") = HoverAlpha;
+    At<float>(shape, "dvrp") = HoverRgb;
+    At<float>(shape, "dvrq") = HoverAlpha;
     Reveal(shape);
     api.Invoke(n.reparent, shape, {v.layer.get()});
     if (mini) {
@@ -1392,7 +1392,7 @@ void Adopt(View& v, Shape& s, Obj shape, bool mini, uint64_t now) {
 }
 // The waiting layer, hidden while the mod's shapes may land there: a waiting
 // shape is then neither drawn nor under the pointer (its hover handlers wait
-// for the mod's factors), and the game's zoom rescale (fhw.beso sizes each
+// for the mod's factors), and the game's zoom rescale (fkb.bfjh sizes each
 // shape's stored parent to 100 %) sizes this layer, never the map content.
 void HideWaiting(View& v) {
     int fia = WaitingLayer;
@@ -1415,7 +1415,7 @@ void StartRetire(View& v, uint64_t now) {
 // the new world. Disposed there; false when it is not there either.
 bool DisposeLanded(View& v, Shape& s) {
     if (!v.owner.get()) return false;
-    Ref world(api.Field(v.owner.get(), "<dugi>k__BackingField"));
+    Ref world(api.Field(v.owner.get(), "<dwcf>k__BackingField"));
     if (!world.get()) return false;
     const int id = At<int>(world.get(), "id");
     if (id == v.worldId) return false;
@@ -1452,11 +1452,11 @@ struct Frame { Obj owner = nullptr, root = nullptr; int worldId = 0; };
 // The view as the game shows it, or why not.
 const char* ReadFrame(Obj owner, Frame& f) {
     if (!owner || !api.class_is_assignable_from(n.view, api.object_get_class(owner))) return "view";
-    if (api.Field(owner, "dugv") != module->FindService("fkc") || api.Field(owner, "dugy") != module->FindService("fng")) return "services";
+    if (api.Field(owner, "dwcs") != module->FindService("fmh") || api.Field(owner, "dwcv") != module->FindService("fpk")) return "services";
     f.owner = owner;
-    f.root = api.Field(owner, "dugq");
+    f.root = api.Field(owner, "dwcn");
     if (!f.root) return "root";
-    Ref world(api.Field(owner, "<dugi>k__BackingField"));
+    Ref world(api.Field(owner, "<dwcf>k__BackingField"));
     if (!world.get()) return "world";
     if (!api.Invoke(n.panel, f.root)) return "panel";
     f.worldId = At<int>(world.get(), "id");
@@ -1501,9 +1501,9 @@ std::string Bounds(Obj element) {
 void Probe(View& v, const Frame& f, size_t key, int zone, Obj shape) {
     v.probed = true;
     struct Vec3 { float x, y, z; };
-    Ref root(ShapeRoot(shape)), stored(api.Field(shape, "<dtwq>k__BackingField"));
+    Ref root(ShapeRoot(shape)), stored(api.Field(shape, "<dvsv>k__BackingField"));
     Obj parent = root.get() ? Parent(root.get()) : nullptr;
-    const auto scale = At<Vec3>(shape, "dtvo");
+    const auto scale = At<Vec3>(shape, "dvrt");
     std::string line = std::string("ARCHI_ZONES_PROBE view=") + ViewNames[key] + " zone=" + std::to_string(zone) +
         " parent=" + (parent == v.layer.get() ? "layer" : parent == f.root ? "root" : parent ? "other" : "none") +
         " stored=" + (stored.get() == v.layer.get() ? "layer" : stored.get() ? "other" : "none");
@@ -1511,8 +1511,8 @@ void Probe(View& v, const Frame& f, size_t key, int zone, Obj shape) {
     float opacity = 0;
     if (Resolved(root.get(), display, opacity)) line += " display=" + std::to_string(display) + " opacity=" + Number(opacity, 2);
     else line += " display=? opacity=?";
-    line += " scale=" + Number(scale.x, 3) + " zoom=" + Number(At<double>(f.owner, "<dugf>k__BackingField"), 3) + "/" +
-        Number(At<double>(f.owner, "<dugh>k__BackingField"), 3) + " shape=" + Bounds(root.get()) + " layer=" + Bounds(v.layer.get()) +
+    line += " scale=" + Number(scale.x, 3) + " zoom=" + Number(At<double>(f.owner, "<dwcc>k__BackingField"), 3) + "/" +
+        Number(At<double>(f.owner, "<dwce>k__BackingField"), 3) + " shape=" + Bounds(root.get()) + " layer=" + Bounds(v.layer.get()) +
         " root=" + Bounds(f.root);
     Log(line);
 }
@@ -1562,7 +1562,7 @@ void FrameFailed(View& v, size_t key, const char* reason, uint64_t now) {
 // least: their stored colours, painted again when neither as painted nor
 // highlighted (scaled by a hover handler that did not scale them back); for
 // the first one, its resolved style too (a frame after our writes): the game
-// hides every shape at once (fhw.besm, when it shows a world) and fgh.begs only
+// hides every shape at once (fkb.bfjf, when it shows a world) and fin.bexr only
 // touches its own; any hidden one brings every shape back. The first one
 // checked of a layer is probed.
 void Watch(View& v, size_t key, const Frame& f, uint64_t now) {
@@ -1706,9 +1706,9 @@ void Sync(size_t key, Obj owner, const std::vector<size_t>& indices, uint64_t no
     try { Diagnose(v, key, f, stats, now); } catch (const std::exception& e) { Report("diagnostics", e); }
 }
 Obj MiniOwner() {
-    Ref service(module->FindService("fkc"));
+    Ref service(module->FindService("fmh"));
     if (!service.get() || api.object_get_class(service.get()) != n.service) return nullptr;
-    Ref keyed(api.Field(service.get(), "dueo"));
+    Ref keyed(api.Field(service.get(), "dwat"));
     if (!keyed.get()) return nullptr;
     int key = static_cast<int>(MiniView);
     Obj owner = nullptr;
@@ -1809,7 +1809,7 @@ void Tick(uint64_t now) {
     if (big) {
         if (!panel) rows = model.Rows(filters, sort);
         try {
-            Ref owner(api.Field(window, "ducm"));
+            Ref owner(api.Field(window, "dvyr"));
             Sync(BigView, owner.get(), rows, now);
         } catch (const std::exception& e) { Report("map", e); StartRetire(views[BigView], now); retryMap = now + 5000; }
     }
@@ -1823,155 +1823,155 @@ void Tick(uint64_t now) {
 }
 
 void Install() {
-    n.window = api.Class("Core.dll", "", "fhi");
+    n.window = api.Class("Core.dll", "", "fjo");
     n.binding = api.Class("Core.dll", "Core.UILogic.Bindings", "CartographyMapUIBinding");
-    n.view = api.Class("Core.dll", "", "fhw");
-    n.service = api.Class("Core.dll", "", "fhk");
-    n.shape = api.Class("Core.dll", "", "fgf");
-    n.shapeBase = api.Class("Core.dll", "", "fgg");
-    n.marker = api.Class("Core.dll", "", "fgh");
+    n.view = api.Class("Core.dll", "", "fkb");
+    n.service = api.Class("Core.dll", "", "fjq");
+    n.shape = api.Class("Core.dll", "", "fil");
+    n.shapeBase = api.Class("Core.dll", "", "fim");
+    n.marker = api.Class("Core.dll", "", "fin");
     n.worldMap = api.Class(DataImage, WorldSpace, "WorldMapData");
-    RequireField(n.window, "dtzx", 0x408);
-    RequireField(n.window, "dtzy", 0x410);
-    RequireField(n.window, "dtzz", 0x418);
-    RequireField(n.window, "dubo", 0x52C);
-    RequireField(n.window, "ducm", 0x5D0);
-    RequireField(n.view, "<dugf>k__BackingField", 0x20);
-    RequireField(n.view, "<dugh>k__BackingField", 0x30);
-    RequireField(n.view, "dugq", 0x68);
-    RequireField(n.view, "dugv", 0x90);
-    RequireField(n.view, "dugy", 0xA8);
-    RequireField(n.view, "<dugi>k__BackingField", 0x38);
-    RequireField(n.view, "<duic>k__BackingField", 0x160);
-    RequireField(n.service, "dueo", 0x98);
+    RequireField(n.window, "dvwc", 0x408);
+    RequireField(n.window, "dvwd", 0x410);
+    RequireField(n.window, "dvwe", 0x418);
+    RequireField(n.window, "dvxt", 0x52C);
+    RequireField(n.window, "dvyr", 0x5D0);
+    RequireField(n.view, "<dwcc>k__BackingField", 0x20);
+    RequireField(n.view, "<dwce>k__BackingField", 0x30);
+    RequireField(n.view, "dwcn", 0x68);
+    RequireField(n.view, "dwcs", 0x90);
+    RequireField(n.view, "dwcv", 0xA8);
+    RequireField(n.view, "<dwcf>k__BackingField", 0x38);
+    RequireField(n.view, "<dwdx>k__BackingField", 0x150);
+    RequireField(n.service, "dwat", 0x98);
     RequireField(n.worldMap, "id", 0x10);
-    RequireField(n.marker, "<dtwe>k__BackingField", 0x10);
-    RequireField(n.marker, "<dtwq>k__BackingField", 0x58);
-    RequireField(n.shape, "dtvk", 0xB8);
-    RequireField(n.shape, "dtvl", 0xBC);
-    RequireField(n.shape, "dtvm", 0xC0); // the stored fill and outline (fgf.befi, befk)
-    RequireField(n.shape, "dtvn", 0xD0);
-    RequireField(n.shape, "dtvo", 0xE0);
+    RequireField(n.marker, "<dvsj>k__BackingField", 0x10);
+    RequireField(n.marker, "<dvsv>k__BackingField", 0x58);
+    RequireField(n.shape, "dvrp", 0xB8);
+    RequireField(n.shape, "dvrq", 0xBC);
+    RequireField(n.shape, "dvrr", 0xC0); // the stored fill and outline (fil.bewh, befk)
+    RequireField(n.shape, "dvrs", 0xD0);
+    RequireField(n.shape, "dvrt", 0xE0);
     // The map window: leaving the game's anomaly/conquest mode (its windows'
     // close buttons), MoveTo and the world switch of its anomaly rows, the mode column.
-    n.leaveMode = api.FindVerified(n.window, "bejv", 1, 0x1BAA520);
-    n.moveTo = api.FindVerified(n.window, "beki", 2, 0x1BAC280);
-    n.switchWorld = api.FindVerified(n.window, "belb", 1, 0x1BAF150);
-    n.worldButtons = api.FindVerified(n.binding, "get_ctr_worldmapButtons", 0, 0x2E6A7D0);
-    n.conquestButton = api.FindVerified(n.binding, "get_btn_conquest", 0, 0x2E689A0);
+    n.leaveMode = api.FindVerified(n.window, "bfau", 1, 0x1C2C640);
+    n.moveTo = api.FindVerified(n.window, "bfbh", 2, 0x1C2E420);
+    n.switchWorld = api.FindVerified(n.window, "bfca", 1, 0x1C31350);
+    n.worldButtons = api.FindVerified(n.binding, "get_ctr_worldmapButtons", 0, 0x2F3DBC0);
+    n.conquestButton = api.FindVerified(n.binding, "get_btn_conquest", 0, 0x2F3BD90);
     // The game's zone shapes (AddAreaShape, as the anomalies and conquest use
-    // it), and fgh.begr, with which its anomaly and search continuations show them.
-    n.addShape = api.FindVerified(n.view, "besn", 8, 0x1BE1430);
-    n.layer = api.FindVerified(n.view, "bexb", 1, 0x1BF4EE0);
-    n.fill = api.FindVerified(n.shape, "befi", 1, 0x1BA1CC0);
-    n.line = api.FindVerified(n.shape, "befk", 1, 0x1BA1DA0);
-    n.hover = api.FindVerified(n.shape, "befo", 1, 0x1BA1FD0);
-    n.reparent = api.FindVerified(n.shapeBase, "bege", 1, 0x1C29890);
-    n.dispose = api.FindVerified(n.shapeBase, "begd", 0, 0x1C29720);
-    n.reveal = api.FindVerified(n.marker, "begr", 0, 0x1C2B070);
+    // it), and fin.bexq, with which its anomaly and search continuations show them.
+    n.addShape = api.FindVerified(n.view, "bfjg", 8, 0x1C65D70);
+    n.layer = api.FindVerified(n.view, "bfnt", 1, 0x1C79540);
+    n.fill = api.FindVerified(n.shape, "bewh", 1, 0x1C1BA60);
+    n.line = api.FindVerified(n.shape, "bewj", 1, 0x1C1BB40);
+    n.hover = api.FindVerified(n.shape, "bewn", 1, 0x1C1BD70);
+    n.reparent = api.FindVerified(n.shapeBase, "bexd", 1, 0x1C1DBD0);
+    n.dispose = api.FindVerified(n.shapeBase, "bexc", 0, 0x1C1D9E0);
+    n.reveal = api.FindVerified(n.marker, "bexq", 0, 0x1C1EFC0);
     // The game's data: monsters, zones, territories, dungeons, maps.
     n.monster = api.Class(DataImage, "Core.DataCenter.Metadata.Monster", "MonsterData");
     RequireField(n.monster, "subareas", 0x50);
-    n.monsterById = api.FindVerified(n.monster, "GetById", 1, 0x7D8E30);
-    n.monsterName = api.FindVerified(n.monster, "get_name", 0, 0x7D91B0);
+    n.monsterById = api.FindVerified(n.monster, "GetById", 1, 0x7C88D0);
+    n.monsterName = api.FindVerified(n.monster, "get_name", 0, 0x7C8C50);
     n.dataCenter = api.Class(DataImage, "Core.DataCenter", "DataCenterModule");
-    n.subAreas = api.FindVerified(n.dataCenter, "get_subAreasDataRoot", 0, 0x7B31C0);
-    n.dungeons = api.FindVerified(n.dataCenter, "get_dungeonsDataRoot", 0, 0x7ADF40);
+    n.subAreas = api.FindVerified(n.dataCenter, "get_subAreasDataRoot", 0, 0x7A3240);
+    n.dungeons = api.FindVerified(n.dataCenter, "get_dungeonsDataRoot", 0, 0x79DDE0);
     n.subRoot = api.Class(DataImage, WorldSpace, "SubAreasDataRoot");
-    n.subAreaById = api.FindVerified(n.subRoot, "GetSubAreaById", 1, 0x7C27E0);
+    n.subAreaById = api.FindVerified(n.subRoot, "GetSubAreaById", 1, 0x7B2640);
     n.subArea = api.Class(DataImage, WorldSpace, "SubAreaData");
     RequireField(n.subArea, "mapIds", 0x20);
     RequireField(n.subArea, "shape", 0x30);
     RequireField(n.subArea, "level", 0x40);
     RequireField(n.subArea, "displayOnWorldMap", 0x46);
     RequireField(n.subArea, "dungeonId", 0x98);
-    n.subAreaName = api.FindVerified(n.subArea, "get_name", 0, 0x7C26E0);
-    n.subAreaWorld = api.FindVerified(n.subArea, "get_worldmapId", 0, 0x7C27C0);
-    n.subAreaCenter = api.FindVerified(n.subArea, "Center", 0, 0x7C1FA0);
-    n.subAreaArea = api.FindVerified(n.subArea, "GetArea", 0, 0x7C21D0);
+    n.subAreaName = api.FindVerified(n.subArea, "get_name", 0, 0x7B2540);
+    n.subAreaWorld = api.FindVerified(n.subArea, "get_worldmapId", 0, 0x7B2620);
+    n.subAreaCenter = api.FindVerified(n.subArea, "Center", 0, 0x7B1E00);
+    n.subAreaArea = api.FindVerified(n.subArea, "GetArea", 0, 0x7B2030);
     n.area = api.Class(DataImage, WorldSpace, "AreaData");
-    n.areaName = api.FindVerified(n.area, "get_name", 0, 0x7A9DE0);
+    n.areaName = api.FindVerified(n.area, "get_name", 0, 0x799CB0);
     n.dungeonRoot = api.Class(DataImage, WorldSpace, "DungeonsDataRoot");
-    n.dungeonByMap = api.FindVerified(n.dungeonRoot, "GetDungeonByMapId", 1, 0x7B3E30);
+    n.dungeonByMap = api.FindVerified(n.dungeonRoot, "GetDungeonByMapId", 1, 0x7A3EB0);
     n.dungeon = api.Class(DataImage, WorldSpace, "DungeonData");
     RequireField(n.dungeon, "entranceMapId", 0x28);
     n.mapInfo = api.Class(DataImage, WorldSpace, "MapInformationData");
     RequireField(n.mapInfo, "posX", 0x18);
     RequireField(n.mapInfo, "posY", 0x1A);
-    n.mapInfoById = api.FindVerified(n.mapInfo, "GetMapInformationById", 1, 0x7B5980);
-    n.mapInfoSubArea = api.FindVerified(n.mapInfo, "get_subArea", 0, 0x7B5C30);
+    n.mapInfoById = api.FindVerified(n.mapInfo, "GetMapInformationById", 1, 0x7A5A40);
+    n.mapInfoSubArea = api.FindVerified(n.mapInfo, "get_subArea", 0, 0x7A5CF0);
     n.point = api.Class(DataImage, "Core.DataCenter.Types", "Point");
     RequireField(n.point, "x", 0x10);
     RequireField(n.point, "y", 0x14);
     // The game's UI components (those of the anomaly panel).
     n.element = api.Class(UiImage, UiSpace, "VisualElement");
-    n.elementCtor = api.FindVerified(n.element, ".ctor", 0, 0x55BC890);
-    n.add = api.FindVerified(n.element, "Add", 1, 0x55A72B0);
-    n.insert = api.FindVerified(n.element, "Insert", 2, 0x55ACEF0);
-    n.indexOf = api.FindVerified(n.element, "IndexOf", 1, 0x55ACD90);
-    n.removeFromHierarchy = api.FindVerified(n.element, "RemoveFromHierarchy", 0, 0x55AF3B0);
-    n.parent = api.FindVerified(n.element, "get_parent", 0, 0x55BE960);
-    n.panel = api.FindVerified(n.element, "get_panel", 0, 0x55BE950);
-    n.pickingMode = api.FindVerified(n.element, "set_pickingMode", 1, 0x55C0F90);
-    n.setName = api.FindVerified(n.element, "set_name", 1, 0x55C0E50);
-    n.tooltip = api.FindVerified(n.element, "set_tooltip", 1, 0x55C1290);
-    n.addClass = api.FindVerified(n.element, "AddToClassList", 1, 0x55A7000);
-    n.repaint = api.FindVerified(n.element, "MarkDirtyRepaint", 0, 0x55AD380);
-    n.worldBound = api.FindVerified(n.element, "get_worldBound", 0, 0x55BF4A0);
+    n.elementCtor = api.FindVerified(n.element, ".ctor", 0, 0x50EDA80);
+    n.add = api.FindVerified(n.element, "Add", 1, 0x50D84A0);
+    n.insert = api.FindVerified(n.element, "Insert", 2, 0x50DE0E0);
+    n.indexOf = api.FindVerified(n.element, "IndexOf", 1, 0x50DDF80);
+    n.removeFromHierarchy = api.FindVerified(n.element, "RemoveFromHierarchy", 0, 0x50E05A0);
+    n.parent = api.FindVerified(n.element, "get_parent", 0, 0x50EFB50);
+    n.panel = api.FindVerified(n.element, "get_panel", 0, 0x50EFB40);
+    n.pickingMode = api.FindVerified(n.element, "set_pickingMode", 1, 0x50F2180);
+    n.setName = api.FindVerified(n.element, "set_name", 1, 0x50F2040);
+    n.tooltip = api.FindVerified(n.element, "set_tooltip", 1, 0x50F2480);
+    n.addClass = api.FindVerified(n.element, "AddToClassList", 1, 0x50D81F0);
+    n.repaint = api.FindVerified(n.element, "MarkDirtyRepaint", 0, 0x50DE570);
+    n.worldBound = api.FindVerified(n.element, "get_worldBound", 0, 0x50F0690);
     // What UI Toolkit resolved for a shape: shown again when the game hid it.
-    n.resolvedStyle = api.FindVerified(n.element, "get_resolvedStyle", 0, 0x55BEAC0);
+    n.resolvedStyle = api.FindVerified(n.element, "get_resolvedStyle", 0, 0x50EFCB0);
     n.resolved = api.Class(UiImage, UiSpace, "ResolvedStyleAccess");
-    n.resolvedDisplay = api.FindVerified(n.resolved, "get_display", 0, 0x55A1070);
-    n.resolvedOpacity = api.FindVerified(n.resolved, "get_opacity", 0, 0x55A14B0);
-    api.FindVerified(n.element, "get_style", 0, 0x55BEC80);
+    n.resolvedDisplay = api.FindVerified(n.resolved, "get_display", 0, 0x50D2260);
+    n.resolvedOpacity = api.FindVerified(n.resolved, "get_opacity", 0, 0x50D26A0);
+    api.FindVerified(n.element, "get_style", 0, 0x50EFE70);
     n.label = api.Class("Core.dll", "Core.UILogic.Components", "DofusLabel");
-    n.labelCtor = api.FindVerified(n.label, ".ctor", 0, 0x1585540);
-    n.labelText = api.FindVerified(n.label, "set_text", 1, 0x1586170);
+    n.labelCtor = api.FindVerified(n.label, ".ctor", 0, 0x15EF500);
+    n.labelText = api.FindVerified(n.label, "set_text", 1, 0x15F0130);
     n.scroll = api.Class(UiImage, UiSpace, "ScrollView");
-    n.scrollCtor = api.FindVerified(n.scroll, ".ctor", 1, 0x5709450);
-    n.scrollContent = api.FindVerified(n.scroll, "get_contentContainer", 0, 0x570A3C0);
-    n.scrollHorizontal = api.FindVerified(n.scroll, "set_horizontalScrollerVisibility", 1, 0x570AA60);
+    n.scrollCtor = api.FindVerified(n.scroll, ".ctor", 1, 0x523A600);
+    n.scrollContent = api.FindVerified(n.scroll, "get_contentContainer", 0, 0x523B570);
+    n.scrollHorizontal = api.FindVerified(n.scroll, "set_horizontalScrollerVisibility", 1, 0x523BC10);
     n.button = api.Class("Core.dll", Figma, "DofusButtonCustom");
-    n.buttonCtor = api.FindVerified(n.button, ".ctor", 0, 0x16FF0E0);
-    n.buttonIcon = api.FindVerified(n.button, "set_icon", 1, 0x16FF9D0);
-    n.buttonStyle = api.FindVerified(n.button, "set_mainStyle", 1, 0x16FFC00);
-    n.buttonRichText = api.FindVerified(n.button, "set_enableRichText", 1, 0x16FF8D0);
+    n.buttonCtor = api.FindVerified(n.button, ".ctor", 0, 0x179A030);
+    n.buttonIcon = api.FindVerified(n.button, "set_icon", 1, 0x179A9D0);
+    n.buttonStyle = api.FindVerified(n.button, "set_mainStyle", 1, 0x179AC00);
+    n.buttonRichText = api.FindVerified(n.button, "set_enableRichText", 1, 0x179A820);
     n.figmaWindow = api.Class("Core.dll", Figma, "WindowFigma");
-    n.windowCtor = api.FindVerified(n.figmaWindow, ".ctor", 0, 0x178A3F0);
-    n.windowTitle = api.FindVerified(n.figmaWindow, "set_title", 1, 0x178AE50);
-    n.windowHeaderStyle = api.FindVerified(n.figmaWindow, "set_headerStyle", 1, 0x178AB70);
-    n.windowClose = api.FindVerified(n.figmaWindow, "get_closeButton", 0, 0x178A930);
+    n.windowCtor = api.FindVerified(n.figmaWindow, ".ctor", 0, 0x180EB10);
+    n.windowTitle = api.FindVerified(n.figmaWindow, "set_title", 1, 0x180F570);
+    n.windowHeaderStyle = api.FindVerified(n.figmaWindow, "set_headerStyle", 1, 0x180F290);
+    n.windowClose = api.FindVerified(n.figmaWindow, "get_closeButton", 0, 0x180F050);
     n.input = api.Class("Core.dll", Figma, "TextInput");
-    n.inputCtor = api.FindVerified(n.input, ".ctor", 0, 0x177F8D0);
-    n.inputIcon = api.FindVerified(n.input, "set_icon", 1, 0x177FD50);
-    n.inputText = api.FindVerified(n.input, "get_text", 0, 0x177F9E0);
-    n.inputPlaceholder = api.FindVerified(n.input, "set_placeholderText", 1, 0x17806E0);
-    n.inputMax = api.FindVerified(n.input, "set_maxLength", 1, 0x17805F0);
-    n.inputNumbers = api.FindVerified(n.input, "set_isNumbersOnly", 1, 0x1780520);
+    n.inputCtor = api.FindVerified(n.input, ".ctor", 0, 0x17E4D30);
+    n.inputIcon = api.FindVerified(n.input, "set_icon", 1, 0x17E51B0);
+    n.inputText = api.FindVerified(n.input, "get_text", 0, 0x17E4E40);
+    n.inputPlaceholder = api.FindVerified(n.input, "set_placeholderText", 1, 0x17E5B40);
+    n.inputMax = api.FindVerified(n.input, "set_maxLength", 1, 0x17E5A50);
+    n.inputNumbers = api.FindVerified(n.input, "set_isNumbersOnly", 1, 0x17E5980);
     n.header = api.Class("Core.dll", Figma, "TableColumnHeader");
-    n.headerCtor = api.FindVerified(n.header, ".ctor", 0, 0x1776FF0);
-    n.headerText = api.FindVerified(n.header, "set_headerText", 1, 0x17770A0);
-    n.headerState = api.FindVerified(n.header, "get_state", 0, 0x15B1480);
-    n.headerSetState = api.FindVerified(n.header, "set_state", 1, 0x1777290);
+    n.headerCtor = api.FindVerified(n.header, ".ctor", 0, 0x17DE6F0);
+    n.headerText = api.FindVerified(n.header, "set_headerText", 1, 0x17DE7A0);
+    n.headerState = api.FindVerified(n.header, "get_state", 0, 0x163EDD0);
+    n.headerSetState = api.FindVerified(n.header, "set_state", 1, 0x17DE990);
     n.row = api.Class("Core.dll", Figma, "ListElementBasic");
-    n.rowCtor = api.FindVerified(n.row, ".ctor", 0, 0x1726060);
-    n.rowStyle = api.FindVerified(n.row, "set_listElementStyle", 1, 0x1726130);
+    n.rowCtor = api.FindVerified(n.row, ".ctor", 0, 0x17C0DB0);
+    n.rowStyle = api.FindVerified(n.row, "set_listElementStyle", 1, 0x17C0E80);
     n.rowBase = api.Class("Core.dll", Figma, "ListElementBase");
     RequireField(n.rowBase, "id", 0x310);
-    n.rowText = api.FindVerified(n.rowBase, "set_text", 1, 0x17256D0);
-    n.rowIcon = api.FindVerified(n.rowBase, "set_icon", 1, 0x1725600);
-    n.rowActivated = api.FindVerified(n.rowBase, "set_isActivated", 1, 0x1725620);
+    n.rowText = api.FindVerified(n.rowBase, "set_text", 1, 0x17C03A0);
+    n.rowIcon = api.FindVerified(n.rowBase, "set_icon", 1, 0x17C02D0);
+    n.rowActivated = api.FindVerified(n.rowBase, "set_isActivated", 1, 0x17C02F0);
     n.dropdown = api.Class("Core.dll", Figma, "Dropdown");
     RequireField(n.dropdown, "closeOnSelection", 0x3D8);
-    n.dropdownCtor = api.FindVerified(n.dropdown, ".ctor", 0, 0x1719CF0);
-    n.dropdownAdd = api.FindVerified(n.dropdown, "AddListElementBasic", 6, 0x1716270);
-    n.dropdownSelect = api.FindVerified(n.dropdown, "SelectItemIdWithoutNotify", 1, 0x1717FE0);
-    n.dropdownSelected = api.FindVerified(n.dropdown, "get_selectedElement", 0, 0x154F730);
-    n.dropdownChoice = api.FindVerified(n.dropdown, "set_choiceText", 1, 0x1719F80);
+    n.dropdownCtor = api.FindVerified(n.dropdown, ".ctor", 0, 0x17AD1A0);
+    n.dropdownAdd = api.FindVerified(n.dropdown, "AddListElementBasic", 6, 0x17A9720);
+    n.dropdownSelect = api.FindVerified(n.dropdown, "SelectItemIdWithoutNotify", 1, 0x17AB400);
+    n.dropdownSelected = api.FindVerified(n.dropdown, "get_selectedElement", 0, 0x15DA280);
+    n.dropdownChoice = api.FindVerified(n.dropdown, "set_choiceText", 1, 0x17AD430);
     // The detail's kind icons: the game's own icon element.
     n.icon = api.Class("Core.dll", Figma, "DofusIcon");
-    n.iconCtor = api.FindVerified(n.icon, ".ctor", 0, 0x17005C0);
-    n.iconSet = api.FindVerified(n.icon, "set_icon", 1, 0x1700E70);
+    n.iconCtor = api.FindVerified(n.icon, ".ctor", 0, 0x179B5E0);
+    n.iconSet = api.FindVerified(n.icon, "set_icon", 1, 0x179BE90);
 }
 }
 

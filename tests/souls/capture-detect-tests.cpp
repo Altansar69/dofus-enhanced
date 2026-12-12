@@ -64,16 +64,16 @@ Obj Text(const std::string& value) { auto text = Make("String"); Get(text).text 
 Obj List(std::vector<Obj> items) { auto list = Make("List"); Get(list).items = std::move(items); return list; }
 void Initialize() {
     for (const auto name : {"Box", "String", "List", "Compositor", "Other"}) Define("", "", name);
-    // Pinned 3.7.14.18 contracts (work/r127-analysis/contracts-new.json).
-    Define("Core.dll", "", "exf", {{"drih", 0x18}});
-    Define("Core.dll", "", "fxc", {{"<dwaq>k__BackingField", 0xC8}});
-    Define("Core.dll", "", "fzf", {{"dwqq", 0x18}});
-    Define("Core.dll", "", "fyz", {{"dwou", 0x30}});
-    Define("Core.dll", "", "fze", {{"dwpw", 0x10}, {"dwpy", 0x20}, {"dwqb", 0x28}});
-    Define("Core.dll", "", "fzg", {{"dwqv", 0x10}});
-    Define("Core.dll", "", "esg", {{"dpzj", 0x128}});
-    Define("Core.dll", "", "z", {{"dbrl", 0x10}, {"dbrm", 0x18}});
-    Define("Core.dll", "", "mc");
+    // Pinned 3.8.4.8 contracts (work/r135-analysis/contracts-new.json).
+    Define("Core.dll", "", "eze", {{"dtdp", 0x18}});
+    Define("Core.dll", "", "fzl", {{"<dxxl>k__BackingField", 0xC8}});
+    Define("Core.dll", "", "gby", {{"dyov", 0x18}});
+    Define("Core.dll", "", "gbs", {{"dymv", 0x30}});
+    Define("Core.dll", "", "gbx", {{"dynx", 0x10}, {"dynz", 0x20}, {"dyoc", 0x28}});
+    Define("Core.dll", "", "gbz", {{"dypa", 0x10}});
+    Define("Core.dll", "", "eue", {{"drvh", 0x130}});
+    Define("Core.dll", "", "z", {{"ddgj", 0x10}, {"ddgk", 0x18}});
+    Define("Core.dll", "", "me");
     Define(DataCenter, "Core.DataCenter.Metadata.Item", "ItemData", {{"possibleEffects", 0x68}});
     Define(DataCenter, "Core.DataCenter.Metadata.Effect", "EffectInstanceData", {{"actionId", 0x1A}});
     Define(DataCenter, "Core.DataCenter.Metadata.Effect.Instance", "EffectInstanceInteger", {{"value", 0x78}}, "EffectInstanceData");
@@ -99,21 +99,21 @@ void Initialize() {
     };
     api.field_get_offset = [](void* field) -> size_t { return *static_cast<size_t*>(field); };
 }
-// The character service (esg), its character (z) and the fight service
-// (exf.drih = fxc) whose report owner (fzf) shows the last report (dwqq).
+// The character service (eue), its character (z) and the fight service
+// (eze.dtdp = fzl) whose report owner (gby) shows the last report (dwqq).
 struct World {
     Obj service, fight, owner, character, info;
     explicit World(int64_t id = 1001, const std::string& name = "Testeur") {
-        service = Make("exf"); fight = Make("fxc"); owner = Make("fzf"); character = Make("esg"); info = Make("z");
-        Get(service).fields["drih"] = fight;
-        Get(fight).fields["<dwaq>k__BackingField"] = owner;
-        Get(owner).fields["dwqq"] = nullptr;
-        Get(character).fields["dpzj"] = info;
+        service = Make("eze"); fight = Make("fzl"); owner = Make("gby"); character = Make("eue"); info = Make("z");
+        Get(service).fields["dtdp"] = fight;
+        Get(fight).fields["<dxxl>k__BackingField"] = owner;
+        Get(owner).fields["dyov"] = nullptr;
+        Get(character).fields["drvh"] = info;
         Become(id, name);
-        services = {{"fsl", service}, {"fng", character}};
+        services = {{"fup", service}, {"fpk", character}};
     }
-    void Become(int64_t id, const std::string& name) { Get(info).fields = {{"dbrl", Box(id)}, {"dbrm", Text(name)}}; }
-    void Show(Obj report) { Get(owner).fields["dwqq"] = report; }
+    void Become(int64_t id, const std::string& name) { Get(info).fields = {{"ddgj", Box(id)}, {"ddgk", Text(name)}}; }
+    void Show(Obj report) { Get(owner).fields["dyov"] = report; }
 };
 Obj Effect(int action, int value, const std::string& type = "EffectInstanceDice") {
     auto effect = Make(type);
@@ -121,26 +121,26 @@ Obj Effect(int action, int value, const std::string& type = "EffectInstanceDice"
     if (type != "EffectInstanceData") Get(effect).fields["value"] = Box(value);
     return effect;
 }
-// A loot item as fzk.bipr builds it (gid, quantity, no instance effect): the
+// A loot item as gcd.bjjm builds it (gid, quantity, no instance effect): the
 // soul's monster is in the static effects of its ItemData.
 Obj Item(int gid, int type, int quantity, std::vector<Obj> effects = {}) {
-    auto item = Make("mc"), data = Make("ItemData");
+    auto item = Make("me"), data = Make("ItemData");
     Get(item).numbers = {{"gid", gid}, {"type", type}, {"quantity", quantity}};
     Get(item).fields["data"] = data;
     Get(data).fields["possibleEffects"] = List(std::move(effects));
     return item;
 }
-Obj Junk() { auto item = Make("mc"); Get(item).numbers = {{"gid", 311}, {"type", 9}, {"quantity", 1}}; return item; }
+Obj Junk() { auto item = Make("me"); Get(item).numbers = {{"gid", 311}, {"type", 9}, {"quantity", 1}}; return item; }
 Obj Soul(int gid, int monster, int type = 328, int quantity = 1) {
     return Item(gid, type, quantity, {Effect(1, 5), Effect(4058, monster)});
 }
 Obj Fighter(int64_t id, std::vector<Obj> loot, int outcome = 3) {
-    auto fighter = Make("fze"), gains = Make("fzg");
-    Get(fighter).fields = {{"dwpw", Box(id)}, {"dwpy", Box(outcome)}, {"dwqb", gains}};
-    Get(gains).fields["dwqv"] = List(std::move(loot));
+    auto fighter = Make("gbx"), gains = Make("gbz");
+    Get(fighter).fields = {{"dynx", Box(id)}, {"dynz", Box(outcome)}, {"dyoc", gains}};
+    Get(gains).fields["dypa"] = List(std::move(loot));
     return fighter;
 }
-Obj Report(std::vector<Obj> fighters) { auto report = Make("fyz"); Get(report).fields["dwou"] = List(std::move(fighters)); return report; }
+Obj Report(std::vector<Obj> fighters) { auto report = Make("gbs"); Get(report).fields["dymv"] = List(std::move(fighters)); return report; }
 Obj Capture() { return Report({Fighter(1001, {Soul(34004, 2270)})}); }
 void Monster(int64_t id, const std::string& name, bool boss, bool arch, const std::string& type = "MonsterData") {
     auto monster = Make(type);
@@ -176,9 +176,9 @@ Method Api::FindVerified(Klass klass, const char* name, int argc, uintptr_t rva)
     auto& type = *static_cast<fake::Class*>(klass);
     const auto key = type.name + "." + name;
     static const std::map<std::string, std::pair<int, uintptr_t>> expected{
-        {"esg.zcx", {0, 0x18B07F0}}, {"mc.myn", {0, 0xF124C0}}, {"mc.myo", {0, 0x8535F0}}, {"mc.mzb", {0, 0x2933160}},
-        {"mc.myx", {0, 0x29330F0}}, {"MonsterData.GetById", {1, 0x7D8E30}}, {"MonsterData.get_isBoss", {0, 0x7B5B40}},
-        {"MonsterData.get_isMiniBoss", {0, 0x7B5B30}}, {"MonsterData.get_name", {0, 0x7D91B0}}};
+        {"eue.zta", {0, 0x1929C10}}, {"me.nfg", {0, 0xF29740}}, {"me.nfh", {0, 0x89A680}}, {"me.nfu", {0, 0x29A4AF0}},
+        {"me.nfq", {0, 0x29A4A80}}, {"MonsterData.GetById", {1, 0x7C88D0}}, {"MonsterData.get_isBoss", {0, 0x7A5C00}},
+        {"MonsterData.get_isMiniBoss", {0, 0x7A5BF0}}, {"MonsterData.get_name", {0, 0x7C8C50}}};
     if (key == fake::fail) throw std::runtime_error("Verified method unavailable");
     const auto found = expected.find(key);
     fake::Check(found != expected.end() && found->second == std::pair(argc, rva), "Capture native outside the pinned contract");
@@ -206,17 +206,17 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> values) co
     }
     auto& object = Get(self);
     Check(api.class_is_assignable_from(m.klass, object.klass), "Capture method called on a foreign object");
-    if (m.name == "zcx") {
-        // Native [esg+0x128]+0x10: a null character is a NullReferenceException.
+    if (m.name == "zta") {
+        // Native [eue+0x128]+0x10: a null character is a NullReferenceException.
         ++zcxCalls;
-        const auto info = object.fields.at("dpzj");
+        const auto info = object.fields.at("drvh");
         if (!info) throw std::runtime_error("NullReferenceException");
-        return Box(Get(Get(info).fields.at("dbrl")).scalar);
+        return Box(Get(Get(info).fields.at("ddgj")).scalar);
     }
-    if (m.name == "myn") return Box(object.numbers.at("gid"));
-    if (m.name == "myo") return Box(object.numbers.at("quantity"));
-    if (m.name == "mzb") return Box(object.numbers.at("type"));
-    if (m.name == "myx") return object.fields.at("data");
+    if (m.name == "nfg") return Box(object.numbers.at("gid"));
+    if (m.name == "nfh") return Box(object.numbers.at("quantity"));
+    if (m.name == "nfu") return Box(object.numbers.at("type"));
+    if (m.name == "nfq") return object.fields.at("data");
     if (m.name == "get_isBoss") return Box(object.numbers.at("boss"));
     if (m.name == "get_isMiniBoss") return Box(object.numbers.at("arch"));
     if (m.name == "get_name") return object.fields.at("name");
@@ -282,7 +282,7 @@ void Fresh() {
 }
 void InstallContract() {
     // A moved field or an unverified native disables this feature only, without throwing.
-    fail = "fzf.dwqq"; InstallCaptureDetect(Sink);
+    fail = "gby.dyov"; InstallCaptureDetect(Sink);
     Check(Logged("CAPTURE_DETECT_DISABLED stage=fight"), "A moved report field disables capture detection");
     fail = "MonsterData.get_name"; InstallCaptureDetect(Sink);
     Check(Logged("CAPTURE_DETECT_DISABLED stage=monster"), "An unverified monster name getter disables capture detection");
@@ -294,10 +294,10 @@ void InstallContract() {
     logs.clear(); layouts.clear(); guarded.clear(); verifications = 0;
     InstallCaptureDetect(Sink);
     Check(logs.empty(), "The pinned client contract is accepted");
-    Check(layouts == std::set<std::string>{"exf.drih", "fxc.<dwaq>k__BackingField", "fzf.dwqq", "fyz.dwou", "fze.dwpw", "fze.dwpy",
-        "fze.dwqb", "fzg.dwqv", "esg.dpzj", "z.dbrm", "ItemData.possibleEffects", "EffectInstanceData.actionId", "EffectInstanceInteger.value"},
+    Check(layouts == std::set<std::string>{"eze.dtdp", "fzl.<dxxl>k__BackingField", "gby.dyov", "gbs.dymv", "gbx.dynx", "gbx.dynz",
+        "gbx.dyoc", "gbz.dypa", "eue.drvh", "z.ddgk", "ItemData.possibleEffects", "EffectInstanceData.actionId", "EffectInstanceInteger.value"},
         "Every field read by name has its pinned offset checked");
-    Check(guarded == std::set<uintptr_t>{0x18B07F0, 0xF124C0, 0x8535F0, 0x2933160, 0x29330F0, 0x7D8E30, 0x7B5B40, 0x7B5B30, 0x7D91B0},
+    Check(guarded == std::set<uintptr_t>{0x1929C10, 0xF29740, 0x89A680, 0x29A4AF0, 0x29A4A80, 0x7C88D0, 0x7A5C00, 0x7A5BF0, 0x7C8C50},
         "Exactly the soul-inventory item accessors, esg.zcx and MonsterData, each behind a signature guard");
     InstallCaptureDetect(Sink);
     Check(verifications == 9 && logs.empty(), "A second installation only replaces the sink");
@@ -354,7 +354,7 @@ void SoulTypesOnly() {
           captured[1].type == metamob::TypeArchimonster, "Only boss (327) and archimonster (328) souls");
     Check(Logged("CAPTURE_REPORT entries=1 local=1 loot=8 souls=2 winner=1") && Logged("CAPTURE_SOUL monster=799 kind=boss qty=1") &&
           Logged("CAPTURE_SOUL monster=2270 kind=arch qty=1"), "Report and soul lines");
-    auto noLoot = Fighter(1001, {}); Get(noLoot).fields["dwqb"] = nullptr;
+    auto noLoot = Fighter(1001, {}); Get(noLoot).fields["dyoc"] = nullptr;
     world.Show(Report({noLoot})); Tick();
     Check(captured.size() == 2 && Logged("CAPTURE_REPORT entries=1 local=1 loot=0 souls=0 winner=1"), "A fighter without loot");
 }
@@ -400,7 +400,7 @@ void MonsterIdentity() {
           Logged("CAPTURE_SOUL_SKIPPED gid=33760 monster=36001 reason=outside") &&
           Logged("CAPTURE_SOUL_SKIPPED gid=36010 monster=36002 reason=outside"),
           "A room soul holds the table's monster when listed, else its first effect's");
-    for (const char* member : {"possibleEffects", "actionId", "myx"}) {
+    for (const char* member : {"possibleEffects", "actionId", "nfq"}) {
         fail = member; world.Show(Report({Fighter(1001, {Item(33684, 327, 1, {Effect(4058, 147)})})})); Tick(); fail.clear();
         Check(captured.back().monsterId == 147 && Logged("CAPTURE_DETECT_ERROR stage=effects"), "An unreadable effect falls back to the table");
     }
@@ -437,11 +437,11 @@ void DisabledSync() {
     world.Show(Capture()); Tick();
     Check(captured.size() == 1, "The next capture after enabling counts");
     // Reads failing while the sync is off: silent, and the baseline is retaken.
-    module->settings.metamobSync = false; fail = "dwqq"; world.Show(Capture()); Tick(2);
+    module->settings.metamobSync = false; fail = "dyov"; world.Show(Capture()); Tick(2);
     fail.clear(); module->settings.metamobSync = true; Tick();
     Check(captured.size() == 1 && !Lines("CAPTURE_DETECT_ERROR"), "No report from a sync-off period, even after failed reads");
-    module->settings.metamobSync = false; services.erase("fng"); world.Show(Capture()); Tick();
-    services["fng"] = world.character; module->settings.metamobSync = true; Tick();
+    module->settings.metamobSync = false; services.erase("fpk"); world.Show(Capture()); Tick();
+    services["fpk"] = world.character; module->settings.metamobSync = true; Tick();
     Check(captured.size() == 1, "Nor from a sync-off period without a character");
     world.Show(Capture()); Tick();
     Check(captured.size() == 2, "Captures count again");
@@ -564,7 +564,7 @@ void Bounds() {
 }
 void Failures() {
     // A failing read before the report is known: logged once, kept, processed once reads work.
-    for (const char* name : {"FindService:fsl", "FindService:fsl:int", "drih", "<dwaq>k__BackingField", "dwqq", "FindService:fng", "dpzj", "zcx"}) {
+    for (const char* name : {"FindService:fup", "FindService:fup:int", "dtdp", "<dxxl>k__BackingField", "dyov", "FindService:fpk", "drvh", "zta"}) {
         Fresh(); World world; Tick();
         world.Show(Capture()); fail = name; Tick(3);
         Check(captured.empty() && Lines("CAPTURE_DETECT_ERROR stage=read") == 1 && logs.size() == 1, "A failing read is one fixed line, never thrown");
@@ -572,7 +572,7 @@ void Failures() {
         Check(captured.size() == 1, "The report is processed once reads work again");
     }
     // A failure inside a report: remembered first, so it is never processed twice.
-    for (const char* name : {"dwou", "get_Count", "get_Item", "dwpw", "dwpy", "dwqb", "dwqv", "mzb", "myn", "myo"}) {
+    for (const char* name : {"dymv", "get_Count", "get_Item", "dynx", "dynz", "dyoc", "dypa", "nfu", "nfg", "nfh"}) {
         Fresh(); World world; Tick();
         world.Show(Capture()); fail = name; Tick(); fail.clear(); Tick(3);
         Check(captured.empty() && logs == std::vector<std::string>{"CAPTURE_DETECT_ERROR stage=report"}, "A failed report is dropped, never reprocessed");
@@ -590,37 +590,37 @@ void Failures() {
     Fresh(); { World world; Tick();
         world.Show(Report({Fighter(1001, {Soul(34004, 2270), Soul(33681, 799, 327)})})); sinkThrows = true; Tick();
         Check(Monsters() == std::vector<int64_t>{799} && Logged("CAPTURE_DETECT_ERROR stage=sink"), "A failing sink loses that capture only");
-        fail = "dbrm"; world.Show(Capture()); Tick(); fail.clear();
+        fail = "ddgk"; world.Show(Capture()); Tick(); fail.clear();
         Check(captured.size() == 2 && captured[1].characterName.empty() && Logged("CAPTURE_DETECT_ERROR stage=name"),
               "An unreadable character name leaves it empty");
         world.Show(Make("Other")); Tick();
         Check(captured.size() == 2 && Logged("CAPTURE_DETECT_ERROR stage=read"), "An unexpected report object is refused");
         world.Show(Report({Make("Other"), Fighter(1001, {Soul(34004, 2270)})})); Tick();
-        auto strange = Fighter(1001, {Soul(34004, 2270)}); Get(strange).fields["dwqb"] = Make("Other");
+        auto strange = Fighter(1001, {Soul(34004, 2270)}); Get(strange).fields["dyoc"] = Make("Other");
         world.Show(Report({strange})); Tick();
         Check(captured.size() == 2 && Lines("CAPTURE_DETECT_ERROR stage=report") == 1, "Unexpected fighter or loot objects drop the report");
     }
 }
 void ReportOwner() {
     Fresh(); World world; Tick();
-    // The game rebuilt its report owner (fzf): its current report is a baseline.
-    auto rebuilt = Make("fzf"); Get(rebuilt).fields["dwqq"] = Capture();
-    Get(world.fight).fields["<dwaq>k__BackingField"] = rebuilt; Tick();
+    // The game rebuilt its report owner (gby): its current report is a baseline.
+    auto rebuilt = Make("gby"); Get(rebuilt).fields["dyov"] = Capture();
+    Get(world.fight).fields["<dxxl>k__BackingField"] = rebuilt; Tick();
     Check(captured.empty(), "A new report owner takes a new baseline");
-    Get(rebuilt).fields["dwqq"] = Capture(); Tick();
+    Get(rebuilt).fields["dyov"] = Capture(); Tick();
     Check(captured.size() == 1, "Its next report counts");
-    const auto first = Get(rebuilt).fields["dwqq"];
-    Get(rebuilt).fields["dwqq"] = Report({Fighter(1001, {Soul(33681, 799, 327)})}); Tick();
-    Get(rebuilt).fields["dwqq"] = first; Tick(2);
+    const auto first = Get(rebuilt).fields["dyov"];
+    Get(rebuilt).fields["dyov"] = Report({Fighter(1001, {Soul(33681, 799, 327)})}); Tick();
+    Get(rebuilt).fields["dyov"] = first; Tick(2);
     Check(Monsters() == std::vector<int64_t>{2270, 799}, "A report shown again is never processed twice");
     // The fight service is resolved on every tick; a stale module->fight is reported once.
     module->fight.reset(world.fight); Tick();
     Check(!Lines("CAPTURE_FIGHT_CHANGED"), "Same fight service");
-    auto other = Make("fxc"), otherOwner = Make("fzf");
-    Get(other).fields["<dwaq>k__BackingField"] = otherOwner; Get(otherOwner).fields["dwqq"] = nullptr;
-    Get(world.service).fields["drih"] = other; Tick(3);
+    auto other = Make("fzl"), otherOwner = Make("gby");
+    Get(other).fields["<dxxl>k__BackingField"] = otherOwner; Get(otherOwner).fields["dyov"] = nullptr;
+    Get(world.service).fields["dtdp"] = other; Tick(3);
     Check(Lines("CAPTURE_FIGHT_CHANGED") == 1 && captured.size() == 2, "A replaced fight service is logged once and read");
-    Get(otherOwner).fields["dwqq"] = Capture(); Tick();
+    Get(otherOwner).fields["dyov"] = Capture(); Tick();
     Check(captured.size() == 3, "Captures continue on the new fight service");
 }
 void CharacterNames() {
@@ -628,10 +628,10 @@ void CharacterNames() {
     world.Show(Capture()); Tick();
     Check(captured.back().characterName == "Élodie-Brume", "The character name picks the quest");
     for (const auto& name : {std::string("Deux\nlignes"), std::string(129, 'a')}) {
-        Get(world.info).fields["dbrm"] = Text(name); world.Show(Capture()); Tick();
+        Get(world.info).fields["ddgk"] = Text(name); world.Show(Capture()); Tick();
         Check(captured.back().characterName.empty(), "An unusable character name is left empty");
     }
-    Get(world.info).fields["dbrm"] = nullptr; world.Show(Capture()); Tick();
+    Get(world.info).fields["ddgk"] = nullptr; world.Show(Capture()); Tick();
     Check(captured.size() == 4 && captured.back().characterName.empty() && !Lines("CAPTURE_DETECT_ERROR"), "A missing name is empty");
 }
 void ModuleStates() {
@@ -645,11 +645,11 @@ void ModuleStates() {
     Check(lookups == 0 && captured.empty(), "Nothing is read unless the module runs");
     Tick();
     Check(captured.size() == 1, "The report is processed once the module runs");
-    // No character yet (esg.dpzj null): the native local id getter is never called.
-    Get(world.character).fields["dpzj"] = nullptr; world.Show(Capture()); zcxCalls = 0; Tick(3);
+    // No character yet (eue.drvh null): the native local id getter is never called.
+    Get(world.character).fields["drvh"] = nullptr; world.Show(Capture()); zcxCalls = 0; Tick(3);
     Check(zcxCalls == 0 && captured.size() == 1 && logs.size() == 2, "No character: nothing read, nothing logged");
-    services.erase("fsl"); Tick(); services["fsl"] = world.service;
-    Get(world.character).fields["dpzj"] = world.info; Tick();
+    services.erase("fup"); Tick(); services["fup"] = world.service;
+    Get(world.character).fields["drvh"] = world.info; Tick();
     Check(captured.size() == 2, "The same character's report shown meanwhile is processed once readable");
 }
 void SessionAndRestore() {
@@ -696,7 +696,7 @@ void ChatLookups() {
     module->ready = true;
     world.Become(1002, "Seconde"); Tick();
     Check(CaptureDetectCharacter() == "Seconde", "Read again for another character");
-    Get(world.info).fields["dbrm"] = Text("Renommée"); Tick(3);
+    Get(world.info).fields["ddgk"] = Text("Renommée"); Tick(3);
     Check(CaptureDetectCharacter() == "Seconde", "Not read again at every tick for the same character");
     RestoreCaptureDetect();
     Check(CaptureDetectCharacter().empty(), "Forgotten at Restore");

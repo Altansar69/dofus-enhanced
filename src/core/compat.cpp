@@ -340,7 +340,7 @@ bool Owned(Klass owner, const MethodContract& contract) {
     const auto name = owner ? api.class_get_name(owner) : nullptr;
     return name && !std::strcmp(name, LastName(contract.type));
 }
-// A name the game's build generated ("fxc", "bfva"): the kind another build may deal out again.
+// A name the game's build generated ("fzl", "bfva"): the kind another build may deal out again.
 bool GeneratedName(const char* name) {
     const auto length = std::strlen(name);
     return length >= 2 && length <= 5 && std::all_of(name, name + length, [](char c) { return c >= 'a' && c <= 'z'; });

@@ -129,8 +129,8 @@ struct Ref {
     }
 };
 // A raw field offset, named after its managed declaration: the declaring type
-// as the game declares it ("fxc", "Core.UILogic.Inventory.Inventory",
-// "xq+xm"; "Assembly.dll:Type" when two assemblies declare the name) and the
+// as the game declares it ("fzl", "Core.UILogic.Inventory.Inventory",
+// "xy+xv"; "Assembly.dll:Type" when two assemblies declare the name) and the
 // field. They compile to the offset alone; the release checks read them and
 // compare each with the declarations of the pinned client.
 // On the pinned client they give the offset alone. On another one, the offset the

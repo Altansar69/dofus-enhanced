@@ -34,8 +34,8 @@ struct Object {
 };
 struct MethodInfo { std::string name; uintptr_t rva; };
 // Exact declarations: movement-r6-yd.cs and special-r7-ye.cs.
-MethodInfo start{"rjn", 0x2608530}, kill{"rmd", 0x260C960}, arrive{"rlz", 0x26090E0}, lookup{"TryGetValue", 0};
-MethodInfo finish{"rmb", 0x2609470}, cancel{"rma", 0x2609330}, contains{"Contains", 0};
+MethodInfo start{"rtk", 0x2683960}, kill{"rwc", 0x2686AE0}, arrive{"rvy", 0x2684510}, lookup{"TryGetValue", 0};
+MethodInfo finish{"rwa", 0x2684A00}, cancel{"rvz", 0x26848C0}, contains{"Contains", 0};
 std::map<std::string, Type> classes;
 std::vector<std::unique_ptr<Object>> objects;
 std::map<GCHandle, Obj> handles;
@@ -50,7 +50,7 @@ bool completeAtStart = false, retainOnArrival = false;
 bool throwClass = false, throwLookup = false, throwContains = false;
 int throwOriginal = 0, throwKill = 0, throwArrival = 0, throwFinish = 0;
 unsigned starts = 0, kills = 0, arrivals = 0, completions = 0, finishes = 0, cancels = 0;
-const char* stateType = "ye";
+const char* stateType = "ym";
 Obj behavior{}, entity{}, route{}, callback{}, speedObject{}, lastState{};
 std::vector<std::string> events, logs;
 std::vector<Obj> killedStates, arrivedStates, createdStates;
@@ -80,7 +80,7 @@ template<class T> void Put(Obj object, size_t offset, T value) {
 }
 Obj Box(bool value) { auto result = Make("Boolean"); Get(result).boolean = value; return result; }
 Obj Route(int finalCell = 13) {
-    auto result = Make("enw");
+    auto result = Make("epw");
     auto points = Make("List");
     Put(result, 0x20, points);
     Put(points, 0x18, 3);
@@ -145,7 +145,7 @@ void Kill(Obj state, Method method) {
     ++kills;
     events.emplace_back("kill");
     killedStates.push_back(state);
-    // ye.rmd kills the flight tween and clears +0x48; native completion owns
+    // ym.rwc kills the flight tween and clears +0x48; native completion owns
     // the cancellation source and final cleanup, not this helper.
     Put(state, 0x48, static_cast<Obj>(nullptr));
     Once(afterKill, state);
@@ -184,8 +184,8 @@ void Arrive(Obj owner, Obj state, Method method) {
     events.emplace_back("arrival");
     arrivedStates.push_back(state);
     const auto path = Read<Obj>(state, 0x38);
-    Put(entity, 0x348, Get(path).finalCell);
-    Put(entity, 0x2E0, Get(path).finalCell);
+    Put(entity, 0x3B8, Get(path).finalCell);
+    Put(entity, 0x330, Get(path).finalCell);
     // Native final placement preserves facing; notifications inside qgb may
     // start or cancel another movement before rlz reaches rmb.
     Once(atArrival, state);
@@ -195,8 +195,8 @@ void Arrive(Obj owner, Obj state, Method method) {
 void NativeLaterUpdate() {
     // A completed throw has no live tween/registered state left to finish.
     if (const auto state = Current(); state && Read<Obj>(state, 0x48)) {
-        Put(entity, 0x348, Get(Read<Obj>(state, 0x38)).finalCell);
-        Put(entity, 0x2E0, Get(Read<Obj>(state, 0x38)).finalCell);
+        Put(entity, 0x3B8, Get(Read<Obj>(state, 0x38)).finalCell);
+        Put(entity, 0x330, Get(Read<Obj>(state, 0x38)).finalCell);
         finishHook(behavior, state, nullptr);
     }
 }
@@ -208,13 +208,13 @@ void Reset() {
     completeAtStart = retainOnArrival = throwClass = throwLookup = throwContains = false;
     throwOriginal = throwKill = throwArrival = throwFinish = 0;
     starts = kills = arrivals = completions = finishes = cancels = 0;
-    stateType = "ye";
+    stateType = "ym";
     events.clear(); logs.clear(); killedStates.clear(); arrivedStates.clear(); createdStates.clear();
     afterStart = {}; afterKill = {}; atArrival = {}; afterCompletion = {};
-    behavior = Make("yd"); entity = Make("AnimatedEntity"); callback = Make("Action"); speedObject = Make("EntitySpeed");
+    behavior = Make("yl"); entity = Make("AnimatedEntity"); callback = Make("Action"); speedObject = Make("EntitySpeed");
     Put(behavior, 0x20, Make("Dictionary"));
     Put(behavior, 0x28, Make("HashSet"));
-    Put(entity, 0x1C8, entityId); Put(entity, 0x348, 10); Put(entity, 0x2E0, 10); Put(entity, 0xB4, 2);
+    Put(entity, 0x210, entityId); Put(entity, 0x3B8, 10); Put(entity, 0x330, 10); Put(entity, 0xB4, 2);
     Get(entity).attachedToCarrier = true;
     Get(entity).heightOffset = 24.0f;
     route = Route(); lastState = nullptr;
@@ -249,11 +249,11 @@ Method Api::Find(Klass klass, const char* name, int argc) const {
     using namespace fake;
     const auto& type = static_cast<fake::Type*>(klass)->name;
     const std::string methodName = name;
-    if (type == "yd" && methodName == "rjn" && argc == 8) return &start;
-    if (type == "yd" && methodName == "rlz" && argc == 1) return &arrive;
-    if (type == "yd" && methodName == "rmb" && argc == 1) return &finish;
-    if (type == "yd" && methodName == "rma" && argc == 1) return &cancel;
-    if (type == "ye" && methodName == "rmd" && argc == 0) return &kill;
+    if (type == "yl" && methodName == "rtk" && argc == 8) return &start;
+    if (type == "yl" && methodName == "rvy" && argc == 1) return &arrive;
+    if (type == "yl" && methodName == "rwa" && argc == 1) return &finish;
+    if (type == "yl" && methodName == "rvz" && argc == 1) return &cancel;
+    if (type == "ym" && methodName == "rwc" && argc == 0) return &kill;
     if (type == "HashSet" && methodName == "Contains" && argc == 1) return &contains;
     Check(type == "Dictionary" && methodName == "TryGetValue" && argc == 2, "Unexpected throw reflection lookup");
     return &lookup;
@@ -299,12 +299,12 @@ bool DeferInstantMovement(std::function<void()> finish) {
     return true;
 }
 void AddNativeHook(uintptr_t rva, void* replacement, void** original) {
-    if (rva == 0x2609470) {
+    if (rva == 0x2684A00) {
         fake::finishHook = reinterpret_cast<fake::FinishFn>(replacement);
         *original = reinterpret_cast<void*>(fake::NativeFinish);
         return;
     }
-    fake::Check(rva == 0x2608530, "Unexpected throw hook target");
+    fake::Check(rva == 0x2683960, "Unexpected throw hook target");
     fake::hook = reinterpret_cast<fake::StartFn>(replacement);
     *original = reinterpret_cast<void*>(fake::Original);
 }
@@ -319,7 +319,7 @@ void SuccessfulCompletion() {
             "Throw completion ordering changed");
         Check(Current() == nullptr && Read<Obj>(lastState, 0x48) == nullptr && Read<Obj>(lastState, 0x50) == nullptr,
             "Native throw cleanup must release flight/cancellation and registry state");
-        Check(Read<int>(entity, 0x348) == 13 && Read<int>(entity, 0x2E0) == 13 && Read<int>(entity, 0xB4) == 2 &&
+        Check(Read<int>(entity, 0x3B8) == 13 && Read<int>(entity, 0x330) == 13 && Read<int>(entity, 0xB4) == 2 &&
             Get(entity).heightOffset == 0.0f, "Native final cell, orientation or offset cleanup was lost");
         Check(Read<bool>(lastState, 0x30) == originalBounce,
             "Temporary bounce suppression must restore its held original state after completion");

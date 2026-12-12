@@ -23,12 +23,12 @@ struct Owners {
     bool Current() const {
         return module && module->servicesReady && module->fight.get() == fight.get() &&
             module->creatures.get() == creature.get() && module->InCombat() &&
-            Read<Obj>(fight.get(), FieldAt("fxc", "dvzu", 0x18)) == context.get() &&
-            Read<Obj>(context.get(), FieldAt("fyb", "<dwiw>k__BackingField", 0x58)) == fighters.get() &&
-            Read<Obj>(context.get(), FieldAt("fyb", "<dwiy>k__BackingField", 0x68)) == rendered.get() &&
-            Read<Obj>(rendered.get(), FieldAt("fxw", "<dwfl>k__BackingField", 0x150)) == registry.get() &&
-            Read<Obj>(rendered.get(), FieldAt("exx", "drmi", 0x20)) == services.get() &&
-            Read<Obj>(creature.get(), FieldAt("exf", "drig", 0x10)) == services.get();
+            Read<Obj>(fight.get(), FieldAt("fzl", "dxwp", 0x18)) == context.get() &&
+            Read<Obj>(context.get(), FieldAt("gal", "<dyfu>k__BackingField", 0x58)) == fighters.get() &&
+            Read<Obj>(context.get(), FieldAt("gal", "<dyfw>k__BackingField", 0x68)) == rendered.get() &&
+            Read<Obj>(rendered.get(), FieldAt("gaf", "<dycg>k__BackingField", 0x150)) == registry.get() &&
+            Read<Obj>(rendered.get(), FieldAt("ezw", "dthr", 0x20)) == services.get() &&
+            Read<Obj>(creature.get(), FieldAt("eze", "dtdo", 0x10)) == services.get();
     }
 };
 struct Target {
@@ -37,9 +37,9 @@ struct Target {
     Target(int64_t value, Obj information, Obj rendered) : id(value), info(information), entity(rendered) {}
 };
 bool Root(Obj entity, int64_t id, Obj services) {
-    return Is(entity, methods.entity) && Read<Obj>(entity, FieldAt("CoreAnimated.Animated", "<fhsz>k__BackingField", 0x1A8)) == entity &&
-        Read<Obj>(entity, FieldAt("Core.Rendering.Entity.CoreAnimatedEntity.AnimatedEntity", "dhiv", 0x398)) == services && Read<int64_t>(entity, FieldAt("CoreAnimated.Animated", "fhtc", 0x1C8)) == id &&
-        Read<Obj>(entity, FieldAt("CoreAnimated.Animated", "fhst", 0x170)) && Read<Obj>(entity, FieldAt("CoreAnimated.Animated", "fhro", 0xA8)) && Read<Obj>(entity, FieldAt("CoreAnimated.Animated", "fhtf", 0x1E0));
+    return Is(entity, methods.entity) && Read<Obj>(entity, FieldAt("CoreAnimated.Animated", "<fkiu>k__BackingField", 0x1B8)) == entity &&
+        Read<Obj>(entity, FieldAt("Core.Rendering.Entity.CoreAnimatedEntity.AnimatedEntity", "djae", 0x408)) == services && Read<int64_t>(entity, FieldAt("CoreAnimated.Animated", "fkje", 0x210)) == id &&
+        Read<Obj>(entity, FieldAt("CoreAnimated.Animated", "fkin", 0x180)) && Read<Obj>(entity, FieldAt("CoreAnimated.Animated", "fkhi", 0xA8)) && Read<Obj>(entity, FieldAt("CoreAnimated.Animated", "fkjh", 0x228));
 }
 bool CurrentTarget(const Owners& owners, const Target& target) {
     auto id = target.id;
@@ -55,20 +55,20 @@ bool CurrentTarget(const Owners& owners, const Target& target) {
 
 void InstallCombatAppearanceRefresh() {
     if (methods.installed) return;
-    methods.fight = api.Class("Core.dll", "", "fxc");
-    methods.context = api.Class("Core.dll", "", "fyb");
-    methods.fighters = api.Class("Core.dll", "", "evv");
-    methods.rendered = api.Class("Core.dll", "", "fxw");
-    methods.registry = api.Class("Core.dll", "", "ebm");
-    methods.creature = api.Class("Core.dll", "", "exf");
+    methods.fight = api.Class("Core.dll", "", "fzl");
+    methods.context = api.Class("Core.dll", "", "gal");
+    methods.fighters = api.Class("Core.dll", "", "exu");
+    methods.rendered = api.Class("Core.dll", "", "gaf");
+    methods.registry = api.Class("Core.dll", "", "edh");
+    methods.creature = api.Class("Core.dll", "", "eze");
     methods.info = api.Class("Core.dll", "Core.Services.Entities.EntityInformationServices", "EntityInfo");
     methods.entity = api.Class("Core.dll", "Core.Rendering.Entity.CoreAnimatedEntity", "AnimatedEntity");
-    methods.list = Verified(methods.fighters, "baml", 0, 0x19508F0);
-    methods.findInfo = Verified(methods.fighters, "bamm", 2, 0x1950980);
-    methods.id = Verified(methods.info, "bajh", 0, 0x193DFF0);
-    methods.flag = Verified(methods.info, "bajs", 1, 0x193E4A0);
-    methods.findRendered = Verified(methods.registry, "vkq", 1, 0x2723DF0);
-    methods.refresh = Verified(methods.entity, "ric", 0, 0x25E0820);
+    methods.list = Verified(methods.fighters, "bbcp", 0, 0x19D05F0);
+    methods.findInfo = Verified(methods.fighters, "bbcq", 2, 0x19D0680);
+    methods.id = Verified(methods.info, "bazl", 0, 0x19CB650);
+    methods.flag = Verified(methods.info, "bazw", 1, 0x19CBB00);
+    methods.findRendered = Verified(methods.registry, "vxf", 1, 0x27A66E0);
+    methods.refresh = Verified(methods.entity, "rry", 0, 0x2655F50);
     methods.installed = true;
 }
 
@@ -82,13 +82,13 @@ void RefreshCombatAppearance() {
     try {
         Owners owners;
         owners.fight.reset(module->fight.get()); owners.creature.reset(module->creatures.get());
-        owners.context.reset(Read<Obj>(owners.fight.get(), FieldAt("fxc", "dvzu", 0x18)));
+        owners.context.reset(Read<Obj>(owners.fight.get(), FieldAt("fzl", "dxwp", 0x18)));
         if (!Is(owners.context.get(), methods.context)) return;
-        owners.fighters.reset(Read<Obj>(owners.context.get(), FieldAt("fyb", "<dwiw>k__BackingField", 0x58)));
-        owners.rendered.reset(Read<Obj>(owners.context.get(), FieldAt("fyb", "<dwiy>k__BackingField", 0x68)));
+        owners.fighters.reset(Read<Obj>(owners.context.get(), FieldAt("gal", "<dyfu>k__BackingField", 0x58)));
+        owners.rendered.reset(Read<Obj>(owners.context.get(), FieldAt("gal", "<dyfw>k__BackingField", 0x68)));
         if (!Is(owners.fighters.get(), methods.fighters) || !Is(owners.rendered.get(), methods.rendered)) return;
-        owners.registry.reset(Read<Obj>(owners.rendered.get(), FieldAt("fxw", "<dwfl>k__BackingField", 0x150)));
-        owners.services.reset(Read<Obj>(owners.creature.get(), FieldAt("exf", "drig", 0x10)));
+        owners.registry.reset(Read<Obj>(owners.rendered.get(), FieldAt("gaf", "<dycg>k__BackingField", 0x150)));
+        owners.services.reset(Read<Obj>(owners.creature.get(), FieldAt("eze", "dtdo", 0x10)));
         if (!Is(owners.registry.get(), methods.registry) || !owners.services.get() || !owners.Current()) return;
         Ref list(api.Invoke(methods.list, owners.fighters.get()));
         if (!list.get()) return;

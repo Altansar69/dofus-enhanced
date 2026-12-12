@@ -43,7 +43,7 @@ void PumpScriptWaits(bool inCombat);
 void ClearScriptWaits();
 void InstallCombatCleanup();
 bool CombatCleanupAvailable();
-// The recorded provenance of a gpy step: Death for the dwp.uia call site,
+// The recorded provenance of a gpy step: Death for the dyj.utl call site,
 // Ordinary for any other recorded constructor, Unknown when none was recorded.
 AnimationStepKind ClassifyAnimationStep(managed::Obj step);
 void PumpCombatCleanup(bool inCombat);
