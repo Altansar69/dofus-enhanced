@@ -41,12 +41,12 @@ std::wstring Wide(const std::string& text){std::wstring result(text.size(),L'\0'
 Obj input{},view{},location{},info{},area{};
 std::map<int64_t,Obj> mapInfos;
 // The game's map flags: each map view keeps them by world map id, then by flag
-// id (fkb.dweq); the cartography controller (fjq) gives each message to both.
+// id (fhy.cbzf); the cartography controller (fhm) gives each message to both.
 struct Flag { std::string id,legend; int world=0,x=0,y=0; std::array<float,4> color{}; bool toggle=false,open=false,removable=false,last=false; };
-std::map<Obj,Flag> messages; // cdk built by the module.
+std::map<Obj,Flag> messages; // ccq built by the module.
 std::array<std::map<int,std::map<std::string,Flag>>,2> flags; // Mini-map (0) and big map (1).
-std::vector<Flag> added; // cdk received by fjq.bffm, in order.
-std::vector<std::pair<std::string,int>> removed; // cdl received by fjq.bffl.
+std::vector<Flag> added; // ccq received by fhm.zhk, in order.
+std::vector<std::pair<std::string,int>> removed; // ccr received by fhm.zhj.
 std::array<Obj,2> views{};
 bool missingView=false;
 // Row menus.
@@ -83,7 +83,7 @@ void Initialize(){
     api.string_length=[](Obj object)->int32_t{Check(Get(object).type=="String","Length of a managed string");return static_cast<int32_t>(Wide(Get(object).text).size());};
     api.string_chars=[](Obj object)->const wchar_t*{Check(Get(object).type=="String","Chars of a managed string");chars=Wide(Get(object).text);return chars.c_str();};
     api.class_get_field_from_name=[](Klass,const char* name)->void*{
-        static std::map<std::string,size_t> fields={{"eavb",0x258},{"posX",0x18},{"posY",0x1A},{"m_mapId",0x10},{"m_sendingChannel",0x1EC},{"dweq",0x1E0},{"dwer",0x1E8}};
+        static std::map<std::string,size_t> fields={{"cgmg",0x258},{"posX",0x18},{"posY",0x1A},{"m_mapId",0x10},{"m_sendingChannel",0x1EC},{"cbzf",0x1E0},{"cbzg",0x1E8}};
         auto found=fields.find(name);return found==fields.end()?nullptr:&found->second;
     };
     api.field_get_offset=[](void* field){return *static_cast<size_t*>(field);};
@@ -99,8 +99,8 @@ Obj Invoke(Method method,Obj self,std::initializer_list<void*> arguments){
         else{Check(owned.target==row&&Get(row).fields["manipulator"]==manipulator,"Remove the row's exact manipulator");owned.target=nullptr;Get(row).fields["manipulator"]=nullptr;++removedManipulators;}
         return nullptr;
     }
-    if(name=="zux"){
-        Check(Get(self).type=="eue","Read current local character only");
+    if(name=="tyb"){
+        Check(Get(self).type=="esj","Read current local character only");
         if(changeMap&&++mapReads>1)Set<int64_t>(location,0x10,456);
         return location;
     }
@@ -114,7 +114,7 @@ Obj Invoke(Method method,Obj self,std::initializer_list<void*> arguments){
     if(name=="get_enabledInHierarchy")return Box(Get(self).enabled);
     if(name=="IsTextLengthValid"){
         Check(self==view,"Validate current chat draft");
-        if(swapChat)services["fsz"]=Make("gkx");
+        if(swapChat)services["fqy"]=Make("gie");
         return Box(allowLength);
     }
     if(name=="AppendTextToInputAndFocus"){Check(self==view,"Append current chat only");++appends;draft+=Get(args.at(0)).text+" ";return nullptr;}
@@ -125,31 +125,31 @@ Obj Invoke(Method method,Obj self,std::initializer_list<void*> arguments){
         ++sends;sent.assign(span->data,static_cast<size_t>(span->length));sentChannel=sendingChannel;return Box(acceptSend);
     }
     // Map flags: the messages, then the cartography controller as the bus calls it.
-    if(name==".ctor"&&m.type=="cdk"){
-        Check(Get(self).type=="cdk"&&args.size()==10,"The game's add-flag message and its ten arguments");
+    if(name==".ctor"&&m.type=="ccq"){
+        Check(Get(self).type=="ccq"&&args.size()==10,"The game's add-flag message and its ten arguments");
         Flag flag;flag.id=Text(args[0]);flag.legend=Text(args[1]);
         flag.world=*static_cast<int*>(args[2]);flag.x=*static_cast<int*>(args[3]);flag.y=*static_cast<int*>(args[4]);
         std::memcpy(flag.color.data(),args[5],sizeof(float)*4);
         flag.toggle=*static_cast<bool*>(args[6]);flag.open=*static_cast<bool*>(args[7]);flag.removable=*static_cast<bool*>(args[8]);flag.last=*static_cast<bool*>(args[9]);
         messages[self]=flag;return nullptr;
     }
-    if(name==".ctor"&&m.type=="cdl"){Check(Get(self).type=="cdl"&&args.size()==2,"The game's remove-flag message");Get(self).text=Text(args[0]);Set<int>(self,0,*static_cast<int*>(args[1]));return nullptr;}
-    if(name=="bffm"){
-        Check(self==services["fmh"]&&messages.contains(static_cast<Obj>(args.at(0))),"Flags reach the registered cartography controller");
+    if(name==".ctor"&&m.type=="ccr"){Check(Get(self).type=="ccr"&&args.size()==2,"The game's remove-flag message");Get(self).text=Text(args[0]);Set<int>(self,0,*static_cast<int*>(args[1]));return nullptr;}
+    if(name=="zhk"){
+        Check(self==services["fke"]&&messages.contains(static_cast<Obj>(args.at(0))),"Flags reach the registered cartography controller");
         const auto flag=messages.at(static_cast<Obj>(args.at(0)));added.push_back(flag);
-        // fkb.bflo: a world the view does not draw keeps nothing; an existing id
+        // fhy.zns: a world the view does not draw keeps nothing; an existing id
         // is removed by a toggling message, otherwise moved.
         for(auto& worlds:flags){auto known=worlds.find(flag.world);if(known==worlds.end())continue;
             if(known->second.contains(flag.id)&&flag.toggle)known->second.erase(flag.id);else known->second[flag.id]=flag;}
         return nullptr;
     }
-    if(name=="bffl"){
-        auto message=static_cast<Obj>(args.at(0));Check(self==services["fmh"]&&Get(message).type=="cdl","Removal reaches the registered cartography controller");
+    if(name=="zhj"){
+        auto message=static_cast<Obj>(args.at(0));Check(self==services["fke"]&&Get(message).type=="ccr","Removal reaches the registered cartography controller");
         const int world=At<int>(message,0);removed.push_back({Get(message).text,world});
         for(auto& worlds:flags)for(auto& [key,map]:worlds)if(world==-1||key==world)map.erase(Get(message).text);
         return nullptr;
     }
-    if(name=="bffn"){Check(self==services["fmh"],"Views of the registered cartography controller");const int kind=*static_cast<int*>(args.at(0));
+    if(name=="zhl"){Check(self==services["fke"],"Views of the registered cartography controller");const int kind=*static_cast<int*>(args.at(0));
         if(missingView||kind<0||kind>1)throw std::runtime_error("KeyNotFoundException");return views[kind];}
     if(Get(self).type=="WorldFlags"&&(name=="ContainsKey"||name=="get_Item")){
         const int kind=At<int>(self,0),world=*static_cast<int*>(args.at(0));
@@ -188,14 +188,14 @@ struct Fixture {
         module=&owner;owner.ready=owner.servicesReady=true;owner.compositor.reset(Make("Compositor"));owner.cached.reset(Make("Cache"));
         directory=std::filesystem::temp_directory_path()/("DofusNotebookNativeTests-"+std::to_string(GetCurrentProcessId()));
         std::error_code ignored;std::filesystem::remove_all(directory,ignored);std::filesystem::create_directories(directory);owner.settingsPath=directory/"settings.ini";
-        services={{"fpk",Make("eue")},{"fsz",Make("gkx")},{"fmh",Make("fjq")},{"fsc",Make("DofusContextualMenuService")}};
+        services={{"fni",Make("esj")},{"fqy",Make("gie")},{"fke",Make("fhm")},{"fqb",Make("DofusContextualMenuService")}};
         view=Make("ChatView");input=Make("TextInput");Get(input).fields["panel"]=Make("Panel");
-        Get(view).fields["ebxm"]=Make("ChatviewBinding");Get(services["fsz"]).fields["eavb"]=view;
-        location=Make("tq");Set<int64_t>(location,0x10,123);info=Make("MapInformationData");area=Make("SubAreaData");Get(info).fields["area"]=area;Get(area).text="Plaines de Cania";
+        Get(view).fields["chot"]=Make("ChatviewBinding");Get(services["fqy"]).fields["cgmg"]=view;
+        location=Make("tk");Set<int64_t>(location,0x10,123);info=Make("MapInformationData");area=Make("SubAreaData");Get(info).fields["area"]=area;Get(area).text="Plaines de Cania";
         Set<int16_t>(info,0x18,-8);Set<int16_t>(info,0x1A,42);mapInfos={{123,info}};
         // The game's two map views, worlds 1 to 3, and a flag of the player's own on world 2.
         for(int kind=0;kind<2;++kind){
-            views[kind]=Make(kind?"CartographyMapView":"CartographyBannerView");auto worlds=Make("WorldFlags");Set<int>(worlds,0,kind);Get(views[kind]).fields["dweq"]=worlds;
+            views[kind]=Make(kind?"CartographyMapView":"CartographyBannerView");auto worlds=Make("WorldFlags");Set<int>(worlds,0,kind);Get(views[kind]).fields["cbzf"]=worlds;
             flags[kind]={{1,{}},{2,{}},{3,{}}};Flag own;own.id="flag_custom_3_4";own.world=2;own.x=3;own.y=4;own.removable=true;flags[kind][2][own.id]=own;
         }
         messages.clear();added.clear();removed.clear();missingView=false;manipulators.clear();stoppedEvents=removedManipulators=closedMenus=0;
@@ -230,17 +230,17 @@ Method Api::FindVerified(Klass klass,const char* name,int count,uintptr_t rva)co
     const auto key=*static_cast<std::string*>(klass)+"."+name;
     if(key==fake::failVerified)throw std::runtime_error("Verified method unavailable: "+key);
     static const std::map<std::string,std::pair<int,uintptr_t>> expected={
-        {"eue.zux",{0,0x73E870}},{"MapInformationData.GetMapInformationById",{1,0x7A5A40}},{"MapInformationData.get_subArea",{0,0x7A5CF0}},
-        {"SubAreaData.get_worldmapId",{0,0x7B2620}},{"ChatviewBinding.get_ti_chatInput",{0,0x2F54210}},
-        {"ChatView.IsTextLengthValid",{1,0x2E30B80}},{"ChatView.AppendTextToInputAndFocus",{1,0x2E2C660}},{"ChatView.TrySendMessage",{1,0x2E3B4B0}},
-        {"WorldMapData.GetWorldMapById",{1,0x7B5350}},{"WorldMapData.get_name",{0,0x7B53E0}},{"SubAreaData.get_name",{0,0x7B2540}},
+        {"esj.tyb",{0,0x75CAF0}},{"MapInformationData.GetMapInformationById",{1,0x7ACDA0}},{"MapInformationData.get_subArea",{0,0x7AD050}},
+        {"SubAreaData.get_worldmapId",{0,0x7B9980}},{"ChatviewBinding.get_ti_chatInput",{0,0x2F76BC0}},
+        {"ChatView.IsTextLengthValid",{1,0x2E52A90}},{"ChatView.AppendTextToInputAndFocus",{1,0x2E4E570}},{"ChatView.TrySendMessage",{1,0x2E5D3C0}},
+        {"WorldMapData.GetWorldMapById",{1,0x7BC6B0}},{"WorldMapData.get_name",{0,0x7BC740}},{"SubAreaData.get_name",{0,0x7B98A0}},
         // Map pins.
-        {"cdk..ctor",{10,0x26AEE20}},{"cdl..ctor",{2,0x26AEFA0}},{"fjq.bffm",{1,0x1CB8120}},{"fjq.bffl",{1,0x1CB7FD0}},{"fjq.bffn",{1,0x1CB82D0}},
+        {"ccq..ctor",{10,0x26EF430}},{"ccr..ctor",{2,0x26EF5B0}},{"fhm.zhk",{1,0x1CD9350}},{"fhm.zhj",{1,0x1CD9200}},{"fhm.zhl",{1,0x1CD9500}},
         // Row menus.
-        {"DofusContextualMenuManipulator..ctor",{4,0x1738B20}},{"VisualElementExtensions.AddManipulator",{2,0x516DF60}},
-        {"VisualElementExtensions.RemoveManipulator",{2,0x516F400}},{"DofusContextualMenuPopulateEvent.get_menu",{0,0x11F08D0}},
-        {"DofusContextualMenu.AppendTitle",{1,0x173FEC0}},{"DofusContextualMenu.AppendDefaultItem",{13,0x173EBC0}},
-        {"ContextMenuItem.get_m_callback",{0,0x172D4E0}},{"EventBase.StopPropagation",{0,0x5266370}}};
+        {"DofusContextualMenuManipulator..ctor",{4,0x1740100}},{"VisualElementExtensions.AddManipulator",{2,0x5191520}},
+        {"VisualElementExtensions.RemoveManipulator",{2,0x51929C0}},{"DofusContextualMenuPopulateEvent.get_menu",{0,0x11F77D0}},
+        {"DofusContextualMenu.AppendTitle",{1,0x17474A0}},{"DofusContextualMenu.AppendDefaultItem",{13,0x17461A0}},
+        {"ContextMenuItem.get_m_callback",{0,0x1734AC0}},{"EventBase.StopPropagation",{0,0x5289930}}};
     fake::Check(expected.contains(key)&&expected.at(key)==std::pair{count,rva},"Exact native notebook contract: "+key);
     fake::Check(std::any_of(std::begin(Signatures),std::end(Signatures),[&](const NativeSignature& guard){return guard.rva==rva;}),"Every notebook contract has its 16-byte guard: "+key);
     auto method=std::make_unique<fake::MethodInfo>(fake::MethodInfo{*static_cast<std::string*>(klass),name,rva});auto result=method.get();fake::methods.push_back(std::move(method));return result;
@@ -291,17 +291,17 @@ void PinTests(){
         flags[0][2].erase(id);flags[1][2].erase(id);
         Check(notebook::PlacedPins().empty(),"A pin the player removed from the map is forgotten, never put back");
         Check(!notebook::PinShown(entry)&&added.size()==2,"Nothing is placed again");}
-    {Fixture fixture;Get(views[1]).fields["dwer"]=Make("fgb");const auto entry=Position(5,-8,42,2,"Mon zaap");
+    {Fixture fixture;Get(views[1]).fields["cbzg"]=Make("fdy");const auto entry=Position(5,-8,42,2,"Mon zaap");
         try {notebook::ShowPin(entry);Check(false,"A ghost's map refuses the pin");}
         catch(const std::runtime_error& error){Check(std::string(error.what())=="Repère impossible tant que ton personnage est un fantôme (drapeau du Phénix sur la carte).","The ghost is told");}
         Check(added.empty()&&removed.empty()&&notebook::PlacedPins().empty(),"While the Phoenix flag is shown, nothing is sent to the map");
-        Get(views[1]).fields["dwer"]=nullptr;notebook::ShowPin(entry);Check(notebook::PinShown(entry),"Resurrected, the pin is placed");}
+        Get(views[1]).fields["cbzg"]=nullptr;notebook::ShowPin(entry);Check(notebook::PinShown(entry),"Resurrected, the pin is placed");}
     {Fixture fixture;const auto entry=Position(0,1,1,2,"Brouillon");Reject([&]{notebook::ShowPin(entry);},"An unsaved position has no pin");
         notebook::HidePin(0);Check(added.empty()&&removed.empty()&&!notebook::PinShown(entry),"Nothing is sent for an unsaved position");}
     {Fixture fixture;const auto entry=Position(6,1,1,9,"Ailleurs");Reject([&]{notebook::ShowPin(entry);},"A world the game does not draw cannot hold the pin");
         Check(added.size()==1&&!notebook::PinShown(entry),"The game kept nothing for it");}
     {Fixture fixture;auto entry=Position(7,5000,1,2,"Hors carte");Reject([&]{notebook::ShowPin(entry);},"Out-of-range coordinates are refused");Check(added.empty()&&removed.empty(),"Nothing sent for them");}
-    {Fixture fixture;services["fmh"]=Make("OtherCartography");const auto entry=Position(5,1,1,2,"A");
+    {Fixture fixture;services["fke"]=Make("OtherCartography");const auto entry=Position(5,1,1,2,"A");
         Reject([&]{notebook::ShowPin(entry);},"Another cartography service is refused");Reject([&]{notebook::PinShown(entry);},"Its flags are not read");
         Reject([]{notebook::HidePin(5);},"Nor changed");Check(added.empty()&&removed.empty(),"Nothing sent to it");}
     {Fixture fixture;fixture.owner.stopRequested=true;const auto entry=Position(5,1,1,2,"A");
@@ -341,7 +341,7 @@ void RowMenuTests(){
     {Fixture fixture;auto row=Make("ListElementBasic");
         Check(notebook::AttachRowMenu(row),"Rows get the game's contextual menu");
         const auto manipulator=Get(row).fields.at("manipulator");const auto owned=manipulators.at(manipulator);
-        Check(owned.service==services["fsc"]&&!owned.builder&&owned.button==1&&!owned.other,"The game's menu manipulator: its menu service, no managed builder, right button only");
+        Check(owned.service==services["fqb"]&&!owned.builder&&owned.button==1&&!owned.other,"The game's menu manipulator: its menu service, no managed builder, right button only");
         rowEntry=Position(5,-8,42,2,"Mon zaap");
         auto menu=Event();Check(populate(manipulator,menu.event)&&rowAsked==row,"The row's own menu asks the panel for its position");
         auto items=Items(menu);
@@ -381,12 +381,12 @@ void RowMenuTests(){
             "Without the populate hook (soul panel not installed) the rows get no menu: a right-click would bring an empty one");
         Check(std::count_if(logs.begin(),logs.end(),[](const std::string& line){return line.find("NOTEBOOK_ROW_MENU_UNAVAILABLE populate hook inactive")!=std::string::npos;})==1,"Told once in the log");
         populateHooked=true;auto row=Make("ListElementBasic");Check(notebook::AttachRowMenu(row)&&manipulators.size()==1,"With the hook back, rows get their menu");}
-    {Fixture fixture;services["fsc"]=nullptr;Check(!notebook::AttachRowMenu(Make("ListElementBasic"))&&Logged("NOTEBOOK_ROW_MENU_ERROR"),"Without the menu service the row has no menu");}
+    {Fixture fixture;services["fqb"]=nullptr;Check(!notebook::AttachRowMenu(Make("ListElementBasic"))&&Logged("NOTEBOOK_ROW_MENU_ERROR"),"Without the menu service the row has no menu");}
 }
 // A contract that does not match disables only its own part.
 void InstallTests(){
     using namespace fake;
-    logs.clear();failVerified="fjq.bffm";notebook::InstallNative();failVerified.clear();
+    logs.clear();failVerified="fhm.zhk";notebook::InstallNative();failVerified.clear();
     Check(!notebook::PinsAvailable()&&Logged("NOTEBOOK_PIN_UNAVAILABLE"),"A pin contract that does not match disables the pins");
     {Fixture fixture;const auto entry=Position(5,1,1,2,"A");Reject([&]{notebook::ShowPin(entry);},"No pin without its contracts");
         auto row=Make("ListElementBasic");Check(notebook::AttachRowMenu(row),"The row menus stay");rowEntry=entry;auto menu=Event();populate(Get(row).fields.at("manipulator"),menu.event);

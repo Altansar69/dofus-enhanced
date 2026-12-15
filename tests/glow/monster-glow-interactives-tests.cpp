@@ -35,10 +35,10 @@ std::function<void()> onItem;
 int listReads=0, enumerators=0, disposed=0;
 bool failList=false;
 std::map<std::string,size_t> offsets{
-    {"disd",0x40},{"disu",0xC8},{"dirq",0x10},{"dirr",0x18},{"dirs",0x20},
-    {"ddpo",0x10},{"ddpq",0x18},{"dirj",0x20},{"<dirm>k__BackingField",0x30},
-    {"diqx",0x10},{"<dira>k__BackingField",0x20},{"dita",0x18},{"fkhi",0xA8},
-    {"fkji",0x230},{"colorModifier",0x34},{"meshRenderer",0x20},{"id",0x18}};
+    {"bors",0x40},{"bosj",0xC8},{"borf",0x10},{"borg",0x18},{"borh",0x20},
+    {"bjrz",0x10},{"bjsb",0x18},{"boqy",0x20},{"<borb>k__BackingField",0x30},
+    {"boqm",0x10},{"<boqp>k__BackingField",0x20},{"bosp",0x18},{"cjhd",0xA8},
+    {"cjiv",0x230},{"colorModifier",0x34},{"meshRenderer",0x20},{"id",0x18}};
 Class* Type(const std::string& name) {
     auto& c=classes[name]; if (!c) c=std::make_unique<Class>(Class{name}); return c.get();
 }
@@ -68,9 +68,9 @@ void* Api::FieldAddress(Obj o,const char* name) const {
 }
 Method Api::FindVerified(Klass,const char* name,int argc,uintptr_t rva) const {
     const std::map<std::string,uintptr_t> expected{
-        {"rhj",0x26640F0},{"rho",0x26643E0},{"xzx",0x18CE1A0},{"xzr",0x11F5730},
-        {"dcku",0x73E820},{"op_Implicit",0x4F37B20},{"get_enabled",0x4EF1170},
-        {"get_gameObject",0x4F28670},{"get_activeInHierarchy",0x4F30B00}};
+        {"lrc",0x2692700},{"lrh",0x26929F0},{"sdp",0x18CA300},{"sdj",0x11FC630},
+        {"biqf",0x75CAA0},{"op_Implicit",0x4F5B0D0},{"get_enabled",0x4F14550},
+        {"get_gameObject",0x4F4BC20},{"get_activeInHierarchy",0x4F540B0}};
     fake::Check(expected.at(name)==rva,"Unverified native method");
     auto m=std::make_unique<fake::MethodInfo>(fake::MethodInfo{name,argc}); auto ptr=m.get();
     fake::methods.push_back(std::move(m)); return ptr;
@@ -93,10 +93,10 @@ Obj Api::Invoke(Method method,Obj o,std::initializer_list<void*> args) const {
     const auto& m=*static_cast<const MethodInfo*>(method); std::vector<void*> p(args);
     Check(m.argc==static_cast<int>(p.size()),"Method ABI arity");
     if (m.name=="op_Implicit") return Box(p[0] && Get(p[0]).exists);
-    if (m.name=="xzx") return Box(Get(o).ready);
-    if (m.name=="xzr") return map;
-    if (m.name=="rhj") { ++listReads; if(failList) throw std::runtime_error("List failure"); return registry; }
-    if (m.name=="rho") {
+    if (m.name=="sdp") return Box(Get(o).ready);
+    if (m.name=="sdj") return map;
+    if (m.name=="lrc") { ++listReads; if(failList) throw std::runtime_error("List failure"); return registry; }
+    if (m.name=="lrh") {
         auto it=Get(registry).byId.find(*static_cast<int64_t*>(p[0]));
         *static_cast<Obj*>(p[1])=it==Get(registry).byId.end()?nullptr:it->second;
         return Box(*static_cast<Obj*>(p[1])!=nullptr);
@@ -104,7 +104,7 @@ Obj Api::Invoke(Method method,Obj o,std::initializer_list<void*> args) const {
     if (m.name=="get_enabled") return Box(Get(o).enabled);
     if (m.name=="get_gameObject") return Get(o).gameObject;
     if (m.name=="get_activeInHierarchy") return Box(Get(o).active);
-    if (m.name=="dcku") return o;
+    if (m.name=="biqf") return o;
     throw std::runtime_error("Unexpected managed invocation");
 }
 }
@@ -112,7 +112,7 @@ Module* module=nullptr;
 Module::Module(std::filesystem::path p):folder(std::move(p)) {}
 bool Module::InCombat() const { return fight.get() && managed::Read<bool>(fight.get(),0xB0); }
 managed::Obj Module::FindService(const char* name) const {
-    return std::string(name)=="fts"?fake::service:std::string(name)=="frq"?fake::mapService:nullptr;
+    return std::string(name)=="frq"?fake::service:std::string(name)=="fpo"?fake::mapService:nullptr;
 }
 void Log(const std::string&) {}
 namespace {
@@ -124,7 +124,7 @@ struct Fixture {
         Check(handles.empty(),"Prior snapshot leaked handles");
         module=&state; state.servicesReady=true; state.settings.glowInteractives=true;
         state.compositor.reset(Make("Compositor")); state.fight.reset(Make("Fight"));
-        service=Make("ww"); mapService=Make("erf"); map=Make("ClientMapData"); registry=Make("Dictionary");
+        service=Make("wo"); mapService=Make("epi"); map=Make("ClientMapData"); registry=Make("Dictionary");
         Put(service,0x40,mapService); Put(service,0xC8,registry); Put(map,0x18,42);
         onItem={}; failList=false; listReads=enumerators=disposed=0;
     }
@@ -135,11 +135,11 @@ struct Fixture {
         Put(a,0xA8,animator); Put(animator,0x40,1.0f); Put(a,0x230,Renderer()); return a;
     }
     Obj Add(int id,bool moving=false) {
-        auto wrapper=Make("wt"), data=Make("dq"), skills=Make("List"), focus=Make(moving?"wr":"ws");
+        auto wrapper=Make("wl"), data=Make("dq"), skills=Make("List"), focus=Make(moving?"wj":"wk");
         Put(wrapper,0x10,int64_t{id}); Put(wrapper,0x18,focus); Put(wrapper,0x20,data);
         Put(data,0x10,id); Put(data,0x18,skills); Get(skills).items.push_back(Make("Skill"));
         if (moving) {
-            auto a=Make("wx"); Put(a,0x18,Animated()); Put(focus,0x10,a); Put(focus,0x20,static_cast<uint32_t>(id));
+            auto a=Make("wp"); Put(a,0x18,Animated()); Put(focus,0x10,a); Put(focus,0x20,static_cast<uint32_t>(id));
         } else {
             auto e=Make("MapElement"); Put(e,0x20,Renderer()); Put(focus,0x20,e); Put(focus,0x30,static_cast<uint32_t>(id));
         }
@@ -175,7 +175,7 @@ void Visibility() {
 }
 void Ownership() {
     Fixture f; auto a=f.Add(1);
-    Get(registry).byId[1]=Make("wt");
+    Get(registry).byId[1]=Make("wl");
     Check(ReadGlowInteractives().targets.empty(),"Replaced object cannot keep old renderer");
     Get(registry).byId[1]=a;
     onItem=[] { ++Get(registry).version; };

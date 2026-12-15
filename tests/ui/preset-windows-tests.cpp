@@ -114,15 +114,15 @@ Rect LayoutOf(Obj element) {
 }
 
 const std::map<uintptr_t, std::pair<std::string, int>> Verified = {
-    {0x7D4160, {"get_uiPresetOptionsContainer", 0}}, {0x2139E20, {"get_isUsingFightPreset", 0}},
-    {0x50EFB50, {"get_parent", 0}}, {0x50EF300, {"get_layout", 0}}, {0x50EFE70, {"get_style", 0}},
-    {0x50C9FE0, {"UnityEngine.UIElements.IStyle.get_left", 0}}, {0x50CC880, {"UnityEngine.UIElements.IStyle.set_left", 1}},
-    {0x50CA6A0, {"UnityEngine.UIElements.IStyle.get_top", 0}}, {0x50CD940, {"UnityEngine.UIElements.IStyle.set_top", 1}},
-    {0x50CB110, {"UnityEngine.UIElements.IStyle.get_width", 0}}, {0x50CEDC0, {"UnityEngine.UIElements.IStyle.set_width", 1}},
-    {0x50C9F10, {"UnityEngine.UIElements.IStyle.get_height", 0}}, {0x50CC730, {"UnityEngine.UIElements.IStyle.set_height", 1}},
-    {0x5115DA0, {".ctor", 2}}, {0x511C310, {"set_value", 1}},
-    {0x2138B30, {"SavePreset", 1}}, {0x2137190, {"AddPreset", 1}}, {0x21383B0, {"RemovePreset", 1}},
-    {0x2137290, {"ApplyPreset", 1}}, {0x2137AF0, {"EditPreset", 3}}};
+    {0x7DB600, {"get_uiPresetOptionsContainer", 0}}, {0x2137250, {"get_isUsingFightPreset", 0}},
+    {0x5113110, {"get_parent", 0}}, {0x51128C0, {"get_layout", 0}}, {0x5113430, {"get_style", 0}},
+    {0x50ED5A0, {"UnityEngine.UIElements.IStyle.get_left", 0}}, {0x50EFE40, {"UnityEngine.UIElements.IStyle.set_left", 1}},
+    {0x50EDC60, {"UnityEngine.UIElements.IStyle.get_top", 0}}, {0x50F0F00, {"UnityEngine.UIElements.IStyle.set_top", 1}},
+    {0x50EE6D0, {"UnityEngine.UIElements.IStyle.get_width", 0}}, {0x50F2380, {"UnityEngine.UIElements.IStyle.set_width", 1}},
+    {0x50ED4D0, {"UnityEngine.UIElements.IStyle.get_height", 0}}, {0x50EFCF0, {"UnityEngine.UIElements.IStyle.set_height", 1}},
+    {0x5139360, {".ctor", 2}}, {0x513F8D0, {"set_value", 1}},
+    {0x2135F60, {"SavePreset", 1}}, {0x21345C0, {"AddPreset", 1}}, {0x21357E0, {"RemovePreset", 1}},
+    {0x21346C0, {"ApplyPreset", 1}}, {0x2134F20, {"EditPreset", 3}}};
 std::map<std::string, size_t> FieldOffsets = {{"savedPresets", 0x48}, {"fightPresetId", 0x30}, {"presetName", 0x18}, {"uid", 0xA8}};
 int StyleIndex(const std::string& name) {
     for (int i = 0; i < 4; ++i)
@@ -207,11 +207,11 @@ void Log(const std::string& text) { fake::logs.push_back(text); }
 void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** original) {
     const auto& m = *static_cast<const fake::MethodData*>(method);
     fake::Check(m.rva == rva, "Hook at its guarded method");
-    if (rva == 0x2138B30) { fake::saveHook = reinterpret_cast<fake::IntFn>(replacement); *original = reinterpret_cast<void*>(&fake::NativeSave); }
-    else if (rva == 0x2137190) { fake::addHook = reinterpret_cast<fake::AddFn>(replacement); *original = reinterpret_cast<void*>(&fake::NativeAdd); }
-    else if (rva == 0x21383B0) { fake::removeHook = reinterpret_cast<fake::IntFn>(replacement); *original = reinterpret_cast<void*>(&fake::NativeRemove); }
-    else if (rva == 0x2137290) { fake::applyHook = reinterpret_cast<fake::IntFn>(replacement); *original = reinterpret_cast<void*>(&fake::NativeApply); }
-    else if (rva == 0x2137AF0) { fake::editHook = reinterpret_cast<fake::EditFn>(replacement); *original = reinterpret_cast<void*>(&fake::NativeEdit); }
+    if (rva == 0x2135F60) { fake::saveHook = reinterpret_cast<fake::IntFn>(replacement); *original = reinterpret_cast<void*>(&fake::NativeSave); }
+    else if (rva == 0x21345C0) { fake::addHook = reinterpret_cast<fake::AddFn>(replacement); *original = reinterpret_cast<void*>(&fake::NativeAdd); }
+    else if (rva == 0x21357E0) { fake::removeHook = reinterpret_cast<fake::IntFn>(replacement); *original = reinterpret_cast<void*>(&fake::NativeRemove); }
+    else if (rva == 0x21346C0) { fake::applyHook = reinterpret_cast<fake::IntFn>(replacement); *original = reinterpret_cast<void*>(&fake::NativeApply); }
+    else if (rva == 0x2134F20) { fake::editHook = reinterpret_cast<fake::EditFn>(replacement); *original = reinterpret_cast<void*>(&fake::NativeEdit); }
     else throw std::runtime_error("Unexpected hook");
 }
 namespace toolsUi {

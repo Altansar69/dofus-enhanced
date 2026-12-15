@@ -36,8 +36,8 @@ Obj service{};
 std::function<void()> onItem, onProject;
 int projections = 0;
 bool throwMaterials = false;
-std::map<std::string, size_t> offsets{{"dqlx",0x110},{"diak",0x78},{"dial",0x80},{"dhvv",0x10},
-    {"dhxe",0x2E0},{"dhvr",0x10},{"dhvt",0x20},{"id",0x18},{"meshRenderer",0x20}};
+std::map<std::string, size_t> offsets{{"bwgl",0x110},{"bobh",0x78},{"bobi",0x80},{"bnwy",0x10},
+    {"bnyi",0x2E0},{"bnwu",0x10},{"bnww",0x20},{"id",0x18},{"meshRenderer",0x20}};
 Class* Type(const std::string& name) {
     auto& c = classes[name]; if (!c) c = std::make_unique<Class>(Class{name}); return c.get();
 }
@@ -71,12 +71,12 @@ namespace managed {
 Api api{};
 Klass Api::Class(const char*,const char*,const char* name) const { return fake::Type(name); }
 Method Api::FindVerified(Klass,const char* name,int argc,uintptr_t rva) const {
-    static const std::map<std::string,uintptr_t> expected{{"xzx",0x18CE1A0},{"xzr",0x11F5730},
-        {"op_Implicit",0x4F37B20},{"get_enabled",0x4EF1170},{"get_gameObject",0x4F28670},
-        {"get_activeInHierarchy",0x4F30B00},{"get_sortingLayerID",0x4EF1470},
-        {"GetLayerValueFromID",0x4EC6BD0},{"get_sortingOrder",0x4EF1690},
-        {"GetSharedMaterials",0x4EF0940},{"get_renderQueue",0x4EE4A10},
-        {"get_sortingGroupID",0x4EF12F0},{"get_invalidSortingGroupID",0x4F75310}};
+    static const std::map<std::string,uintptr_t> expected{{"sdp",0x18CA300},{"sdj",0x11FC630},
+        {"op_Implicit",0x4F5B0D0},{"get_enabled",0x4F14550},{"get_gameObject",0x4F4BC20},
+        {"get_activeInHierarchy",0x4F540B0},{"get_sortingLayerID",0x4F14850},
+        {"GetLayerValueFromID",0x4EE9FB0},{"get_sortingOrder",0x4F14A70},
+        {"GetSharedMaterials",0x4F13D20},{"get_renderQueue",0x4F07DF0},
+        {"get_sortingGroupID",0x4F146D0},{"get_invalidSortingGroupID",0x4F988C0}};
     fake::Check(expected.at(name) == rva, "Unexpected world RVA");
     auto method = std::make_unique<fake::MethodInfo>(fake::MethodInfo{name,argc});
     auto result = method.get(); fake::methods.push_back(std::move(method)); return result;
@@ -105,8 +105,8 @@ Obj Api::Invoke(Method method,Obj self,std::initializer_list<void*> args) const 
         return fake::Box(id == 1000 ? 10 : id == 2 ? 20 : id == 2000 ? 0 : id);
     }
     auto& object = fake::Get(self);
-    if (m.name == "xzx") return fake::Box(object.ready);
-    if (m.name == "xzr") return Read<Obj>(self,0x118);
+    if (m.name == "sdp") return fake::Box(object.ready);
+    if (m.name == "sdj") return Read<Obj>(self,0x118);
     if (m.name == "get_enabled") return fake::Box(object.enabled);
     if (m.name == "get_gameObject") return object.gameObject;
     if (m.name == "get_activeInHierarchy") return fake::Box(object.active);
@@ -123,7 +123,7 @@ Obj Api::Invoke(Method method,Obj self,std::initializer_list<void*> args) const 
 }
 Module* module = nullptr;
 Module::Module(std::filesystem::path path):folder(std::move(path)) {}
-managed::Obj Module::FindService(const char* name) const { fake::Check(std::string(name) == "frq", "Unexpected service"); return fake::service; }
+managed::Obj Module::FindService(const char* name) const { fake::Check(std::string(name) == "fpo", "Unexpected service"); return fake::service; }
 void Log(const std::string&) {}
 namespace monsterGlow {
 UiProjection ProjectGlowRenderers(const UiFrame& ui,const std::vector<managed::Obj>& renderers,bool everywhere) {
@@ -143,12 +143,12 @@ struct Fixture {
     UiFrame ui;
     Fixture() {
         module = &state; state.servicesReady = true; onItem = {}; onProject = {}; projections = 0; throwMaterials = false;
-        state.compositor.reset(Make("Compositor")); service = Make("erf"); map = Make("ClientMapData");
-        loader = Make("uj"); loading = Make("tu"); resources = Make("ty"); sprites = Make("List");
+        state.compositor.reset(Make("Compositor")); service = Make("epi"); map = Make("ClientMapData");
+        loader = Make("ue"); loading = Make("tu"); resources = Make("tt"); sprites = Make("List");
         Put(service,0x110,loader); Put(service,0x118,map); Put(map,0x18,123);
         Put(loader,0x78,loading); Put(loader,0x80,resources); Put(loading,0x10,int64_t{123});
         // Native qhw leaves a fresh empty tt as the next preload buffer.
-        Put(loading,0x2E0,Make("ty"));
+        Put(loading,0x2E0,Make("tt"));
         Put(resources,0x10,int64_t{123}); Put(resources,0x20,sprites);
         ui.valid = true; ui.serial = 1; ui.generation = 1; monster = Renderer();
     }

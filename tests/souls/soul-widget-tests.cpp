@@ -56,11 +56,11 @@ Obj Call(Obj self,const std::string& name,std::initializer_list<void*> arguments
     if(name=="RemoveFromHierarchy"){auto p=o.fields["parent"];if(p)std::erase(Get(p).children,self);o.fields["parent"]=nullptr;return nullptr;}
     throw std::runtime_error("Unexpected widget call "+name);
 }
-void Setup(){service=Make("gpj");root=Make("WidgetControls");auto manager=Make("WidgetManager"),binding=Make("WidgetManagerBinding");nativeToggle=Make("DofusToggleButtonCustom");
+void Setup(){service=Make("gmp");root=Make("WidgetControls");auto manager=Make("WidgetManager"),binding=Make("WidgetManagerBinding");nativeToggle=Make("DofusToggleButtonCustom");
     menuToggle=Make("DofusToggleButtonCustom");nativeItem=Make("NativeItem");tipService=Make("TooltipService");
     bindingBox=binding;Get(binding).bindingValue[9]=nativeToggle;Get(binding).bindingValue[14]=menuToggle;
     Get(nativeToggle).ints["set_toggleSize"]=0;Get(menuToggle).ints["set_toggleSize"]=2;Get(menuToggle).dimensions={{"width",36.f},{"height",36.f}};
-    Get(service).fields["<ebpv>k__BackingField"]=manager;Get(manager).fields["ebxm"]=binding;
+    Get(service).fields["<chgt>k__BackingField"]=manager;Get(manager).fields["chot"]=binding;
     for(auto o:{nativeToggle,menuToggle,nativeItem})Get(o).fields["parent"]=root;
     Get(root).children={nativeToggle,menuToggle,nativeItem};}
 Obj TooltipFor(Obj control){for(const auto& o:objects)if(o->type=="TooltipManipulator"&&o->fields["target"]==control)return o.get();throw std::runtime_error("Missing native tooltip");}
@@ -118,10 +118,10 @@ Module* module=nullptr;
 bool HandleSpousePartyWidgetToggle(managed::Obj) { return false; }
 bool HandlePartyTravelWidgetToggle(managed::Obj) { return false; }
 Module::Module(std::filesystem::path p):folder(p){}
-managed::Obj Module::FindService(const char* n)const{if(std::string(n)=="fqy")return fake::tipService;fake::Check(std::string(n)=="ftq","Only widget or tooltip service expected");return fake::service;}
+managed::Obj Module::FindService(const char* n)const{if(std::string(n)=="fow")return fake::tipService;fake::Check(std::string(n)=="fro","Only widget or tooltip service expected");return fake::service;}
 void Module::Change(Settings s,bool save){fake::Check(save,"Widget choice must persist");settings=s;++fake::changes;}
 void Log(const std::string& m){fake::logs.push_back(m);}
-void AddHook(managed::Method,uintptr_t rva,void* h,void** original){fake::Check(rva==0x17A1B60,"Toggle ABI");fake::toggle=reinterpret_cast<fake::ToggleFn>(h);*original=reinterpret_cast<void*>(&fake::Native);}
+void AddHook(managed::Method,uintptr_t rva,void* h,void** original){fake::Check(rva==0x179D340,"Toggle ABI");fake::toggle=reinterpret_cast<fake::ToggleFn>(h);*original=reinterpret_cast<void*>(&fake::Native);}
 int main(){using namespace fake;try{Init();InstallSoulWidget();{
     Module owner{"offline"};module=&owner;owner.ready=true;owner.servicesReady=true;owner.compositor.reset(Make("Compositor"));Setup();
     TickSoulWidget();auto b=Owned();TickSoulWidget();Check(Owned()==b,"No duplicated toggle per tick");

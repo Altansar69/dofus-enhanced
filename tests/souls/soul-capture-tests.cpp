@@ -80,9 +80,9 @@ struct Fixture {
     Obj fight, cached, information, context, character, entities, local, stateService, current;
     Fixture() {
         soul::ResetCapture(); failMethod.clear(); logs.clear(); stateQueries = 0; nullQueryResult = false;
-        fight = Make("fzl"); cached = Make("CachedDataService"); information = Make("fzs");
-        context = Make("gal"); character = Make("eue"); entities = Make("exu");
-        local = Make("EntityInfo"); stateService = Make("edo"); current = Make("FightState");
+        fight = Make("fxe"); cached = Make("CachedDataService"); information = Make("fxl");
+        context = Make("fyd"); character = Make("esj"); entities = Make("evy");
+        local = Make("EntityInfo"); stateService = Make("ebu"); current = Make("FightState");
         Set(fight, 0x18, context); Set(fight, 0xB0, true); Set(fight, 0xC0, information);
         Set(information, 0x64, 2); Set(information, 0x60, uint32_t{0});
         Set(context, 0x58, entities); Set(context, 0x60, stateService); Set(context, 0xF0, character);
@@ -122,12 +122,12 @@ Method Api::Find(Klass klass, const char* name, int argc) const {
 void* Api::Native(Method method, uintptr_t rva) const {
     const auto& m = *static_cast<const fake::MethodInfo*>(method);
     static const std::map<std::string, std::pair<uintptr_t, int>> expected{
-        {"fzl.bgqu", {0x719C80, 0}}, {"fzl.bgqx", {0x11F0890, 0}},
-        {"fzs.bipx", {0x937720, 0}}, {"fzs.bipv", {0x937700, 0}},
-        {"eue.zta", {0x1929C10, 0}}, {"exu.bbcq", {0x19D0680, 2}},
-        {"EntityInfo.bazw", {0x19CBB00, 1}}, {"EntityInfo.bbai", {0x19CBFC0, 1}},
-        {"EntityInfo.bbac", {0x19CBD70, 2}}, {"edo.wcj", {0x27B6680, 0}},
-        {"FightState.wib", {0x27BC4C0, 2}}
+        {"fxe.bass", {0x719EA0, 0}}, {"fxe.basv", {0x11F7790, 0}},
+        {"fxl.bcqs", {0x93ECD0, 0}}, {"fxl.bcqq", {0x93ECB0, 0}},
+        {"esj.twj", {0x192F940, 0}}, {"evy.vgd", {0x19C25E0, 2}},
+        {"EntityInfo.vdj", {0x19B3250, 1}}, {"EntityInfo.vdv", {0x19B1970, 1}},
+        {"EntityInfo.vdp", {0x19B33E0, 2}}, {"ebu.qin", {0x2806BF0, 0}},
+        {"FightState.qnm", {0x27F5660, 2}}
     };
     auto it = expected.find(m.klass->name + "." + m.name);
     fake::Check(it != expected.end() && it->second.first == rva && it->second.second == m.argc,
@@ -142,32 +142,32 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> values) co
     auto& object = fake::Get(self);
     fake::Check(object.klass == m.klass, "Wrong capture receiver type");
     if (m.name == fake::failMethod) throw std::runtime_error("Fixture native read unavailable");
-    if (m.name == "bgqu") return fake::Box(Read<bool>(self, 0xB0));
-    if (m.name == "bgqx") return Read<Obj>(self, 0xC0);
-    if (m.name == "bipx") return fake::Box(Read<int>(self, 0x64));
-    if (m.name == "bipv") return fake::Box(Read<uint32_t>(self, 0x60));
-    if (m.name == "zta") return fake::Box(object.id);
-    if (m.name == "bbcq") {
+    if (m.name == "bass") return fake::Box(Read<bool>(self, 0xB0));
+    if (m.name == "basv") return Read<Obj>(self, 0xC0);
+    if (m.name == "bcqs") return fake::Box(Read<int>(self, 0x64));
+    if (m.name == "bcqq") return fake::Box(Read<uint32_t>(self, 0x60));
+    if (m.name == "twj") return fake::Box(object.id);
+    if (m.name == "vgd") {
         const auto id = *static_cast<int64_t*>(args.at(0));
         auto it = object.entities.find(id);
         *static_cast<Obj*>(args.at(1)) = it == object.entities.end() ? nullptr : it->second;
         return fake::Box(it != object.entities.end());
     }
-    if (m.name == "bazw") {
+    if (m.name == "vdj") {
         const int flag = *static_cast<int*>(args.at(0));
         return fake::Box((object.flags & flag) == flag);
     }
-    if (m.name == "bbai") {
+    if (m.name == "vdv") {
         fake::Check(*static_cast<int*>(args.at(0)) == 1, "Wrong summon key");
         return fake::Box(object.summon);
     }
-    if (m.name == "bbac") {
+    if (m.name == "vdp") {
         fake::Check(*static_cast<int*>(args.at(0)) == 6, "Wrong team key");
         *static_cast<int8_t*>(args.at(1)) = static_cast<int8_t>(object.team);
         return fake::Box(object.hasTeam);
     }
-    if (m.name == "wcj") return Read<bool>(self, 0x10) ? Read<Obj>(self, 0x40) : nullptr;
-    if (m.name == "wib") {
+    if (m.name == "qin") return Read<bool>(self, 0x10) ? Read<Obj>(self, 0x40) : nullptr;
+    if (m.name == "qnm") {
         ++fake::stateQueries;
         fake::Check(*static_cast<int*>(args.at(1)) == 2, "Wrong capture state ID");
         fake::lastEntityId = *static_cast<int64_t*>(args.at(0));
@@ -245,7 +245,7 @@ void UnavailableDataIsNotMissing() {
     Set(f.context, 0x60, Make("WrongType"));
     Check(f.Read() == CaptureState::Unknown, "Wrong state service must be Unknown");
     Set(f.context, 0x60, f.stateService);
-    Set(f.stateService, 0x20, Make("gal"));
+    Set(f.stateService, 0x20, Make("fyd"));
     Check(f.Read() == CaptureState::Unknown, "Mismatched service context must be Unknown");
     Set(f.stateService, 0x20, f.context);
     Set(f.stateService, 0x10, false);
@@ -286,7 +286,7 @@ void NewFightOrCharacterDoesNotInheritGreen() {
 }
 void ReadFailureIsUnknownAndRecoverable() {
     Fixture f; f.Active();
-    for (const char* method : {"bgqx", "zta", "bbcq", "bbac", "wcj", "wib"}) {
+    for (const char* method : {"basv", "twj", "vgd", "vdp", "qin", "qnm"}) {
         fake::failMethod = method;
         Check(f.Read() == CaptureState::Unknown, "Native read exception must be Unknown");
     }

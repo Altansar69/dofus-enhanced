@@ -224,7 +224,7 @@ bool IsGeneral(Obj page) {
 }
 Obj BindingGet(Obj page, const char* getter) {
     auto binding = api.Class("Core.dll", "Core.UILogic.Bindings", "OptionTabBinding");
-    return api.Invoke(api.Find(binding, getter, 0), api.FieldAddress(page, "ebxm"));
+    return api.Invoke(api.Find(binding, getter, 0), api.FieldAddress(page, "chot"));
 }
 void Describe(Obj option, const char* title, const char* description) {
     Ref text(api.string_new(title));
@@ -454,7 +454,7 @@ bool EnsureModels(OptionsUi& ui, Obj page) {
     if (!ModelsLoaded(prepared)) return false;
     // Native reset uses constructor defaults, independently of persisted values.
     ApplySettings(prepared, module->settings, false);
-    Ref tooltip(api.Call(page, "bmlx"));
+    Ref tooltip(api.Call(page, "bgjo"));
     if (!tooltip.get()) throw std::runtime_error("Native options tooltip service unavailable");
     Choices modes;
     Choices glowModes;
@@ -563,7 +563,7 @@ bool EnsureModels(OptionsUi& ui, Obj page) {
     // Section « À propos »: credits, then « Dossier du mod », owned text buttons (see TextButtonHook).
     const std::string creditsTitle = std::string(ModDisplayName) + " " + ModSemanticVersion + " — par Altansar";
     const std::string creditsText = std::string("Mod créé par Altansar. Code source, versions et signalements : ") + ProjectUrl +
-        " (Dofus 3.8.4.8). Le bouton ouvre la page du projet dans le navigateur.";
+        " (Dofus 3.8.4.9). Le bouton ouvre la page du projet dans le navigateur.";
     prepared.creditsOption.reset(MakeTextButtonOption(tooltip.get(), creditsTitle.c_str(), creditsText.c_str(), "Ouvrir GitHub", 0, prepared.creditsMarker));
     // Then « Dossier du mod »: the folder of this version, named as installed.
     const std::string modFolderText = std::string("Ouvre dans l’Explorateur de Windows le dossier de cette version du mod, "
@@ -1081,62 +1081,62 @@ void InitHook(Obj self, bool justCreated, bool connected, int category, Method m
 void OptionsUi::Install() {
     generalClass = api.Class("Core.dll", Config, "OptionGeneralUi");
     auto tab = api.Class("Core.dll", Config, "OptionTabUi");
-    AddHook(api.Find(generalClass, "OnEnable", 0), 0x2E1B750,
+    AddHook(api.Find(generalClass, "OnEnable", 0), 0x2E3D660,
             reinterpret_cast<void*>(EnableHook), reinterpret_cast<void**>(&originalEnable));
-    AddHook(api.Find(tab, "Init", 3), 0x2E201A0,
+    AddHook(api.Find(tab, "Init", 3), 0x2E420B0,
             reinterpret_cast<void*>(InitHook), reinterpret_cast<void**>(&originalInit));
     auto textButton = api.Class("Core.dll", Config, "TextButtonOptionElement");
-    textButtonModelGetter = api.FindVerified(textButton, "get_m_textButtonOption", 0, 0x2E24AE0);
-    openUrl = api.FindVerified(api.Class("UnityEngine.CoreModule.dll", "UnityEngine", "Application"), "OpenURL", 1, 0x4EAC3A0);
-    AddHook(api.Find(textButton, "<Init>b__3_0", 1), 0x2E249B0,
+    textButtonModelGetter = api.FindVerified(textButton, "get_m_textButtonOption", 0, 0x2E469F0);
+    openUrl = api.FindVerified(api.Class("UnityEngine.CoreModule.dll", "UnityEngine", "Application"), "OpenURL", 1, 0x4ECF780);
+    AddHook(api.Find(textButton, "<Init>b__3_0", 1), 0x2E468C0,
             reinterpret_cast<void*>(TextButtonHook), reinterpret_cast<void**>(&originalTextButton));
     // Metamob key row: the game's masked TextInput, buttons and label, kept in the row view.
-    AddHook(api.FindVerified(textButton, "Init", 1, 0x2E24750), 0x2E24750,
+    AddHook(api.FindVerified(textButton, "Init", 1, 0x2E46660), 0x2E46660,
             reinterpret_cast<void*>(TextButtonInitHook), reinterpret_cast<void**>(&originalTextButtonInit));
     auto inputClass = api.Class("Core.dll", Figma, "TextInput");
-    api.FindVerified(inputClass, ".ctor", 0, 0x17E4D30);
-    api.FindVerified(inputClass, "get_text", 0, 0x17E4E40);
-    api.FindVerified(inputClass, "set_text", 1, 0x17E5CF0);
-    api.FindVerified(inputClass, "set_placeholderText", 1, 0x17E5B40);
-    api.FindVerified(inputClass, "set_maxLength", 1, 0x17E5A50);
-    setPassword = api.FindVerified(inputClass, "set_isPassword", 1, 0x17E5990);
+    api.FindVerified(inputClass, ".ctor", 0, 0x17E0510);
+    api.FindVerified(inputClass, "get_text", 0, 0x17E0620);
+    api.FindVerified(inputClass, "set_text", 1, 0x17E14D0);
+    api.FindVerified(inputClass, "set_placeholderText", 1, 0x17E1320);
+    api.FindVerified(inputClass, "set_maxLength", 1, 0x17E1230);
+    setPassword = api.FindVerified(inputClass, "set_isPassword", 1, 0x17E1170);
     // The saved key's stars: a disabled field (DofusVisualElement hides VisualElement.SetEnabled).
     auto dofusElementClass = api.Class("Core.dll", Figma, "DofusVisualElement");
-    setEnabled = api.FindVerified(dofusElementClass, "SetEnabled", 1, 0x17A6620);
+    setEnabled = api.FindVerified(dofusElementClass, "SetEnabled", 1, 0x17A1E00);
     auto elementClass = api.Class(UiModule, UiSpace, "VisualElement");
-    api.FindVerified(elementClass, ".ctor", 0, 0x50EDA80);
-    api.FindVerified(elementClass, "Add", 1, 0x50D84A0);
-    api.FindVerified(elementClass, "get_parent", 0, 0x50EFB50);
-    api.FindVerified(elementClass, "IndexOf", 1, 0x50DDF80);
-    api.FindVerified(elementClass, "Insert", 2, 0x50DE0E0);
-    api.FindVerified(elementClass, "RemoveFromHierarchy", 0, 0x50E05A0);
-    api.FindVerified(elementClass, "get_style", 0, 0x50EFE70);
+    api.FindVerified(elementClass, ".ctor", 0, 0x5111040);
+    api.FindVerified(elementClass, "Add", 1, 0x50FBA60);
+    api.FindVerified(elementClass, "get_parent", 0, 0x5113110);
+    api.FindVerified(elementClass, "IndexOf", 1, 0x5101540);
+    api.FindVerified(elementClass, "Insert", 2, 0x51016A0);
+    api.FindVerified(elementClass, "RemoveFromHierarchy", 0, 0x5103B60);
+    api.FindVerified(elementClass, "get_style", 0, 0x5113430);
     // Inline styles of the row's controls, and the native Enregistrer button's display, kept and put back.
     auto styleClass = api.Class(UiModule, UiSpace, "InlineStyleAccess");
-    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.get_display", 0, 0x50C9C40);
-    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.set_display", 1, 0x50CC1C0);
-    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.get_flexDirection", 0, 0x50C9D90);
-    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.set_flexDirection", 1, 0x50CC450);
-    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.get_alignItems", 0, 0x50C9630);
-    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.set_alignItems", 1, 0x50CB240);
-    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.get_whiteSpace", 0, 0x50CB080);
-    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.set_whiteSpace", 1, 0x50CED40);
+    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.get_display", 0, 0x50ED200);
+    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.set_display", 1, 0x50EF780);
+    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.get_flexDirection", 0, 0x50ED350);
+    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.set_flexDirection", 1, 0x50EFA10);
+    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.get_alignItems", 0, 0x50ECBF0);
+    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.set_alignItems", 1, 0x50EE800);
+    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.get_whiteSpace", 0, 0x50EE640);
+    api.FindVerified(styleClass, "UnityEngine.UIElements.IStyle.set_whiteSpace", 1, 0x50F2300);
     auto buttonClass = api.Class("Core.dll", Figma, "DofusButtonCustom");
-    api.FindVerified(buttonClass, ".ctor", 0, 0x179A030);
-    api.FindVerified(buttonClass, "set_size", 1, 0x179AD20);
-    api.FindVerified(buttonClass, "set_mainStyle", 1, 0x179AC00);
-    api.FindVerified(buttonClass, "set_status", 1, 0x179ADF0);
-    api.FindVerified(buttonClass, "set_icon", 1, 0x179A9D0);
-    api.FindVerified(buttonClass, "set_text", 1, 0x179AFE0);
+    api.FindVerified(buttonClass, ".ctor", 0, 0x1795810);
+    api.FindVerified(buttonClass, "set_size", 1, 0x1796500);
+    api.FindVerified(buttonClass, "set_mainStyle", 1, 0x17963E0);
+    api.FindVerified(buttonClass, "set_status", 1, 0x17965D0);
+    api.FindVerified(buttonClass, "set_icon", 1, 0x17961B0);
+    api.FindVerified(buttonClass, "set_text", 1, 0x17967C0);
     auto labelClass = api.Class("Core.dll", "Core.UILogic.Components", "DofusLabel");
-    api.FindVerified(labelClass, ".ctor", 0, 0x15EF500);
-    api.FindVerified(labelClass, "set_text", 1, 0x15F0130);
+    api.FindVerified(labelClass, ".ctor", 0, 0x15F62A0);
+    api.FindVerified(labelClass, "set_text", 1, 0x15F6ED0);
     // Clicks on the row's own buttons (the key status indicator, trash, « Oui », « Non »).
     nativeClick::AddHandler(KeyButtonClick);
     // « Défaut (…) » renamed on screen at once (1.18.1). Without its contract,
     // the new label shows at the row's next view only.
     try {
-        setNeedRebuild = api.FindVerified(api.Class("Core.dll", Elements, "MultipleChoiceOption"), "set_needRebuild", 1, 0x2E415D0);
+        setNeedRebuild = api.FindVerified(api.Class("Core.dll", Elements, "MultipleChoiceOption"), "set_needRebuild", 1, 0x2E634E0);
     } catch (const std::exception& error) {
         setNeedRebuild = nullptr;
         Log(std::string("UI_CURSOR_THEME_REBUILD_UNAVAILABLE ") + error.what());
@@ -1231,7 +1231,7 @@ void OptionsUi::Tick() {
             return item.owner.get() == page && Contains(api.Field(page, "m_options"), item.category.get());
         });
         if (!attached) {
-            Ref root(api.Call(page, "bmlg"));
+            Ref root(api.Call(page, "bgix"));
             if (root.get() && api.Call(root.get(), "get_panel")) {
                 Ref list(BindingGet(page, "get_gd_category"));
                 Ref displayed(api.Field(page, "m_optionsDisplayed"));

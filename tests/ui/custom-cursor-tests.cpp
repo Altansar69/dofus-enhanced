@@ -33,7 +33,7 @@ const std::string Ui = "UnityEngine.UIElements.";
 const std::string UiImage = "UnityEngine.UIElementsModule.dll", CoreImage = "UnityEngine.CoreModule.dll";
 // DofusCursor's requests come back from ApplyCursor here; UI Toolkit's
 // CursorManager.SetCursor calls from elsewhere.
-constexpr uintptr_t ApplyCursorReturn = 0x287DC91, CursorManagerReturn = 0x571A565;
+constexpr uintptr_t ApplyCursorReturn = 0x28B9FB1, CursorManagerReturn = 0x571A565;
 struct Class { std::string name; };
 struct MethodData { std::string type, name; int argc = 0; uintptr_t rva = 0; };
 struct FieldInfo { std::string type, name; size_t offset = 0; };
@@ -63,7 +63,7 @@ const std::map<std::string, std::string> bases{
     {Ui + "TextField", Ui + "TextInputBaseField`1"}, {Ui + "TextInputBaseField`1", Ui + "BaseField`1"},
     {Ui + "BaseField`1", Ui + "BindableElement"}, {Ui + "BindableElement", Ui + "VisualElement"},
     {Ui + "TextElement", Ui + "BindableElement"}, {"Core.UILogic.Components.DofusChatTextField", Ui + "TextField"},
-    {Ui + "TemplateContainer", Ui + "BindableElement"}, {"gmy", Ui + "VisualElement"},
+    {Ui + "TemplateContainer", Ui + "BindableElement"}, {"gke", Ui + "VisualElement"},
     {Ui + "RuntimePanel", Ui + "BaseRuntimePanel"}, {Ui + "BaseRuntimePanel", Ui + "Panel"}, {Ui + "Panel", Ui + "BaseVisualElementPanel"},
     {"UnityEngine.Texture2D", "UnityEngine.Texture"}, {"UnityEngine.Texture", "UnityEngine.Object"}};
 // What the module asked for.
@@ -218,7 +218,7 @@ void Setup() {
     };
 }
 // The game's interface: the panel's root (declaring the theme's variables),
-// the UIDocument's root (pv.piw) under it, the chat's input (a
+// the UIDocument's root (pq.jwl) under it, the chat's input (a
 // DofusChatTextField) and a disabled search field, each holding its text
 // element, and a button.
 void BuildUi() {
@@ -228,7 +228,7 @@ void BuildUi() {
     Get(visualRoot).variables["--highlight_primary100"] = {240 / 255.f, 1.f, 79 / 255.f, 1.f};
     Get(visualRoot).variables["--background_dark97"] = {27 / 255.f, 29 / 255.f, 50 / 255.f, .97f};
     document = Element(Ui + "TemplateContainer", visualRoot);
-    const auto host = Element("gmy", document);
+    const auto host = Element("gke", document);
     chatField = Element("Core.UILogic.Components.DofusChatTextField", host);
     chatText = Element(Ui + "TextElement", chatField);
     searchField = Element(Ui + "TextField", host);
@@ -247,7 +247,7 @@ Module* module = nullptr;
 Module::Module(std::filesystem::path path) : folder(std::move(path)) {}
 // The compositor's services: only the drag service is looked up.
 managed::Obj Module::FindService(const char* name) const {
-    fake::Check(std::string(name) == "fsd", "Only the drag service (fqa) is looked up");
+    fake::Check(std::string(name) == "fqc", "Only the drag service (fqa) is looked up");
     fake::Check(servicesReady, "Services are looked up once ready only");
     ++fake::serviceLookups;
     return fake::dragService;
@@ -337,7 +337,7 @@ void GameAsks(int32_t layer, int64_t type, int32_t state = 0, bool withTexture =
 void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** original) {
     using namespace fake;
     const auto& m = *static_cast<const MethodData*>(method);
-    Check(m.rva == rva && rva == 0x4F01280 && m.type == "UnityEngine.Cursor" && m.name == "SetCursor" && m.argc == 3,
+    Check(m.rva == rva && rva == 0x4F24660 && m.type == "UnityEngine.Cursor" && m.name == "SetCursor" && m.argc == 3,
         "The only hook: UnityEngine.Cursor.SetCursor, through its verified method");
     Check(replacement == reinterpret_cast<void*>(&customCursor::SetCursorHook), "The detour is SetCursorHook");
     hooks.push_back({rva, &m, contracts.size(), natives.size(), fieldLookups.size()});
@@ -397,9 +397,9 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> arguments)
         ApplyCurrent();
         return nullptr;
     }
-    if (m.type == "pv") {
+    if (m.type == "pq") {
         // As the game: the cached UIDocument root, or a NullReferenceException before any UIDocument.
-        Check(m.name == "piw" && !self, "Static pq.pbs");
+        Check(m.name == "jwl" && !self, "Static pq.pbs");
         if (!document) throw std::runtime_error("System.NullReferenceException: Object reference not set to an instance of an object.");
         return document;
     }
@@ -690,21 +690,21 @@ void InstallContracts() {
     Fresh();
     Check(customCursor::s.installed && Logged("CUSTOM_CURSOR_READY textHover=1 theme=1 themes=1 drag=1 size=1"), "Installed, with its four optional parts");
     const std::set<std::tuple<std::string, std::string, int, uintptr_t>> expected{
-        {"Core.UILogic.DofusCursor", "UpdateCursorTexture", 0, 0x287DA10}, {"UnityEngine.Cursor", "SetCursor", 3, 0x4F01280},
-        {"UnityEngine.Texture2D", ".ctor", 5, 0x4F0F8F0}, {"UnityEngine.Texture2D", "LoadRawTextureData", 2, 0x4F0CF90},
-        {"UnityEngine.Texture2D", "Apply", 2, 0x4F0A7B0}, {"UnityEngine.Object", "set_hideFlags", 1, 0x4F37CF0},
-        {"UnityEngine.Object", "Destroy", 1, 0x4F34830},
-        {Ui + "VisualElement", "get_parent", 0, 0x50EFB50}, {"pv", "piw", 0, 0x2D90F00},
-        {Ui + "VisualElement", "get_panel", 0, 0x50EFB40}, {Ui + "VisualElement", "get_enabledInHierarchy", 0, 0x50EE8C0},
-        {Ui + "BaseVisualElementPanel", "GetTopElementUnderPointer", 1, 0x529C9B0},
-        {Ui + "VisualElement", "get_customStyle", 0, 0x50EE600}, {Ui + "VisualElement+CustomStyleAccess", "TryGetValue", 2, 0x50F5680},
-        {FigmaStyles, "GetInstance", 0, 0x2D28010}, {FigmaStyles, "GetColorByVarName", 2, 0x2D27E00}};
+        {"Core.UILogic.DofusCursor", "UpdateCursorTexture", 0, 0x28B9D30}, {"UnityEngine.Cursor", "SetCursor", 3, 0x4F24660},
+        {"UnityEngine.Texture2D", ".ctor", 5, 0x4F32CD0}, {"UnityEngine.Texture2D", "LoadRawTextureData", 2, 0x4F30370},
+        {"UnityEngine.Texture2D", "Apply", 2, 0x4F2DB90}, {"UnityEngine.Object", "set_hideFlags", 1, 0x4F5B2A0},
+        {"UnityEngine.Object", "Destroy", 1, 0x4F57DE0},
+        {Ui + "VisualElement", "get_parent", 0, 0x5113110}, {"pq", "jwl", 0, 0x2EF8CE0},
+        {Ui + "VisualElement", "get_panel", 0, 0x5113100}, {Ui + "VisualElement", "get_enabledInHierarchy", 0, 0x5111E80},
+        {Ui + "BaseVisualElementPanel", "GetTopElementUnderPointer", 1, 0x52BFF70},
+        {Ui + "VisualElement", "get_customStyle", 0, 0x5111BC0}, {Ui + "VisualElement+CustomStyleAccess", "TryGetValue", 2, 0x5118C40},
+        {FigmaStyles, "GetInstance", 0, 0x2D5F5A0}, {FigmaStyles, "GetColorByVarName", 2, 0x2D5F390}};
     Check(contracts == expected, "Exactly the required and optional natives, each at its pinned RVA");
     for (const auto& contract : expected) Check(Guarded(std::get<3>(contract)), "Every verified method guarded");
-    Check(natives == std::set<uintptr_t>{0x287DC8C, 0x287BAB9}, "UpdateCursorTexture's call of ApplyCursor and ApplyCursor's tail jump checked");
+    Check(natives == std::set<uintptr_t>{0x28B9FAC, 0x28B7DD9}, "UpdateCursorTexture's call of ApplyCursor and ApplyCursor's tail jump checked");
     const std::set<std::pair<std::string, std::string>> images{
         {"Core.dll", "Core.UILogic.DofusCursor"}, {"Core.dll", "Core.UILogic.Cursor"}, {CoreImage, "UnityEngine.Texture2D"},
-        {CoreImage, "UnityEngine.Object"}, {CoreImage, "UnityEngine.Cursor"}, {UiImage, Ui + "VisualElement"}, {"Core.dll", "pv"},
+        {CoreImage, "UnityEngine.Object"}, {CoreImage, "UnityEngine.Cursor"}, {UiImage, Ui + "VisualElement"}, {"Core.dll", "pq"},
         {UiImage, Ui + "BaseVisualElementPanel"}, {UiImage, Ui + "TextField"}, {"nested", Ui + "VisualElement+CustomStyleAccess"},
         {"Core.dll", "Core.UILogic.Components.DragAndDrop.DragAndDropService"}, {"Core.dll", FigmaStyles}};
     Check(classLookups == images, "Each class from its own image");
@@ -727,9 +727,9 @@ void InstallContracts() {
 // A required contract missing: no hook, nothing else, the Windows cursor.
 void RequiredContractMissing() {
     const std::vector<std::pair<const char*, std::function<void()>>> breaks{
-        {"ApplyCursor's call", [] { nativeMismatch = 0x287DC8C; }}, {"ApplyCursor's tail jump", [] { nativeMismatch = 0x287BAB9; }},
-        {"SetCursor", [] { failVerified.insert(0x4F01280); }}, {"UpdateCursorTexture", [] { failVerified.insert(0x287DA10); }},
-        {"LoadRawTextureData", [] { failVerified.insert(0x4F0CF90); }}, {"Destroy", [] { failVerified.insert(0x4F34830); }},
+        {"ApplyCursor's call", [] { nativeMismatch = 0x28B9FAC; }}, {"ApplyCursor's tail jump", [] { nativeMismatch = 0x28B7DD9; }},
+        {"SetCursor", [] { failVerified.insert(0x4F24660); }}, {"UpdateCursorTexture", [] { failVerified.insert(0x28B9D30); }},
+        {"LoadRawTextureData", [] { failVerified.insert(0x4F30370); }}, {"Destroy", [] { failVerified.insert(0x4F57DE0); }},
         {"m_currentCursor", [] { offsets[{"Core.UILogic.DofusCursor", "m_currentCursor"}] = 0x10; }},
         {"cursorType", [] { offsets.erase({"Core.UILogic.Cursor", "cursorType"}); }},
         {"m_CachedPtr", [] { offsets[{"UnityEngine.Object", "m_CachedPtr"}] = 0x18; }},
@@ -762,13 +762,13 @@ void OptionalParts() {
     ExpectOurs(Shape::Arrow, "Without the text part, the arrow over the chat");
     Check(topCalls == 0, "No pointer read without the text part");
     Fresh(false);
-    failVerified.insert(0x50EFB50);
+    failVerified.insert(0x5113110);
     InstallCustomCursor();
     Check(LoggedPrefix("CUSTOM_CURSOR_PART_UNAVAILABLE ui ") == 1 && Logged("CUSTOM_CURSOR_READY textHover=0 theme=0 themes=1 drag=1 size=1"),
         "Without get_parent: the text and theme parts off");
     Activate(Settings::CursorDefault);
     Check(customCursor::s.current.look.accent == customCursor::StandardAccent && customCursor::s.current.look.dark == customCursor::StandardDark &&
-        invokes["piw"] == 0, "Without the UI part nor the theme's data, « Défaut » draws the Standard theme's colours");
+        invokes["jwl"] == 0, "Without the UI part nor the theme's data, « Défaut » draws the Standard theme's colours");
     Fresh(false);
     missingClasses.insert(Ui + "VisualElement+CustomStyleAccess");
     InstallCustomCursor();
@@ -781,7 +781,7 @@ void OptionalParts() {
     ExpectOurs(Shape::Beam, "The text part still works without the theme part");
     // Without GetColorByVarName (1.18.1): a theme's colours are the panel's
     // while the game shows it, the Standard theme's otherwise.
-    for (const uintptr_t missing : {uintptr_t{0x2D27E00}, uintptr_t{0x2D28010}}) {
+    for (const uintptr_t missing : {uintptr_t{0x2D5F390}, uintptr_t{0x2D5F5A0}}) {
         Fresh(false);
         failVerified.insert(missing);
         InstallCustomCursor();

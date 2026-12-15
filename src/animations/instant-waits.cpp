@@ -21,9 +21,9 @@ struct Skipped {
 std::deque<Skipped> skipped;
 bool installed = false;
 int VisualStaggerDelay(int delay, uintptr_t caller) {
-    // gaj.bglu's per-entity visual stagger only. Other delay steps, including
+    // fyb.banw's per-entity visual stagger only. Other delay steps, including
     // all loading waits and watchdogs, retain their duration and scheduler.
-    return delay > 0 && caller == CodeAt(0x1ED5106) && InstantWaitsEnabled() ? 0 : delay;
+    return delay > 0 && caller == CodeAt(0x1ED3F06) && InstantWaitsEnabled() ? 0 : delay;
 }
 void DelayCtorHook(Obj step, int delay, Method method) {
     const auto caller = reinterpret_cast<uintptr_t>(_ReturnAddress());
@@ -52,7 +52,7 @@ bool WasSkipped(Obj animation) {
     Expire(GetTickCount64());
     for (const auto& item : skipped)
         if (item.step.get() == animation)
-            return IsCurrentFightEntity(Read<Obj>(animation, FieldAt("gsu", "<ecge>k__BackingField", 0x78)));
+            return IsCurrentFightEntity(Read<Obj>(animation, FieldAt("gqc", "<chxk>k__BackingField", 0x78)));
     return false;
 }
 void WaitStartHook(Obj waiter, Method method) {
@@ -60,8 +60,8 @@ void WaitStartHook(Obj waiter, Method method) {
     bool finish = false;
     try {
         if (waiter && InstantWaitsEnabled() && api.object_get_class(waiter) == waiterClass) {
-            if (Read<bool>(waiter, FieldAt("grw", "<ecbw>k__BackingField", 0x1D))) return;
-            finish = WasSkipped(Read<Obj>(waiter, FieldAt("gte", "ecjw", 0x40)));
+            if (Read<bool>(waiter, FieldAt("gpe", "<chtc>k__BackingField", 0x1D))) return;
+            finish = WasSkipped(Read<Obj>(waiter, FieldAt("gqj", "chzj", 0x40)));
         }
     } catch (const std::exception& error) {
         Log(std::string("INSTANT_WAIT_MEMBERSHIP_ERROR ") + error.what());
@@ -70,8 +70,8 @@ void WaitStartHook(Obj waiter, Method method) {
     if (!finish) { originalWaitStart(waiter, method); return; }
     WaitFrame completing(waiter);
     // Native event-seen branch removes this waiter's own listener, clears its
-    // gsu reference, then completes through the native sequence callback chain.
-    *reinterpret_cast<bool*>(static_cast<char*>(waiter) + FieldAt("gte", "ecjx", 0x48)) = true;
+    // gqc reference, then completes through the native sequence callback chain.
+    *reinterpret_cast<bool*>(static_cast<char*>(waiter) + FieldAt("gqj", "chzk", 0x48)) = true;
     try { originalWaitStart(waiter, method); }
     catch (...) {
         if (module) module->stopRequested.store(true);
@@ -100,15 +100,15 @@ void PumpInstantWaits(bool inCombat) {
     Expire(GetTickCount64());
 }
 void InstallInstantWaits() {
-    waiterClass = api.Class("Core.dll", "", "gte");
-    animationClass = api.Class("Core.dll", "", "gsu");
-    api.Native(api.Find(waiterClass, "utl", 0), 0x21304F0);
-    AddNativeHook(0x21304F0, reinterpret_cast<void*>(WaitStartHook),
+    waiterClass = api.Class("Core.dll", "", "gqj");
+    animationClass = api.Class("Core.dll", "", "gqc");
+    api.Native(api.Find(waiterClass, "pbg", 0), 0x212ADE0);
+    AddNativeHook(0x212ADE0, reinterpret_cast<void*>(WaitStartHook),
                   reinterpret_cast<void**>(&originalWaitStart));
-    auto delay = api.Class("Core.dll", "", "gtf");
-    api.Native(api.Find(delay, ".ctor", 1), 0x2130670);
-    api.NativeAt(0x1ED5101); // Exact constructor call in the verified visual path.
-    AddNativeHook(0x2130670, reinterpret_cast<void*>(DelayCtorHook),
+    auto delay = api.Class("Core.dll", "", "gqk");
+    api.Native(api.Find(delay, ".ctor", 1), 0x212AF60);
+    api.NativeAt(0x1ED3F01); // Exact constructor call in the verified visual path.
+    AddNativeHook(0x212AF60, reinterpret_cast<void*>(DelayCtorHook),
                   reinterpret_cast<void**>(&originalDelayCtor));
     installed = true;
 }

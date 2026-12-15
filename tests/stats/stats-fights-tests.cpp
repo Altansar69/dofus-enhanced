@@ -19,7 +19,7 @@
 #include <vector>
 
 // Real stats-fights.cpp linked against a managed fixture laid out as IL2CPP
-// lays its objects (the class first, then the fields at their pinned 3.8.4.8
+// lays its objects (the class first, then the fields at their pinned 3.8.4.9
 // offsets): no game, process, file or network. The store is a fake that
 // records what the tracker would count; the hook is called as the game would.
 namespace fake {
@@ -45,7 +45,7 @@ std::map<std::string, Class*> classes;
 std::vector<std::unique_ptr<MethodInfo>> methods;
 std::vector<std::unique_ptr<Raw>> objects;
 std::map<Obj, std::vector<Obj>> lists;
-std::map<Obj, std::pair<uint32_t, int>> itemInfo;   // an item's type and quantity, as me.nfu and me.nfh return them
+std::map<Obj, std::pair<uint32_t, int>> itemInfo;   // an item's type and quantity, as mc.htv and mc.hti return them
 std::map<int, Obj> dungeonMaps;                     // GetDungeonByMapId
 Obj dungeonRoot = nullptr;
 std::map<GCHandle, Obj> handles;
@@ -104,33 +104,33 @@ template<class T> Obj Box(T value) { auto box = Make("Box"); Set<T>(box, 0x10, v
 Obj List(std::vector<Obj> items) { auto list = Make("List"); lists[list] = std::move(items); return list; }
 void Initialize() {
     for (const auto name : {"Box", "List", "Compositor", "Other"}) Define("", "", name);
-    // Pinned 3.8.4.8 contracts (work/r135-analysis/contracts-new.json).
-    Define("Core.dll", "", "eue", {{"drvh", 0x130}, {"drwc", 0x1B8}});
-    Define("Core.dll", "", "z", {{"ddgj", 0x10}, {"ddgk", 0x18}, {"ddgl", 0x20}});
-    Define("Core.dll", "", "eze", {{"dtdp", 0x18}});
-    Define("Core.dll", "", "fzl", {{"dxxi", 0xB0}, {"<dxxl>k__BackingField", 0xC8}});
-    Define("Core.dll", "", "gby", {{"dyov", 0x18}});
-    Define("Core.dll", "", "gbs", {{"<dymo>k__BackingField", 0x10}, {"dymp", 0x14}, {"dymq", 0x18}, {"dymr", 0x1C},
-        {"dymv", 0x30}, {"dynb", 0x60}, {"dync", 0x68}});
-    Define("Core.dll", "", "gbx", {{"dynx", 0x10}, {"dynz", 0x20}, {"dyob", 0x23}, {"dyoc", 0x28}, {"dyoe", 0x34}, {"dyom", 0x60}});
-    Define("Core.dll", "", "gbz", {{"dypa", 0x10}});
-    Define("Core.dll", "", "dt", {{"ddqd", 0x10}, {"ddqe", 0x14}, {"ddqf", 0x18}, {"ddqg", 0x1C}, {"ddqh", 0x20}, {"ddqi", 0x24}, {"ddqj", 0x28}});
-    Define("Core.dll", "", "me");
-    Define("Core.dll", "", "mg", {}, "me");
-    Define("Core.dll", "", "gdm");
+    // Pinned 3.8.4.9 contracts (work/r136-analysis/contracts-new.json).
+    Define("Core.dll", "", "esj", {{"bxps", 0x130}, {"bxqk", 0x1B8}});
+    Define("Core.dll", "", "z", {{"bjix", 0x10}, {"bjiy", 0x18}, {"bjiz", 0x20}});
+    Define("Core.dll", "", "exi", {{"byys", 0x18}});
+    Define("Core.dll", "", "fxe", {{"cdqv", 0xB0}, {"<cdqy>k__BackingField", 0xC8}});
+    Define("Core.dll", "", "fzh", {{"cegv", 0x18}});
+    Define("Core.dll", "", "fzb", {{"<cees>k__BackingField", 0x10}, {"ceet", 0x14}, {"ceeu", 0x18}, {"ceev", 0x1C},
+        {"ceez", 0x30}, {"ceff", 0x60}, {"cefg", 0x68}});
+    Define("Core.dll", "", "fzg", {{"cegb", 0x10}, {"cegd", 0x20}, {"cegf", 0x23}, {"cegg", 0x28}, {"cegi", 0x34}, {"cegq", 0x60}});
+    Define("Core.dll", "", "fzi", {{"ceha", 0x10}});
+    Define("Core.dll", "", "dt", {{"bjso", 0x10}, {"bjsp", 0x14}, {"bjsq", 0x18}, {"bjsr", 0x1C}, {"bjss", 0x20}, {"bjst", 0x24}, {"bjsu", 0x28}});
+    Define("Core.dll", "", "mc");
+    Define("Core.dll", "", "mg", {}, "mc");
+    Define("Core.dll", "", "gaw");
     Define(DataCenter, WorldSpace, "WorldPoint", {{"m_mapId", 0x10}});
-    Define("Core.dll", "", "tq", {}, "WorldPoint");
+    Define("Core.dll", "", "tk", {}, "WorldPoint");
     Define(DataCenter, "Core.DataCenter", "DataCenterModule");
     Define(DataCenter, WorldSpace, "DungeonsDataRoot");
     Define(DataCenter, WorldSpace, "DungeonData", {{"id", 0x10}, {"mapIds", 0x20}, {"bosses", 0x50}});
-    Define(Protocol, "", "jwy", {{"etjn", 0x20}, {"etjl", 0x18}, {"etkz", 0x28}, {"etla", 0x30}});
-    Define(Protocol, "", "jwx", {}, {}, "jwy");
-    Define(Protocol, "", "jvw", {{"etct", 0x38}, {"etcv", 0x40}, {"etcp", 0x30}, {"etcy", 0x48}, {"etcz", 0x50}}, {}, "jwx");
-    Define(Protocol, "", "jvv", {}, {}, "jvw");
-    Define(Protocol, "", "jvq", {{"etaq", 0x18}, {"etay", 0x30}}, {}, "jvv");
-    Define(Protocol, "", "jwb", {{"etdq", 0x18}}, {}, "jwx");
-    Define(Protocol, "", "jwd", {{"eteb", 0x18}, {"etei", 0x28}, {"etee", 0x1C}, {"eteo", 0x38}, {"etem", 0x30}, {"etek", 0x2C}}, {}, "jwx");
-    Define(Protocol, "", "jse", {{"etes", 0x18}}, {}, "jwx");
+    Define(Protocol, "", "csfg", {{"ezsb", 0x20}, {"ezrz", 0x18}, {"eztn", 0x28}, {"ezto", 0x30}});
+    Define(Protocol, "", "csff", {}, {}, "csfg");
+    Define(Protocol, "", "csee", {{"ezlh", 0x38}, {"ezlj", 0x40}, {"ezld", 0x30}, {"ezlm", 0x48}, {"ezln", 0x50}}, {}, "csff");
+    Define(Protocol, "", "csed", {}, {}, "csee");
+    Define(Protocol, "", "csdy", {{"ezje", 0x18}, {"ezjm", 0x30}}, {}, "csed");
+    Define(Protocol, "", "csej", {{"ezme", 0x18}}, {}, "csff");
+    Define(Protocol, "", "csel", {{"ezmp", 0x18}, {"ezmw", 0x28}, {"ezms", 0x1C}, {"eznc", 0x38}, {"ezna", 0x30}, {"ezmy", 0x2C}}, {}, "csff");
+    Define(Protocol, "", "csam", {{"ezng", 0x18}}, {}, "csff");
     api.object_get_class = [](Obj object) -> Klass { return Get(object).klass; };
     api.class_is_assignable_from = [](Klass expected, Klass actual) {
         for (auto type = static_cast<Class*>(actual); type; type = type->parent) if (type == expected) return true;
@@ -154,16 +154,16 @@ void Initialize() {
     };
     api.field_get_offset = [](void* field) -> size_t { return *static_cast<size_t*>(field); };
 }
-// The character service (eue) with its character (z) and position (tk), and the
-// fight service (eze.dtdp = fzl) whose report owner (gby) shows the last report.
+// The character service (esj) with its character (z) and position (tk), and the
+// fight service (exi.byys = fxe) whose report owner (fzh) shows the last report.
 struct World {
     Obj service, fight, history, character, info, position;
     explicit World(int64_t id = 1001) {
-        service = Make("eze"); fight = Make("fzl"); history = Make("gby"); character = Make("eue"); info = Make("z"); position = Make("tq");
+        service = Make("exi"); fight = Make("fxe"); history = Make("fzh"); character = Make("esj"); info = Make("z"); position = Make("tk");
         Set<Obj>(service, 0x18, fight); Set<Obj>(fight, 0xC8, history); Set<Obj>(history, 0x18, nullptr);
         Set<Obj>(character, 0x130, info); Set<Obj>(character, 0x1B8, position);
         Become(id); At(0);
-        services = {{"fup", service}, {"fpk", character}};
+        services = {{"fsn", service}, {"fni", character}};
     }
     void Become(int64_t id) { Set<int64_t>(info, 0x10, id); }
     void Show(Obj report) { Set<Obj>(history, 0x18, report); }
@@ -171,11 +171,11 @@ struct World {
     void At(int64_t map) { Set<int64_t>(position, 0x10, map); }
     Obj Shown() const { return *reinterpret_cast<Obj*>(static_cast<unsigned char*>(history) + 0x18); }
 };
-// gcb.bjjg's report (flag 2 set, 4 for a spectator) and gcb.bjjd's results: id,
+// fzk.bdhj's report (flag 2 set, 4 for a spectator) and fzk.bdhg's results: id,
 // outcome (1 defeat, 2 draw, 3 victory), kind (1 character, 2 monster) and loot.
-Obj Item(uint32_t type, int quantity, const std::string& klass = "me") { auto item = Make(klass); itemInfo[item] = {type, quantity}; return item; }
+Obj Item(uint32_t type, int quantity, const std::string& klass = "mc") { auto item = Make(klass); itemInfo[item] = {type, quantity}; return item; }
 Obj Fighter(int64_t id, int16_t outcome = 3, int32_t kind = 1, std::vector<Obj> loot = {}) {
-    auto fighter = Make("gbx"), gains = Make("gbz");
+    auto fighter = Make("fzg"), gains = Make("fzi");
     Set<int64_t>(fighter, 0x10, id); Set<int16_t>(fighter, 0x20, outcome); Set<bool>(fighter, 0x23, true);
     Set<Obj>(fighter, 0x28, gains); Set<int32_t>(fighter, 0x34, kind);
     Set<int64_t>(fighter, 0x60, 4321); // the fight's experience: never counted here
@@ -191,7 +191,7 @@ Obj Statistics(int32_t dealt, int32_t taken, int32_t healed, int32_t finished) {
     return figures;
 }
 Obj Report(int32_t type, std::vector<Obj> fighters, int32_t ms = 90000, int32_t turns = 6, uint8_t flags = 2, Obj statistics = nullptr) {
-    auto report = Make("gbs");
+    auto report = Make("fzb");
     Set<uint8_t>(report, 0x10, flags); Set<int32_t>(report, 0x14, type); Set<int32_t>(report, 0x18, ms); Set<int32_t>(report, 0x1C, turns);
     Set<Obj>(report, 0x30, List(std::move(fighters))); Set<Obj>(report, 0x60, statistics);
     return report;
@@ -205,25 +205,25 @@ void Dungeon(int id, std::vector<int> maps, std::vector<int> bosses) {
     Set<Obj>(dungeon, 0x50, List(std::move(ids)));
     for (const int map : maps) dungeonMaps[map] = dungeon;
 }
-// The fight actions gdm.bjre receives (jwy) and their bodies.
-Obj Action(int64_t source, int32_t which, Obj body, const std::string& klass = "jwy") {
+// The fight actions gaw.bdpj receives (csfg) and their bodies.
+Obj Action(int64_t source, int32_t which, Obj body, const std::string& klass = "csfg") {
     auto message = Make(klass);
     Set<int64_t>(message, 0x18, source); Set<int32_t>(message, 0x20, 22); Set<Obj>(message, 0x28, body); Set<int32_t>(message, 0x30, which);
     return message;
 }
-// A cast (jvw) of a spell (case 5, jvq: its level's id etaq at 0x18, the
+// A cast (csee) of a spell (case 5, csdy: its level's id etaq at 0x18, the
 // spell's id etay at 0x30) or of a weapon (another case, its id boxed), announced
 // in the fight log (etct at 0x38) or not.
 Obj Cast(int32_t spell, int32_t kind = 5, int32_t level = 9100, bool announced = true) {
-    auto cast = Make("jvw"), data = Make("jvq");
+    auto cast = Make("csee"), data = Make("csdy");
     Set<uint8_t>(cast, 0x38, announced ? 1 : 0); Set<int64_t>(cast, 0x40, -7); Set<int32_t>(cast, 0x30, 1);
     Set<Obj>(cast, 0x48, kind == 5 ? data : Box<int32_t>(spell)); Set<int32_t>(cast, 0x50, kind);
     Set<int32_t>(data, 0x18, level); Set<int32_t>(data, 0x30, spell);
     return cast;
 }
-Obj Death(int64_t dead) { auto death = Make("jwb"); Set<int64_t>(death, 0x18, dead); return death; }
+Obj Death(int64_t dead) { auto death = Make("csej"); Set<int64_t>(death, 0x18, dead); return death; }
 Obj Loss(int64_t target, int32_t life, int32_t element, int32_t shield = 0, bool present = false) {
-    auto loss = Make("jwd");
+    auto loss = Make("csel");
     Set<int32_t>(loss, 0x18, present ? 1 : 0); Set<int32_t>(loss, 0x28, 15); Set<int32_t>(loss, 0x1C, shield);
     Set<int32_t>(loss, 0x38, element); Set<int64_t>(loss, 0x30, target); Set<int32_t>(loss, 0x2C, life);
     return loss;
@@ -249,8 +249,8 @@ Method Api::FindVerified(Klass klass, const char* name, int argc, uintptr_t rva)
     auto& type = *static_cast<fake::Class*>(klass);
     const auto key = type.name + "." + name;
     static const std::map<std::string, std::pair<int, uintptr_t>> expected{
-        {"me.nfu", {0, 0x29A4AF0}}, {"me.nfh", {0, 0x89A680}}, {"DataCenterModule.get_dungeonsDataRoot", {0, 0x79DDE0}},
-        {"DungeonsDataRoot.GetDungeonByMapId", {1, 0x7A3EB0}}, {"gdm.bjre", {1, 0x1F26A80}}};
+        {"mc.htv", {0, 0x2B0BE90}}, {"mc.hti", {0, 0x8A1C30}}, {"DataCenterModule.get_dungeonsDataRoot", {0, 0x7A5140}},
+        {"DungeonsDataRoot.GetDungeonByMapId", {1, 0x7AB210}}, {"gaw.bdpj", {1, 0x1F29110}}};
     if (key == fake::fail) throw std::runtime_error("Verified method unavailable");
     const auto found = expected.find(key);
     fake::Check(found != expected.end() && found->second == std::pair(argc, rva), "Statistics native outside the pinned contract");
@@ -275,8 +275,8 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> values) co
         const auto found = dungeonMaps.find(*static_cast<int*>(args.at(0)));
         return found == dungeonMaps.end() ? nullptr : found->second;
     }
-    if (m.name == "nfu") return Box<uint32_t>(itemInfo.at(self).first);
-    if (m.name == "nfh") return Box<int32_t>(itemInfo.at(self).second);
+    if (m.name == "htv") return Box<uint32_t>(itemInfo.at(self).first);
+    if (m.name == "hti") return Box<int32_t>(itemInfo.at(self).second);
     throw std::runtime_error("Unexpected statistics method: " + m.name);
 }
 Obj Api::Call(Obj self, const char* name, std::initializer_list<void*> values) const {
@@ -305,7 +305,7 @@ void Log(const std::string& line) { fake::logs.push_back(line); }
 void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** original) {
     using namespace fake;
     const auto& m = *static_cast<const MethodInfo*>(method);
-    Check(rva == 0x1F26A80 && m.klass->name == "gdm" && m.name == "bjre" && m.argc == 1, "Only gau.bixl, through its verified method");
+    Check(rva == 0x1F29110 && m.klass->name == "gaw" && m.name == "bdpj" && m.argc == 1, "Only gau.bixl, through its verified method");
     if (failHook) throw std::runtime_error("Injected hook failure");
     ++hooks;
     listener = method;
@@ -395,26 +395,26 @@ void Fresh() {
 void InstallContract() {
     // A moved field, an unverified native or a refused hook disables that part
     // only, without throwing; each part installs once, the hook at most once.
-    fail = "z.ddgj"; InstallStatsFights();
+    fail = "z.bjix"; InstallStatsFights();
     Check(Logged("STATS_FIGHTS_DISABLED stage=character") && hooks == 0 && verifications == 0, "Without its character nothing installs");
     { World world; world.Show(Report(4, {Fighter(1001)})); lookups = 0; Tick(2);
       Check(lookups == 0 && counters.empty(), "A disabled tracker reads nothing"); }
-    fail = "gbs.dynb"; failHook = true; InstallStatsFights();
+    fail = "fzb.ceff"; failHook = true; InstallStatsFights();
     Check(Logged("STATS_FIGHTS_DISABLED stage=report") && Logged("STATS_FIGHTS_DISABLED stage=actions") && hooks == 0 &&
           !Logged("STATS_FIGHTS_DISABLED stage=dungeons"), "A moved report field and a refused hook disable their own part");
     fail = "DungeonData.bosses"; failHook = false; InstallStatsFights();
     Check(Logged("STATS_FIGHTS_DISABLED stage=dungeons") && hooks == 1, "Dungeons are optional; the hook is created once its contract holds");
     earlier.insert(earlier.end(), logs.begin(), logs.end()); logs.clear();
-    for (const char* moved : {"jwd.etek", "nested.jrq", "gdm.bjre", "eue.drvh", "gbs.dymv"}) { fail = moved; InstallStatsFights(); }
+    for (const char* moved : {"csel.ezmy", "nested.jrq", "gaw.bdpj", "esj.bxps", "fzb.ceez"}) { fail = moved; InstallStatsFights(); }
     Check(logs.empty() && hooks == 1, "An installed part is never tried again");
     fail.clear(); InstallStatsFights();
     Check(logs.empty() && hooks == 1, "The pinned client contract is accepted, the hook created once");
-    Check(layouts == std::set<std::string>{"eue.drvh", "z.ddgj", "eze.dtdp", "fzl.dxxi", "fzl.<dxxl>k__BackingField", "gby.dyov",
-        "gbs.<dymo>k__BackingField", "gbs.dymp", "gbs.dymq", "gbs.dymr", "gbs.dymv", "gbs.dynb", "gbx.dynx", "gbx.dynz", "gbx.dyoc",
-        "gbx.dyoe", "gbz.dypa", "dt.ddqd", "dt.ddqe", "dt.ddqh", "eue.drwc", "WorldPoint.m_mapId", "DungeonData.id",
-        "DungeonData.bosses", "jwy.etjl", "jwy.etkz", "jwy.etla", "jvw.etct", "jvw.etcy", "jvw.etcz", "jvq.etay", "jwb.etdq", "jwd.eteb", "jwd.etee",
-        "jwd.eteo", "jwd.etem", "jwd.etek"}, "Every field read has its pinned offset checked by name, never the fight's experience");
-    Check(guarded == std::set<uintptr_t>{0x29A4AF0, 0x89A680, 0x79DDE0, 0x7A3EB0, 0x1F26A80},
+    Check(layouts == std::set<std::string>{"esj.bxps", "z.bjix", "exi.byys", "fxe.cdqv", "fxe.<cdqy>k__BackingField", "fzh.cegv",
+        "fzb.<cees>k__BackingField", "fzb.ceet", "fzb.ceeu", "fzb.ceev", "fzb.ceez", "fzb.ceff", "fzg.cegb", "fzg.cegd", "fzg.cegg",
+        "fzg.cegi", "fzi.ceha", "dt.bjso", "dt.bjsp", "dt.bjss", "esj.bxqk", "WorldPoint.m_mapId", "DungeonData.id",
+        "DungeonData.bosses", "csfg.ezrz", "csfg.eztn", "csfg.ezto", "csee.ezlh", "csee.ezlm", "csee.ezln", "csdy.ezjm", "csej.ezme", "csel.ezmp", "csel.ezms",
+        "csel.eznc", "csel.ezna", "csel.ezmy"}, "Every field read has its pinned offset checked by name, never the fight's experience");
+    Check(guarded == std::set<uintptr_t>{0x2B0BE90, 0x8A1C30, 0x7A5140, 0x7AB210, 0x1F29110},
           "Exactly the item accessors, the dungeon lookups and gau.bixl, each behind a signature guard");
     const auto verified = verifications;
     InstallStatsFights();
@@ -500,7 +500,7 @@ void StartedBeforeCounting() {
     // A reconnection during a fight (a new report owner, the same character seen
     // outside before): the fight began while counting, it counts.
     world.Fighting(true); Tick();
-    Set<Obj>(world.fight, 0xC8, Make("gby")); world.history = *reinterpret_cast<Obj*>(static_cast<unsigned char*>(world.fight) + 0xC8);
+    Set<Obj>(world.fight, 0xC8, Make("fzh")); world.history = *reinterpret_cast<Obj*>(static_cast<unsigned char*>(world.fight) + 0xC8);
     Set<Obj>(world.history, 0x18, nullptr); Tick();
     world.Show(Report(1, {Fighter(1001)})); world.Fighting(false); Tick();
     Check(Counted(1001, Counter::FightsPvp) == 1, "A fight across a reconnection counts once");
@@ -537,7 +537,7 @@ void Characters() {
     world.Become(1003); world.Fighting(true); Tick();
     world.Show(Report(4, {Fighter(1003)})); world.Fighting(false); Tick();
     Check(Counted(1003, Counter::FightsPve) == 0 && Logged("STATS_FIGHT_SKIPPED reason=started type=4"), "Nor a fight already running at login");
-    // No character (eue.drvh null): nothing read further, nothing counted.
+    // No character (esj.bxps null): nothing read further, nothing counted.
     Set<Obj>(world.character, 0x130, nullptr); world.Show(Report(4, {Fighter(1003)})); lookups = 0; Tick(2);
     Check(lookups == 2 && Counted(1003, Counter::FightsPve) == 0, "Without a character the fight service is not even read");
 }
@@ -718,8 +718,8 @@ void Actions() {
     Send(Action(1001, 19, Cast(3456))); Tick();
     Check(Counted(1001, Counter::SpellCasts) == spells + 1, "Counting again once the pump has read the character");
 }
-// The spell of a cast: jvq.etay, the id gdm.bjqw gives SpellData.GetById,
-// SpellCastInFightManager and the fight log (never jvq.etaq, its level's id),
+// The spell of a cast: csdy.ezjm, the id gaw.bdpb gives SpellData.GetById,
+// SpellCastInFightManager and the fight log (never csdy.ezje, its level's id),
 // counted at the next tick only when the game's data says it is a class's own
 // spell. The server casts in the character's name the Dofus Pourpre's
 // « Pourpre Profond » (8395) each time it is attacked and the Dofus Émeraude's
@@ -757,7 +757,7 @@ void Spells() {
     Check(Entry(1001, Table::Spells, 13107) == 1 && Counted(1001, Counter::SpellCasts) == 257, "Casts not counted yet are dropped with counting");
 }
 // Only the character's own class's spells, cast as the fight log announces
-// them (jvw.etct): an Iop's « Bribe de Steamer » casts the Steamer's
+// them (csee.ezlh): an Iop's « Bribe de Steamer » casts the Steamer's
 // « Surtension » (13868) in its name, a Steamer spell such as Court-circuit
 // (13872) is another class's for an Iop, and a cast the server does not
 // announce (a spell's or an effect's doing) is never the character's own.
@@ -794,7 +794,7 @@ void OwnClass() {
 }
 void Failures() {
     // A failing read: one fixed line, never thrown; the report counts once reads work.
-    for (const char* name : {"FindService:fup", "FindService:fup:int", "FindService:fpk", "FindService:fpk:int"}) {
+    for (const char* name : {"FindService:fsn", "FindService:fsn:int", "FindService:fni", "FindService:fni:int"}) {
         Fresh(); World world; Tick();
         world.Fighting(true); Tick(); world.Show(Report(4, {Fighter(1001)})); world.Fighting(false);
         fail = name; Tick(3);
@@ -803,7 +803,7 @@ void Failures() {
         Check(Counted(1001, Counter::FightsPve) == 1, "The report counts once reads work again");
     }
     // A failure inside a report: remembered first, never counted, never reprocessed.
-    for (const char* name : {"get_Count", "get_Item", "nfu", "nfh"}) {
+    for (const char* name : {"get_Count", "get_Item", "htv", "hti"}) {
         Fresh(); World world; Tick();
         world.Fighting(true); Tick(); world.Show(Report(4, {Fighter(1001, 3, 1, {Item(327, 1)})})); world.Fighting(false);
         fail = name; Tick(); fail.clear(); Tick(3);
@@ -826,7 +826,7 @@ void Failures() {
         crowd.push_back(Monster(4999));
         Fight(world, Report(4, crowd));
         Check(Counted(1001, Counter::FightsPve) == 1, "129 are refused");
-        services.erase("fup"); world.Fighting(true); Tick(); world.Fighting(false); services["fup"] = world.service;
+        services.erase("fsn"); world.Fighting(true); Tick(); world.Fighting(false); services["fsn"] = world.service;
         Set<Obj>(world.service, 0x18, Make("Other")); Tick(); Set<Obj>(world.service, 0x18, world.fight);
         Set<Obj>(world.fight, 0xC8, Make("Other")); Tick(); Set<Obj>(world.fight, 0xC8, world.history);
         Check(Lines("STATS_FIGHTS_ERROR stage=read") == 1 && Counted(1001, Counter::FightsPve) == 1, "No fight service yet: nothing decided");
@@ -881,7 +881,7 @@ int main() {
         module = &owner;
         owner.ready = true; owner.servicesReady = true;
         owner.compositor.reset(Make("Compositor"));
-        handler = Make("gdm");
+        handler = Make("gaw");
         InstallContract();
         BaselineAndOnce();
         Kinds();

@@ -43,7 +43,7 @@ struct Edge {
     uint32_t to = NoVertex;
     int64_t toMap = 0;        // the map of this edge's own copy of its destination
     int32_t transitions = 0;  // 0 is never taken, beyond TransitionsLimit is malformed
-    bool criteria = false;    // the first transition's criterion is not provably empty: eps.xle decides
+    bool criteria = false;    // the first transition's criterion is not provably empty: env.rox decides
     EdgeState state = EdgeState::Ok;
     uint32_t error = 0;       // the message of a malformed edge
 };
@@ -117,7 +117,7 @@ struct Stats {
     size_t starts = 0, hereStarts = 0, splitZaaps = 0, shortcuts = 0;
     size_t visited = 0, inspected = 0, filtered = 0;
 };
-// The game's own filters for one edge (eps.xle, then eps.xlf): asked only for
+// The game's own filters for one edge (env.rox, then env.roy): asked only for
 // an edge that improves its destination, when its transitions allow it.
 using Filter = std::function<bool(uint32_t edge)>;
 using Clock = std::chrono::steady_clock;

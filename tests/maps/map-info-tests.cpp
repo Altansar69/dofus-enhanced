@@ -14,7 +14,7 @@
 #include <unordered_map>
 
 // The production map info against an offline cartography: the game's tooltip
-// of the hovered cell (fkb.bfis, then CartographyTooltipBuilder.Update writing
+// of the hovered cell (fhy.zkv, then CartographyTooltipBuilder.Update writing
 // « [x,y] »), its template, the layout of its coordinates
 // box and the maps' dimensions. No client, no input.
 namespace fake {
@@ -113,7 +113,7 @@ void BuildTemplate(bool named = true, const char* coordsName = "ctr_coords") {
     for (auto element : {tooltipRoot, templateRoot, tooltip, row, ctrCoords, label}) Get(element).panel = panel;
     Get(label).height = OneLine(); // styled by the game: one line
 }
-// fkb.bfis: a new CartographyTooltipBuilder for these infos, set up by the
+// fhy.zkv: a new CartographyTooltipBuilder for these infos, set up by the
 // tooltip service, which calls its Update (SetupViewWithContent).
 void NativeBerz(Obj view, mapInfo::Vec2, Obj infos, Method) {
     ++berzCalls;
@@ -139,24 +139,24 @@ Obj Invoke(Method method, Obj self, std::initializer_list<void*> arguments) {
     const auto& t = m.type->name;
     if (t == "CartographyTooltipBinding") {
         // A value type: the receiver is the binding inside its builder.
-        if (m.name == "get_lbl_coords" && m.rva == 0x2F406A0) return *static_cast<Obj*>(self);
+        if (m.name == "get_lbl_coords" && m.rva == 0x2F63050) return *static_cast<Obj*>(self);
         throw std::runtime_error("Only the verified binding getters");
     }
     if (t == "StyleLength") {
-        Check(m.name == "set_value" && m.rva == 0x511C310, "Only the verified StyleLength.set_value");
+        Check(m.name == "set_value" && m.rva == 0x513F8D0, "Only the verified StyleLength.set_value");
         auto& value = *static_cast<StyleLengthValue*>(self);
         const auto& length = *static_cast<LengthValue*>(args[0]);
         value = {length.value, length.unit, 0};
         return nullptr;
     }
     if (t == "StyleFloat") {
-        Check(m.name == "set_value" && m.rva == 0x511B5E0, "Only the verified StyleFloat.set_value");
+        Check(m.name == "set_value" && m.rva == 0x513EBA0, "Only the verified StyleFloat.set_value");
         *static_cast<StyleFloatValue*>(self) = {*static_cast<float*>(args[0]), 0};
         return nullptr;
     }
     auto& o = Get(self);
     if (t == "TextElement") {
-        Check(m.name == "MeasureTextSize" && m.rva == 0x513E650 && *static_cast<int*>(args[2]) == 0 && *static_cast<int*>(args[4]) == 0,
+        Check(m.name == "MeasureTextSize" && m.rva == 0x5161C10 && *static_cast<int*>(args[2]) == 0 && *static_cast<int*>(args[4]) == 0,
             "Text is measured by the verified MeasureTextSize, without width or height limit");
         Check(o.type->name == "DofusLabel", "Each label measures its own text");
         const auto nan = std::numeric_limits<float>::quiet_NaN();
@@ -164,7 +164,7 @@ Obj Invoke(Method method, Obj self, std::initializer_list<void*> arguments) {
     }
     if (m.name == "get_isSingleLine" || m.name == "set_isSingleLine") {
         const bool getter = m.name == "get_isSingleLine";
-        Check(t == "DofusLabel" && m.rva == (getter ? 0x15EF730u : 0x15EFB70u), "Only the verified DofusLabel.isSingleLine");
+        Check(t == "DofusLabel" && m.rva == (getter ? 0x15F64D0u : 0x15F6910u), "Only the verified DofusLabel.isSingleLine");
         if (getter) return Box(o.singleLine, "Boolean");
         // DofusLabel.set_isSingleLine: a change gives the one-line height
         // (single-line) or drops it (SetTextHeight).
@@ -235,8 +235,8 @@ void AddHook(managed::Method method, uintptr_t rva, void* hook, void** original)
     Check(m.rva == rva, "A hook goes through its verified method");
     if (failHook == rva) throw std::runtime_error("Injected hook failure");
     hookRvas.push_back(rva);
-    if (rva == 0x1C64700) { Check(m.type->name == "fkb" && m.name == "bfis" && m.argc == 2, "fhw.berz contract"); berzHook = reinterpret_cast<BerzFn>(hook); *original = reinterpret_cast<void*>(&NativeBerz); }
-    else if (rva == 0x165BCB0) { Check(m.type->name == "CartographyTooltipBuilder" && m.name == "Update" && m.argc == 1, "Update contract"); updateHook = reinterpret_cast<UpdateFn>(hook); *original = reinterpret_cast<void*>(&NativeUpdate); }
+    if (rva == 0x1C90A80) { Check(m.type->name == "fhy" && m.name == "zkv" && m.argc == 2, "fhw.berz contract"); berzHook = reinterpret_cast<BerzFn>(hook); *original = reinterpret_cast<void*>(&NativeBerz); }
+    else if (rva == 0x1663290) { Check(m.type->name == "CartographyTooltipBuilder" && m.name == "Update" && m.argc == 1, "Update contract"); updateHook = reinterpret_cast<UpdateFn>(hook); *original = reinterpret_cast<void*>(&NativeUpdate); }
     else throw std::runtime_error("Unexpected map info hook");
 }
 
@@ -263,16 +263,16 @@ void Init() {
         return found == offsets.end() ? nullptr : &found->second;
     };
     api.field_get_offset = [](void* field) -> size_t { return *static_cast<size_t*>(field); };
-    Class("CartographyBannerView")->parent = Class("fkb");
-    Class("CartographyMapView")->parent = Class("fkb");
-    Class("OtherCartographyView")->parent = Class("fkb");
+    Class("CartographyBannerView")->parent = Class("fhy");
+    Class("CartographyMapView")->parent = Class("fhy");
+    Class("OtherCartographyView")->parent = Class("fhy");
     Class("CartographyTooltipBuilder")->parent = Class("BaseTooltipBuilder`1");
     Class("DofusLabel")->parent = Class("Label");
     Class("Label")->parent = Class("TextElement");
     Class("TextElement")->parent = Class("VisualElement");
     for (const auto* name : {"TooltipRoot", "TemplateContainer", "DofusVisualElement"}) Class(name)->parent = Class("VisualElement");
     offsets = {
-        {{"fkb", "<dwcf>k__BackingField"}, 0x38}, {{"CartographyTooltipInfos", "mapX"}, 0x10}, {{"CartographyTooltipInfos", "mapY"}, 0x14},
+        {{"fhy", "<cbwr>k__BackingField"}, 0x38}, {{"CartographyTooltipInfos", "mapX"}, 0x10}, {{"CartographyTooltipInfos", "mapY"}, 0x14},
         {{"CartographyTooltipInfos", "subArea"}, 0x18}, {{"CartographyTooltipInfos", "showMapCoords"}, 0x29},
         {{"BaseTooltipBuilder`1", "m_binding"}, 0x10}, {{"WorldMapData", "id"}, 0x10},
     };
@@ -283,12 +283,12 @@ void Init() {
     twelve = world("Monde des Douze", 1); twelveEnglish = world("World of Twelve", 1); incarnam = world("Incarnam", 2); nameless = world("", 3);
     amakna = Make("SubAreaData"); Get(amakna).text = Village;
     longZone = Make("SubAreaData"); Get(longZone).text = "Lisi\xC3\xA8re de la for\xC3\xAAt mal\xC3\xA9" "fique sombre";
-    mini = Make("CartographyBannerView"); Get(mini).fields["<dwcf>k__BackingField"] = twelve;
-    big = Make("CartographyMapView"); Get(big).fields["<dwcf>k__BackingField"] = twelve;
-    other = Make("OtherCartographyView"); Get(other).fields["<dwcf>k__BackingField"] = twelve;
+    mini = Make("CartographyBannerView"); Get(mini).fields["<cbwr>k__BackingField"] = twelve;
+    big = Make("CartographyMapView"); Get(big).fields["<cbwr>k__BackingField"] = twelve;
+    other = Make("OtherCartographyView"); Get(other).fields["<cbwr>k__BackingField"] = twelve;
     BuildTemplate();
 }
-// The game's hover of a cell: its tooltip infos, then fkb.bfis.
+// The game's hover of a cell: its tooltip infos, then fhy.zkv.
 Obj Hover(Obj view, int x, int y, Obj subArea = nullptr, bool shown = true) {
     auto infos = Make("CartographyTooltipInfos");
     Get(infos).slots["mapX"] = x;
@@ -344,21 +344,21 @@ void Reset() {
 void Contracts() {
     InstallMapInfo();
     Check(mapInfo::s.installed && !logs.empty() && logs.back() == "MAP_INFO_READY", "Map info installs");
-    Check(hookRvas == std::vector<uintptr_t>{0x1C64700, 0x165BCB0}, "Exactly the tooltip creation and its Update are hooked");
-    Check(guards.at("fkb.bfis") == 0x1C64700 && guards.at("CartographyTooltipBuilder.Update") == 0x165BCB0 &&
-        guards.at("CartographyTooltipBinding.get_lbl_coords") == 0x2F406A0 &&
-        guards.at("DofusLabel.set_text") == 0x15F0130 && guards.at("DofusLabel.get_text") == 0x15EFB60 &&
-        guards.at("DofusLabel.get_isSingleLine") == 0x15EF730 && guards.at("DofusLabel.set_isSingleLine") == 0x15EFB70 &&
-        guards.at("TextElement.MeasureTextSize") == 0x513E650 && guards.at("SubAreaData.get_name") == 0x7B2540 &&
-        guards.at("WorldMapData.get_name") == 0x7B53E0 && guards.at("VisualElement.get_parent") == 0x50EFB50 &&
-        guards.at("VisualElement.get_name") == 0x4E77820 && guards.at("VisualElement.get_panel") == 0x50EFB40 &&
-        guards.at("VisualElement.get_style") == 0x50EFE70 &&
-        guards.at("InlineStyleAccess.UnityEngine.UIElements.IStyle.get_minWidth") == 0x50CA220 &&
-        guards.at("InlineStyleAccess.UnityEngine.UIElements.IStyle.set_minWidth") == 0x50CCDE0 &&
-        guards.at("InlineStyleAccess.UnityEngine.UIElements.IStyle.get_flexShrink") == 0x50C9E30 &&
-        guards.at("InlineStyleAccess.UnityEngine.UIElements.IStyle.set_flexShrink") == 0x50CC590 &&
-        guards.at("Length..ctor") == 0x5115DA0 && guards.at("StyleLength.set_value") == 0x511C310 &&
-        guards.at("StyleFloat.set_value") == 0x511B5E0, "Exact verified native contracts");
+    Check(hookRvas == std::vector<uintptr_t>{0x1C90A80, 0x1663290}, "Exactly the tooltip creation and its Update are hooked");
+    Check(guards.at("fhy.zkv") == 0x1C90A80 && guards.at("CartographyTooltipBuilder.Update") == 0x1663290 &&
+        guards.at("CartographyTooltipBinding.get_lbl_coords") == 0x2F63050 &&
+        guards.at("DofusLabel.set_text") == 0x15F6ED0 && guards.at("DofusLabel.get_text") == 0x15F6900 &&
+        guards.at("DofusLabel.get_isSingleLine") == 0x15F64D0 && guards.at("DofusLabel.set_isSingleLine") == 0x15F6910 &&
+        guards.at("TextElement.MeasureTextSize") == 0x5161C10 && guards.at("SubAreaData.get_name") == 0x7B98A0 &&
+        guards.at("WorldMapData.get_name") == 0x7BC740 && guards.at("VisualElement.get_parent") == 0x5113110 &&
+        guards.at("VisualElement.get_name") == 0x4E9AC00 && guards.at("VisualElement.get_panel") == 0x5113100 &&
+        guards.at("VisualElement.get_style") == 0x5113430 &&
+        guards.at("InlineStyleAccess.UnityEngine.UIElements.IStyle.get_minWidth") == 0x50ED7E0 &&
+        guards.at("InlineStyleAccess.UnityEngine.UIElements.IStyle.set_minWidth") == 0x50F03A0 &&
+        guards.at("InlineStyleAccess.UnityEngine.UIElements.IStyle.get_flexShrink") == 0x50ED3F0 &&
+        guards.at("InlineStyleAccess.UnityEngine.UIElements.IStyle.set_flexShrink") == 0x50EFB50 &&
+        guards.at("Length..ctor") == 0x5139360 && guards.at("StyleLength.set_value") == 0x513F8D0 &&
+        guards.at("StyleFloat.set_value") == 0x513EBA0, "Exact verified native contracts");
     Check(!guards.contains("CartographyTooltipBinding.get_lbl_zaapPrice") && !offsets.contains({"CartographyTooltipInfos", "zaapPrice"}),
         "Dofus 3.8 installs without the removed price field or label getter");
     for (const auto& [name, rva] : guards)
@@ -380,13 +380,13 @@ void DefaultOptions() {
     Hover(big, 3, -20, amakna);
     Check(Text() == "[3,-20]" && OwnWidth() && OwnShrink() && OwnLine(), "Big map in the Monde des Douze by default: the game's own tooltip and template");
     // Any other dimension shows its name by default, on both maps.
-    Get(mini).fields["<dwcf>k__BackingField"] = incarnam; Get(big).fields["<dwcf>k__BackingField"] = incarnam;
+    Get(mini).fields["<cbwr>k__BackingField"] = incarnam; Get(big).fields["<cbwr>k__BackingField"] = incarnam;
     Hover(big, 4, -2, amakna);
     Check(Text() == "[4,-2, Incarnam]" && OwnWidth() && NoShrink() && OwnLine(), "Big map in Incarnam by default: [x,y, dimension] on one line");
     Hover(mini, 4, -2, amakna);
     Check(Text() == Village + "\n[4,-2, Incarnam]" && !Get(label).singleLine && ShownLines() == 2 && Encloses(),
         "Mini-map in Incarnam by default: the zone above [x,y, dimension]");
-    Get(mini).fields["<dwcf>k__BackingField"] = twelve; Get(big).fields["<dwcf>k__BackingField"] = twelve;
+    Get(mini).fields["<cbwr>k__BackingField"] = twelve; Get(big).fields["<cbwr>k__BackingField"] = twelve;
     Check(std::count(logs.begin(), logs.end(), "MAP_INFO_TOOLTIP view=mini width=134 lines=several") == 1 &&
         std::count(logs.begin(), logs.end(), "MAP_INFO_TOOLTIP view=big width=134 lines=one") == 1,
         "The first rewritten tooltip of each map is logged once");
@@ -403,10 +403,10 @@ void DefaultOptions() {
     Check(Text() == TwelveCoords && Widened(7 * 24 + Row) && OwnLine(), "Big map: [x,y, dimension], never the zone name, on the label's own line");
     Hover(big, -1, 13);
     Check(Text() == "[-1,13, Monde" + Nbsp + "des" + Nbsp + "Douze]", "Big map without a zone keeps its dimension");
-    Get(big).fields["<dwcf>k__BackingField"] = incarnam;
+    Get(big).fields["<cbwr>k__BackingField"] = incarnam;
     Hover(big, 4, -2);
     Check(Text() == "[4,-2, Incarnam]" && OwnWidth() && NoShrink(), "The shown world names the dimension; a short row keeps the template's width");
-    Get(big).fields["<dwcf>k__BackingField"] = twelve;
+    Get(big).fields["<cbwr>k__BackingField"] = twelve;
     Check(std::count_if(logs.begin(), logs.end(), [](const std::string& l) { return l.starts_with("MAP_INFO_TOOLTIP "); }) == 2,
         "Only the first rewritten tooltip of each map is logged");
 }
@@ -479,7 +479,7 @@ void EachMode() {
                     const auto world = entry.first;
                     const auto& name = entry.second;
                     Options(zone, bigMode, miniMode);
-                    Get(mini).fields["<dwcf>k__BackingField"] = world; Get(big).fields["<dwcf>k__BackingField"] = world;
+                    Get(mini).fields["<cbwr>k__BackingField"] = world; Get(big).fields["<cbwr>k__BackingField"] = world;
                     const auto coords = [&](int mode) {
                         const bool shown = mode == 2 || (mode == 1 && world == incarnam);
                         return shown ? "[3,-20, " + name + "]" : std::string("[3,-20]");
@@ -498,7 +498,7 @@ void EachMode() {
                     Check((Text() != "[3,-20]" || (OwnWidth() && OwnShrink() && OwnLine())) && Encloses(), what + "the mini-map's box holds every line");
                 }
     Options(true, 2, 2);
-    Get(mini).fields["<dwcf>k__BackingField"] = twelve; Get(big).fields["<dwcf>k__BackingField"] = twelve;
+    Get(mini).fields["<cbwr>k__BackingField"] = twelve; Get(big).fields["<cbwr>k__BackingField"] = twelve;
 }
 void EdgeCases() {
     Hover(mini, 3, -20, amakna, false);
@@ -507,14 +507,14 @@ void EdgeCases() {
     Check(Text() == "[3,-20]", "An unknown cartography view keeps the game's tooltip");
     Hover(mini, 7, 7);
     Check(Text() == "[7,7, Monde" + Nbsp + "des" + Nbsp + "Douze]", "No zone under the cell: the dimension only");
-    Get(mini).fields["<dwcf>k__BackingField"] = nameless;
+    Get(mini).fields["<cbwr>k__BackingField"] = nameless;
     Hover(mini, 3, -20, amakna);
     Check(Text() == Village + "\n[3,-20]" && !Get(label).singleLine && Encloses(), "A world without a name: the zone and the game's coordinates");
-    Get(mini).fields["<dwcf>k__BackingField"] = nullptr;
+    Get(mini).fields["<cbwr>k__BackingField"] = nullptr;
     const auto writes = textWrites;
     Hover(mini, 3, -20);
     Check(Text() == "[3,-20]" && textWrites == writes && OwnShrink(), "No world and no zone: the game's own text, left untouched");
-    Get(mini).fields["<dwcf>k__BackingField"] = twelve;
+    Get(mini).fields["<cbwr>k__BackingField"] = twelve;
     // The game updates the same tooltip again: rewritten again.
     auto infos = Hover(mini, 3, -20, amakna);
     Get(label).text = "[3,-20]";
@@ -590,7 +590,7 @@ void EveryLine() {
     for (int mask = 0; mask < 18; ++mask) {
         Options((mask & 1) != 0, mask / 2 % 3, mask / 6);
         for (auto world : {twelve, incarnam}) {
-            Get(mini).fields["<dwcf>k__BackingField"] = world; Get(big).fields["<dwcf>k__BackingField"] = world;
+            Get(mini).fields["<cbwr>k__BackingField"] = world; Get(big).fields["<cbwr>k__BackingField"] = world;
             for (auto view : {mini, big})
                 for (auto zone : {amakna, longZone, static_cast<Obj>(nullptr)}) {
                     Hover(view, 3, -20, zone);
@@ -600,15 +600,15 @@ void EveryLine() {
                 }
         }
     }
-    Get(mini).fields["<dwcf>k__BackingField"] = twelve; Get(big).fields["<dwcf>k__BackingField"] = twelve;
+    Get(mini).fields["<cbwr>k__BackingField"] = twelve; Get(big).fields["<cbwr>k__BackingField"] = twelve;
     Check(singleLineWrites > writes, "The combinations switch the label both ways");
     Options(true, 2, 2);
     // One line wider than the tooltip can grow (480 px), without a zone: it wraps, both lines in the box.
     auto vast = Make("WorldMapData"); Get(vast).text = std::string(70, 'w'); Get(vast).slots["id"] = 9;
-    Get(big).fields["<dwcf>k__BackingField"] = vast;
+    Get(big).fields["<cbwr>k__BackingField"] = vast;
     Hover(big, 3, -20);
     Check(Widened(480) && ShownLines() == 2 && !Get(label).singleLine && Encloses(), "A wrapped line of coordinates: both lines in the box");
-    Get(big).fields["<dwcf>k__BackingField"] = twelve;
+    Get(big).fields["<cbwr>k__BackingField"] = twelve;
     // Without the template's root the row keeps its 154 px: a line of coordinates that wraps there.
     BuildTemplate(false);
     Hover(big, 3, -20);
@@ -702,9 +702,9 @@ void InstallFailures() {
     Check(!mapInfo::s.installed && hookRvas.empty(), "A moved field disables only this module");
     offsets[{"CartographyTooltipInfos", "showMapCoords"}] = 0x29;
     // The second hook fails: the first one stays a pass-through.
-    failHook = 0x165BCB0;
+    failHook = 0x1663290;
     InstallMapInfo();
-    Check(!mapInfo::s.installed && hookRvas == std::vector<uintptr_t>{0x1C64700}, "A failed second hook disables the module");
+    Check(!mapInfo::s.installed && hookRvas == std::vector<uintptr_t>{0x1C90A80}, "A failed second hook disables the module");
     const auto calls = berzCalls;
     auto infos = Make("CartographyTooltipInfos");
     Get(infos).slots = {{"mapX", 1}, {"mapY", 2}, {"showMapCoords", 1}};

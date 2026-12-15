@@ -13,7 +13,7 @@ constexpr const char* UiSpace = "UnityEngine.UIElements";
 constexpr const char* DataImage = "Ankama.Dofus.Core.DataCenter.dll";
 constexpr const char* WorldSpace = "Core.DataCenter.Metadata.World";
 constexpr const char* ViewSpace = "Core.Services.Roleplay.CartographyService";
-// The two maps are the two cartography views (fkb): the mini-map is the
+// The two maps are the two cartography views (fhy): the mini-map is the
 // banner's (CartographyBannerView), the big map the window's (CartographyMapView).
 enum class View { None, Mini, Big };
 // The tooltip template (UXML #cartographyTooltip) is 154 px wide. Its row holds
@@ -47,7 +47,7 @@ struct Natives {
 } n;
 // A tooltip the game is building: its infos, its map and that map's dimension
 // (its name and WorldMapData id), remembered when the map asks for the tooltip
-// (fkb.bfis).
+// (fhy.zkv).
 struct Record { Ref infos; View view = View::None; std::string world; int worldId = 0; };
 // Template elements this module changed, with their own values: the
 // coordinates box (#ctr_coords, flex-shrink), its root (#cartographyTooltip,
@@ -99,7 +99,7 @@ void Remember(Obj view, Obj infos) {
     if (kind == View::None || !infos) return;
     std::string world;
     int worldId = 0;
-    Ref data(api.Field(view, "<dwcf>k__BackingField"));
+    Ref data(api.Field(view, "<cbwr>k__BackingField"));
     if (data.get()) {
         world = api.String(api.Invoke(n.worldName, data.get()));
         worldId = At<int>(data.get(), "id");
@@ -311,12 +311,12 @@ void UpdateHook(Obj builder, Obj infos, Method method) {
 }
 
 void Install() {
-    const auto view = api.Class("Core.dll", "", "fkb");
+    const auto view = api.Class("Core.dll", "", "fhy");
     n.bannerView = api.Class("Core.dll", ViewSpace, "CartographyBannerView");
     n.mapView = api.Class("Core.dll", ViewSpace, "CartographyMapView");
     if (!api.class_is_assignable_from(view, n.bannerView) || !api.class_is_assignable_from(view, n.mapView))
         throw std::runtime_error("Map info cartography views unavailable");
-    RequireField(view, "<dwcf>k__BackingField", 0x38);
+    RequireField(view, "<cbwr>k__BackingField", 0x38);
     const auto builder = api.Class("Core.dll", "Core.UILogic.Components.Tooltips.Builder", "CartographyTooltipBuilder");
     const auto infos = api.NestedClass(builder, "CartographyTooltipInfos");
     RequireField(infos, "mapX", 0x10);
@@ -325,38 +325,38 @@ void Install() {
     RequireField(infos, "showMapCoords", 0x29);
     RequireField(builder, "m_binding", 0x10); // BaseTooltipBuilder<CartographyTooltipBinding>
     const auto binding = api.Class("Core.dll", "Core.UILogic.Bindings", "CartographyTooltipBinding");
-    n.coordsLabel = api.FindVerified(binding, "get_lbl_coords", 0, 0x2F406A0);
+    n.coordsLabel = api.FindVerified(binding, "get_lbl_coords", 0, 0x2F63050);
     n.label = api.Class("Core.dll", "Core.UILogic.Components", "DofusLabel");
-    n.setText = api.FindVerified(n.label, "set_text", 1, 0x15F0130);
-    n.getText = api.FindVerified(n.label, "get_text", 0, 0x15EFB60);
-    n.getSingleLine = api.FindVerified(n.label, "get_isSingleLine", 0, 0x15EF730);
-    n.setSingleLine = api.FindVerified(n.label, "set_isSingleLine", 1, 0x15EFB70);
-    n.measure = api.FindVerified(api.Class(UiImage, UiSpace, "TextElement"), "MeasureTextSize", 5, 0x513E650);
-    n.subAreaName = api.FindVerified(api.Class(DataImage, WorldSpace, "SubAreaData"), "get_name", 0, 0x7B2540);
+    n.setText = api.FindVerified(n.label, "set_text", 1, 0x15F6ED0);
+    n.getText = api.FindVerified(n.label, "get_text", 0, 0x15F6900);
+    n.getSingleLine = api.FindVerified(n.label, "get_isSingleLine", 0, 0x15F64D0);
+    n.setSingleLine = api.FindVerified(n.label, "set_isSingleLine", 1, 0x15F6910);
+    n.measure = api.FindVerified(api.Class(UiImage, UiSpace, "TextElement"), "MeasureTextSize", 5, 0x5161C10);
+    n.subAreaName = api.FindVerified(api.Class(DataImage, WorldSpace, "SubAreaData"), "get_name", 0, 0x7B98A0);
     // The shown world map: its name, and its id for « Oui, sauf dans le Monde des Douze ».
     const auto worldMap = api.Class(DataImage, WorldSpace, "WorldMapData");
     RequireField(worldMap, "id", 0x10);
-    n.worldName = api.FindVerified(worldMap, "get_name", 0, 0x7B53E0);
+    n.worldName = api.FindVerified(worldMap, "get_name", 0, 0x7BC740);
     const auto element = api.Class(UiImage, UiSpace, "VisualElement");
-    n.parent = api.FindVerified(element, "get_parent", 0, 0x50EFB50);
-    n.name = api.FindVerified(element, "get_name", 0, 0x4E77820);
-    n.panel = api.FindVerified(element, "get_panel", 0, 0x50EFB40);
-    n.style = api.FindVerified(element, "get_style", 0, 0x50EFE70);
+    n.parent = api.FindVerified(element, "get_parent", 0, 0x5113110);
+    n.name = api.FindVerified(element, "get_name", 0, 0x4E9AC00);
+    n.panel = api.FindVerified(element, "get_panel", 0, 0x5113100);
+    n.style = api.FindVerified(element, "get_style", 0, 0x5113430);
     const auto inlineStyle = api.Class(UiImage, UiSpace, "InlineStyleAccess");
-    n.getMinWidth = api.FindVerified(inlineStyle, "UnityEngine.UIElements.IStyle.get_minWidth", 0, 0x50CA220);
-    n.setMinWidth = api.FindVerified(inlineStyle, "UnityEngine.UIElements.IStyle.set_minWidth", 1, 0x50CCDE0);
-    n.getShrink = api.FindVerified(inlineStyle, "UnityEngine.UIElements.IStyle.get_flexShrink", 0, 0x50C9E30);
-    n.setShrink = api.FindVerified(inlineStyle, "UnityEngine.UIElements.IStyle.set_flexShrink", 1, 0x50CC590);
+    n.getMinWidth = api.FindVerified(inlineStyle, "UnityEngine.UIElements.IStyle.get_minWidth", 0, 0x50ED7E0);
+    n.setMinWidth = api.FindVerified(inlineStyle, "UnityEngine.UIElements.IStyle.set_minWidth", 1, 0x50F03A0);
+    n.getShrink = api.FindVerified(inlineStyle, "UnityEngine.UIElements.IStyle.get_flexShrink", 0, 0x50ED3F0);
+    n.setShrink = api.FindVerified(inlineStyle, "UnityEngine.UIElements.IStyle.set_flexShrink", 1, 0x50EFB50);
     n.length = api.Class(UiImage, UiSpace, "Length");
-    api.FindVerified(n.length, ".ctor", 2, 0x5115DA0);
-    n.setLength = api.FindVerified(api.Class(UiImage, UiSpace, "StyleLength"), "set_value", 1, 0x511C310);
-    n.setFloat = api.FindVerified(api.Class(UiImage, UiSpace, "StyleFloat"), "set_value", 1, 0x511B5E0);
-    // The tooltip of both maps: fkb.bfis(mouse, infos) creates it for the
+    api.FindVerified(n.length, ".ctor", 2, 0x5139360);
+    n.setLength = api.FindVerified(api.Class(UiImage, UiSpace, "StyleLength"), "set_value", 1, 0x513F8D0);
+    n.setFloat = api.FindVerified(api.Class(UiImage, UiSpace, "StyleFloat"), "set_value", 1, 0x513EBA0);
+    // The tooltip of both maps: fhy.zkv(mouse, infos) creates it for the
     // hovered cell; CartographyTooltipBuilder.Update writes its « [x,y] ».
-    const auto berz = api.FindVerified(view, "bfis", 2, 0x1C64700);
-    const auto update = api.FindVerified(builder, "Update", 1, 0x165BCB0);
-    AddHook(berz, 0x1C64700, reinterpret_cast<void*>(&BerzHook), reinterpret_cast<void**>(&originalBerz));
-    AddHook(update, 0x165BCB0, reinterpret_cast<void*>(&UpdateHook), reinterpret_cast<void**>(&originalUpdate));
+    const auto berz = api.FindVerified(view, "zkv", 2, 0x1C90A80);
+    const auto update = api.FindVerified(builder, "Update", 1, 0x1663290);
+    AddHook(berz, 0x1C90A80, reinterpret_cast<void*>(&BerzHook), reinterpret_cast<void**>(&originalBerz));
+    AddHook(update, 0x1663290, reinterpret_cast<void*>(&UpdateHook), reinterpret_cast<void**>(&originalUpdate));
 }
 }
 }

@@ -32,14 +32,14 @@ int Layer(Obj renderer) {
 int Order(Obj renderer) { return api.Value<int>(api.Invoke(methods.order, renderer)); }
 bool Current(const WorldFrame& f) {
     return module && module->servicesReady && !module->stopped &&
-        module->compositor.get() == f.compositor.get() && module->FindService("frq") == f.service.get() &&
+        module->compositor.get() == f.compositor.get() && module->FindService("fpo") == f.service.get() &&
         api.Value<bool>(api.Invoke(methods.ready, f.service.get())) &&
         api.Invoke(methods.mapData, f.service.get()) == f.map.get() && Exists(f.map.get()) &&
         Read<int>(f.map.get(), FieldAt("AleCore.Data.UnityClient.ClientMapData", "id", 0x18)) == f.mapId &&
-        Read<Obj>(f.service.get(), FieldAt("erf", "dqlx", 0x110)) == f.loader.get() &&
-        Read<Obj>(f.loader.get(), FieldAt("uj", "dial", 0x80)) == f.resources.get() &&
-        Read<int64_t>(f.resources.get(), FieldAt("ty", "dhvr", 0x10)) == f.mapId &&
-        Read<Obj>(f.resources.get(), FieldAt("ty", "dhvt", 0x20)) == f.sprites.get() &&
+        Read<Obj>(f.service.get(), FieldAt("epi", "bwgl", 0x110)) == f.loader.get() &&
+        Read<Obj>(f.loader.get(), FieldAt("ue", "bobi", 0x80)) == f.resources.get() &&
+        Read<int64_t>(f.resources.get(), FieldAt("tt", "bnwu", 0x10)) == f.mapId &&
+        Read<Obj>(f.resources.get(), FieldAt("tt", "bnww", 0x20)) == f.sprites.get() &&
         Count(f.sprites.get()) == f.count && Version(f.sprites.get()) == f.version;
 }
 bool Valid(ScreenRect r) {
@@ -92,34 +92,34 @@ void RequireField(Klass type, const char* name, size_t offset) {
 
 void InstallGlowWorld() {
     if (methods.installed) return;
-    methods.service = api.Class("Core.dll", "", "erf");
-    methods.loader = api.Class("Core.dll", "", "uj");
-    methods.resources = api.Class("Core.dll", "", "ty");
+    methods.service = api.Class("Core.dll", "", "epi");
+    methods.loader = api.Class("Core.dll", "", "ue");
+    methods.resources = api.Class("Core.dll", "", "tt");
     methods.map = api.Class("AleCore.dll", "AleCore.Data.UnityClient", "ClientMapData");
     methods.element = api.Class("Core.dll", "Core.Rendering.GameObjects", "MapElement");
     methods.renderer = api.Class("UnityEngine.CoreModule.dll", "UnityEngine", "MeshRenderer");
-    RequireField(methods.service, "dqlx", 0x110);
-    RequireField(methods.loader, "dial", 0x80);
-    RequireField(methods.resources, "dhvr", 0x10);
-    RequireField(methods.resources, "dhvt", 0x20);
+    RequireField(methods.service, "bwgl", 0x110);
+    RequireField(methods.loader, "bobi", 0x80);
+    RequireField(methods.resources, "bnwu", 0x10);
+    RequireField(methods.resources, "bnww", 0x20);
     RequireField(methods.map, "id", 0x18);
     RequireField(methods.element, "meshRenderer", 0x20);
-    methods.ready = api.FindVerified(methods.service, "xzx", 0, 0x18CE1A0);
-    methods.mapData = api.FindVerified(methods.service, "xzr", 0, 0x11F5730);
+    methods.ready = api.FindVerified(methods.service, "sdp", 0, 0x18CA300);
+    methods.mapData = api.FindVerified(methods.service, "sdj", 0, 0x11FC630);
     auto guard = [](const char* type, const char* name, int argc, uintptr_t rva, const char* space = "UnityEngine") {
         return api.FindVerified(api.Class("UnityEngine.CoreModule.dll", space, type), name, argc, rva);
     };
-    methods.exists = guard("Object", "op_Implicit", 1, 0x4F37B20);
-    methods.enabled = guard("Renderer", "get_enabled", 0, 0x4EF1170);
-    methods.gameObject = guard("Component", "get_gameObject", 0, 0x4F28670);
-    methods.active = guard("GameObject", "get_activeInHierarchy", 0, 0x4F30B00);
-    methods.layer = guard("Renderer", "get_sortingLayerID", 0, 0x4EF1470);
-    methods.layerValue = guard("SortingLayer", "GetLayerValueFromID", 1, 0x4EC6BD0);
-    methods.order = guard("Renderer", "get_sortingOrder", 0, 0x4EF1690);
-    methods.sharedMaterials = guard("Renderer", "GetSharedMaterials", 1, 0x4EF0940);
-    methods.queue = guard("Material", "get_renderQueue", 0, 0x4EE4A10);
-    methods.group = guard("Renderer", "get_sortingGroupID", 0, 0x4EF12F0);
-    methods.invalidGroup = guard("SortingGroup", "get_invalidSortingGroupID", 0, 0x4F75310, "UnityEngine.Rendering");
+    methods.exists = guard("Object", "op_Implicit", 1, 0x4F5B0D0);
+    methods.enabled = guard("Renderer", "get_enabled", 0, 0x4F14550);
+    methods.gameObject = guard("Component", "get_gameObject", 0, 0x4F4BC20);
+    methods.active = guard("GameObject", "get_activeInHierarchy", 0, 0x4F540B0);
+    methods.layer = guard("Renderer", "get_sortingLayerID", 0, 0x4F14850);
+    methods.layerValue = guard("SortingLayer", "GetLayerValueFromID", 1, 0x4EE9FB0);
+    methods.order = guard("Renderer", "get_sortingOrder", 0, 0x4F14A70);
+    methods.sharedMaterials = guard("Renderer", "GetSharedMaterials", 1, 0x4F13D20);
+    methods.queue = guard("Material", "get_renderQueue", 0, 0x4F07DF0);
+    methods.group = guard("Renderer", "get_sortingGroupID", 0, 0x4F146D0);
+    methods.invalidGroup = guard("SortingGroup", "get_invalidSortingGroupID", 0, 0x4F988C0, "UnityEngine.Rendering");
     methods.materials = api.class_from_type(api.method_get_param(methods.sharedMaterials, 0));
     if (!methods.materials) throw std::runtime_error("Glow world material list unavailable");
     methods.installed = true;
@@ -129,20 +129,20 @@ WorldFrame ReadGlowWorld() {
     WorldFrame f;
     if (!methods.installed || !module || !module->servicesReady || module->stopped || !module->compositor.get()) return f;
     try {
-        f.compositor.reset(module->compositor.get()); f.service.reset(module->FindService("frq"));
+        f.compositor.reset(module->compositor.get()); f.service.reset(module->FindService("fpo"));
         f.reason = "map-service"; if (!Is(f.service.get(), methods.service)) return f;
         f.reason = "map-loading"; if (!api.Value<bool>(api.Invoke(methods.ready, f.service.get()))) return f;
         f.map.reset(api.Invoke(methods.mapData, f.service.get()));
         f.reason = "map-data"; if (!Is(f.map.get(), methods.map) || !Exists(f.map.get())) return f;
         f.mapId = Read<int>(f.map.get(), FieldAt("AleCore.Data.UnityClient.ClientMapData", "id", 0x18));
-        f.loader.reset(Read<Obj>(f.service.get(), FieldAt("erf", "dqlx", 0x110)));
+        f.loader.reset(Read<Obj>(f.service.get(), FieldAt("epi", "bwgl", 0x110)));
         f.reason = "map-loader"; if (!Is(f.loader.get(), methods.loader)) return f;
-        // qjh retains the map resources in uj.dial. At load completion qhw
-        // replaces uj.diak.dggz with a fresh build buffer, so that buffer must
+        // qjh retains the map resources in ue.bobi. At load completion qhw
+        // replaces ue.bobh.dggz with a fresh build buffer, so that buffer must
         // never be interpreted as the active rendered map.
-        f.resources.reset(Read<Obj>(f.loader.get(), FieldAt("uj", "dial", 0x80)));
+        f.resources.reset(Read<Obj>(f.loader.get(), FieldAt("ue", "bobi", 0x80)));
         f.reason = "map-resources"; if (!Is(f.resources.get(), methods.resources)) return f;
-        f.sprites.reset(Read<Obj>(f.resources.get(), FieldAt("ty", "dhvt", 0x20)));
+        f.sprites.reset(Read<Obj>(f.resources.get(), FieldAt("tt", "bnww", 0x20)));
         f.reason = "map-elements"; if (!f.sprites.get()) return f;
         f.count = Count(f.sprites.get()); f.version = Version(f.sprites.get());
         f.reason = "decor-limit"; if (f.count < 0 || f.count > MaxDecor) return f;

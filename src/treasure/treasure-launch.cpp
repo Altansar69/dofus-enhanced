@@ -162,7 +162,7 @@ Obj Root() {
 }
 bool Current() {
     return Session() && state.window.get() && !state.cleanup && state.cached.get()==module->cached.get() &&
-        state.compositor.get()==module->compositor.get() && state.dependencies.get()==module->FindService("frw") &&
+        state.compositor.get()==module->compositor.get() && state.dependencies.get()==module->FindService("fpv") &&
         api.Call(state.window.get(),"get_parent")==state.root.get() && api.Call(state.window.get(),"get_panel");
 }
 void Status(const std::string& text) { Text(state.status.get(),text); }
@@ -306,12 +306,12 @@ void Retain(const char* field) {
     for(int i=0;i<count;++i) state.manipulators.emplace_back(api.Call(list.get(),"get_Item",{&i}));
 }
 void Create(Obj root) {
-    state.root.reset(root); state.dependencies.reset(module->FindService("frw"));
-    if(!state.dependencies.get() || api.object_get_class(state.dependencies.get())!=api.Class("Core.dll","","gqy"))
+    state.root.reset(root); state.dependencies.reset(module->FindService("fpv"));
+    if(!state.dependencies.get() || api.object_get_class(state.dependencies.get())!=api.Class("Core.dll","","gog"))
         throw std::runtime_error("Treasure native dependencies unavailable");
-    state.cached.reset(api.Call(state.dependencies.get(),"bghz")); state.compositor.reset(module->compositor.get());
-    Ref input(api.Call(state.dependencies.get(),"bghv"));
-    if(state.cached.get()!=module->cached.get() || !input.get() || api.object_get_class(input.get())!=api.Class("Core.dll","","esm"))
+    state.cached.reset(api.Call(state.dependencies.get(),"bakd")); state.compositor.reset(module->compositor.get());
+    Ref input(api.Call(state.dependencies.get(),"bajz"));
+    if(state.cached.get()!=module->cached.get() || !input.get() || api.object_get_class(input.get())!=api.Class("Core.dll","","eqr"))
         throw std::runtime_error("Treasure native session mismatch");
     state.window.reset(api.New(api.Class("Core.dll","Core.UILogic.Components","MagneticDragWindow")));
     Text(state.window.get(),"","set_name"); Text(state.window.get(),"Chasse au trésor · DofusDB","set_headerTitle");
@@ -332,7 +332,7 @@ void Create(Obj root) {
     Ref draggers(api.Field(state.window.get(),"m_registeredElementDraggers"));
     state.dragger.reset(api.Call(draggers.get(),"get_Item",{state.header.get()}));
     Retain("m_elementDraggers"); Retain("m_resizerList");
-    const char* getters[]={"yta","ytc","yte","ytg"};
+    const char* getters[]={"swo","swq","sws","swu"};
     for(size_t i=0;i<4;++i) state.inputEvents[i].reset(api.Call(input.get(),getters[i]));
     api.Call(state.window.get(),"Init",{state.dependencies.get()});
     Ref content(toolsUi::ScrollBody(state.window.get(),root,true));
@@ -379,29 +379,29 @@ void InstallTreasurePanel() {
     if(!nativeClick::Available()) throw std::runtime_error("Native click unavailable");
     if(!toolsUi::Available()) throw std::runtime_error("Tool panels unavailable");
     auto input=api.Class("Core.dll",Figma,"TextInput");
-    api.FindVerified(input,".ctor",0,0x17E4D30);
-    api.FindVerified(input,"get_text",0,0x17E4E40);
-    api.FindVerified(input,"set_text",1,0x17E5CF0);
-    api.FindVerified(input,"set_placeholderText",1,0x17E5B40);
-    api.FindVerified(input,"set_maxLength",1,0x17E5A50);
-    api.FindVerified(api.Class(Ui,UiSpace,"VisualElement"),"BringToFront",0,0x50D92B0);
-    api.FindVerified(api.Class("Core.dll","Core.UILogic.Components","DofusLabel"),"set_isSingleLine",1,0x15EFB70);
-    api.FindVerified(api.Class(Ui,UiSpace,"TextElement"),"set_enableRichText",1,0x5143D50);
-    unsubscribe=api.FindVerified(api.Class("Core.dll","Core.Engine.Inputs.Events","InputCustomEvent"),"UnSubscribe",1,0x218E790);
+    api.FindVerified(input,".ctor",0,0x17E0510);
+    api.FindVerified(input,"get_text",0,0x17E0620);
+    api.FindVerified(input,"set_text",1,0x17E14D0);
+    api.FindVerified(input,"set_placeholderText",1,0x17E1320);
+    api.FindVerified(input,"set_maxLength",1,0x17E1230);
+    api.FindVerified(api.Class(Ui,UiSpace,"VisualElement"),"BringToFront",0,0x50FC870);
+    api.FindVerified(api.Class("Core.dll","Core.UILogic.Components","DofusLabel"),"set_isSingleLine",1,0x15F6910);
+    api.FindVerified(api.Class(Ui,UiSpace,"TextElement"),"set_enableRichText",1,0x5167310);
+    unsubscribe=api.FindVerified(api.Class("Core.dll","Core.Engine.Inputs.Events","InputCustomEvent"),"UnSubscribe",1,0x218A810);
     // The same native components as the notebook (verified once more here).
     auto tab=api.Class("Core.dll",Figma,"DofusTab");
-    api.FindVerified(tab,".ctor",0,0x179F8C0);api.FindVerified(tab,"set_text",1,0x17A0200);api.FindVerified(tab,"set_size",1,0x17A0060);
-    api.FindVerified(tab,"set_fontCase",1,0x179FAD0);api.FindVerified(tab,"get_isOn",0,0x179FA50);api.FindVerified(tab,"SetValueWithoutNotify",1,0x179E470);
+    api.FindVerified(tab,".ctor",0,0x179B0A0);api.FindVerified(tab,"set_text",1,0x179B9E0);api.FindVerified(tab,"set_size",1,0x179B840);
+    api.FindVerified(tab,"set_fontCase",1,0x179B2B0);api.FindVerified(tab,"get_isOn",0,0x179B230);api.FindVerified(tab,"SetValueWithoutNotify",1,0x1799C50);
     auto button=api.Class("Core.dll",Figma,"DofusButtonCustom");
-    api.FindVerified(button,".ctor",0,0x179A030);api.FindVerified(button,"set_icon",1,0x179A9D0);api.FindVerified(button,"set_text",1,0x179AFE0);
-    api.FindVerified(button,"set_mainStyle",1,0x179AC00);api.FindVerified(button,"set_size",1,0x179AD20);api.FindVerified(button,"set_status",1,0x179ADF0);
+    api.FindVerified(button,".ctor",0,0x1795810);api.FindVerified(button,"set_icon",1,0x17961B0);api.FindVerified(button,"set_text",1,0x17967C0);
+    api.FindVerified(button,"set_mainStyle",1,0x17963E0);api.FindVerified(button,"set_size",1,0x1796500);api.FindVerified(button,"set_status",1,0x17965D0);
     auto section=api.Class("Core.dll",Figma,"SectionHeader");
-    api.FindVerified(section,".ctor",5,0x17CB980);api.FindVerified(section,"set_title",1,0x17B9000);api.FindVerified(section,"set_icon",1,0x17CBC80);
-    api.FindVerified(section,"set_isOpen",1,0x17CBD70);api.FindVerified(section,"set_canBeOpened",1,0x17CBB10);api.FindVerified(section,"AddSubContent",1,0x17C9DB0);
+    api.FindVerified(section,".ctor",5,0x17C7160);api.FindVerified(section,"set_title",1,0x17B47E0);api.FindVerified(section,"set_icon",1,0x17C7460);
+    api.FindVerified(section,"set_isOpen",1,0x17C7550);api.FindVerified(section,"set_canBeOpened",1,0x17C72F0);api.FindVerified(section,"AddSubContent",1,0x17C5590);
     auto listElement=api.Class("Core.dll",Figma,"ListElementBase");
-    api.FindVerified(listElement,"set_icon",1,0x17C02D0);
-    api.FindVerified(api.Class("Core.dll",Figma,"ListElementBasic"),"set_listElementStyle",1,0x17C0E80);
-    api.FindVerified(api.Class("Core.dll","Core.UILogic.Components","ResizableWindow"),"set_headerShowCloseButton",1,0x163F0A0);
+    api.FindVerified(listElement,"set_icon",1,0x17BBAB0);
+    api.FindVerified(api.Class("Core.dll",Figma,"ListElementBasic"),"set_listElementStyle",1,0x17BC660);
+    api.FindVerified(api.Class("Core.dll","Core.UILogic.Components","ResizableWindow"),"set_headerShowCloseButton",1,0x1646680);
     // Shared window/control contracts are verified by InstallSoulHelper first.
     soul::SetAuxiliaryPanelAction(Action); nativeClick::AddHandler(Action);
     // Its top-bar button, the panel's only shortcut, follows treasureButton
@@ -427,7 +427,7 @@ void RestoreTreasurePanel() {
             *static_cast<bool*>(api.FieldAddress(state.dragger.get(),"m_active"))=false;
             api.Invoke(api.Find(mouse,"ReleaseMouse",1),nullptr,{state.header.get()});
             // Only the window that still owns capture may clear the drag flag.
-            reinterpret_cast<void(*)(bool,Method)>(api.NativeAt(0x16BF1F0))(false,nullptr);
+            reinterpret_cast<void(*)(bool,Method)>(api.NativeAt(0x16C67D0))(false,nullptr);
         }
         if(state.dragger.get()) api.Call(state.dragger.get(),"RemoveSnapPreview");
         bool locked=true; int none=0;

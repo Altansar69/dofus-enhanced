@@ -41,7 +41,7 @@ Obj Map(int id,int count=80) {
     Get(m).fields["middlegroundMapElements"]=List();Get(m).fields["foregroundMapElements"]=List();return m;
 }
 void Complete() { for(auto o:operations) Get(o).done=true; }
-void Destination(int64_t id) {Get(input).fields["durt"]=Box(id);}
+void Destination(int64_t id) {Get(input).fields["cama"]=Box(id);}
 void Setup() {
     api.gchandle_new=[](Obj o,bool)->GCHandle{++liveRoots;return reinterpret_cast<GCHandle>(o);};
     api.gchandle_get_target=[](GCHandle h)->Obj{return reinterpret_cast<Obj>(h);};
@@ -51,7 +51,7 @@ void Setup() {
     api.class_get_type=[](Klass c)->const void*{return c;};
     api.type_get_object=[](const void* c)->Obj{return const_cast<void*>(c);};
     api.string_new=[](const char* s)->Obj{auto o=Make("String");Get(o).text=s;return o;};
-    input=Make("fek");container=Make("Container");cached=Make("Cached");implementation=Make("AddressablesImpl");rm=Make("ResourceManager");
+    input=Make("fch");container=Make("Container");cached=Make("Cached");implementation=Make("AddressablesImpl");rm=Make("ResourceManager");
     textureSetting=Make("Setting");Get(textureSetting).fields["value"]=Box(2);Get(container).fields["currentTexturePack"]=textureSetting;
     Destination(-1);
 }
@@ -106,7 +106,7 @@ Obj Api::Invoke(Method m,Obj self,std::initializer_list<void*> args)const {
 Module* module=nullptr;
 Module::Module(std::filesystem::path) {}
 bool Module::InCombat()const{return fake::combat;}
-managed::Obj Module::FindService(const char* n)const {fake::Check(std::string(n)=="fqa","Observe destination only");return fake::input;}
+managed::Obj Module::FindService(const char* n)const {fake::Check(std::string(n)=="fnx","Observe destination only");return fake::input;}
 void Log(const std::string& s){fake::logs.push_back(s);}
 int main() {
  using namespace fake;

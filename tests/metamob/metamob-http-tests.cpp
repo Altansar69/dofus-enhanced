@@ -278,7 +278,7 @@ int main() {
     Refused({"POST", "/quests", "{}"}, Key, "POST refused");
     Refused({"GET", "/me", "{}"}, Key, "GET with a body refused");
     Refused({"PATCH", "/quests/a/monsters/1", std::string(4097, ' ')}, Key, "Oversized body refused");
-    for (const char* path : {"", "me", "/me ", "/me\r\nX-Injected: 1", "/a%20b", "/a/../me", "/a#b", "/a.b", "/a:b", "/a@b", "/\xC3\xA9"})
+    for (const char* path : {"", "mc", "/me ", "/me\r\nX-Injected: 1", "/a%20b", "/a/../me", "/a#b", "/a.b", "/a:b", "/a@b", "/\xC3\xA9"})
         Refused(Get(path), Key, "Path refused");
     Refused(Get("/" + std::string(512, 'a')), Key, "Path over 512 refused");
     Check(metamob::PlainPath("/" + std::string(511, 'a')) && !metamob::PlainPath("/" + std::string(512, 'a')), "Path bound");

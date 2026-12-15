@@ -2,6 +2,6 @@
 
 namespace monsterGlow {
 // Match the native mask's alpha cutoff. Normal game translucency (for example
-// AnimatedEntity.rqv's 0.7 cap) is still visible and must not be excluded.
+// AnimatedEntity.lzp's 0.7 cap) is still visible and must not be excluded.
 inline constexpr float GlowAlphaClip = 0.02f;
 }

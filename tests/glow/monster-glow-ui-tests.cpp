@@ -74,15 +74,15 @@ Obj Invoke(Method method,Obj self,std::initializer_list<void*> arguments){
  const auto& m=*static_cast<const MethodData*>(method);const std::vector<void*> args(arguments);
  Check(static_cast<int>(args.size())==m.argc,"Wrong managed argument count");
  if(!self){
-  if(m.name=="piw")return document;
+  if(m.name=="jwl")return document;
   if(m.name=="get_width")return Box(screenWidth);
   if(m.name=="get_height")return Box(screenHeight);
-  if(m.name=="pjk"){Check(args[1]==panel,"Must project using actual panel");const auto point=*static_cast<Vec2*>(args[0]);return Box(Vec2{point.x/panelScale,(screenHeight-point.y)/panelScale});}
+  if(m.name=="jwy"){Check(args[1]==panel,"Must project using actual panel");const auto point=*static_cast<Vec2*>(args[0]);return Box(Vec2{point.x/panelScale,(screenHeight-point.y)/panelScale});}
   if(m.name=="WorldToLocal"){Check(args[0]==hud,"Only HUD overlay parent conversion");const auto point=*static_cast<Vec2*>(args[1]);return Box(Vec2{point.x-localOffsetX,point.y-localOffsetY});}
   throw std::runtime_error("Unexpected static call "+m.name);
  }
  auto& object=Get(self);
- if(m.name=="xxf")return object.fields["camera"];
+ if(m.name=="say")return object.fields["camera"];
  if(m.name=="get_visualTree")return object.fields["tree"];
  if(m.name=="get_targetTexture")return object.fields["targetTexture"];
  if(m.name=="get_pixelRect")return Box(object.bound);
@@ -157,16 +157,16 @@ Obj Api::New(Klass type,std::initializer_list<void*> args)const{
 }
 Module* module=nullptr;
 Module::Module(std::filesystem::path):features(nullptr),ui(nullptr){}
-managed::Obj Module::FindService(const char* name)const{if(std::string(name)=="fss")return fake::layerService;fake::Check(std::string(name)=="fro","Unexpected service requested");return fake::service;}
+managed::Obj Module::FindService(const char* name)const{if(std::string(name)=="fqr")return fake::layerService;fake::Check(std::string(name)=="fpm","Unexpected service requested");return fake::service;}
 void Log(const std::string& message){fake::logs.push_back(message);}
 namespace fake {
 struct Fixture {
  Module owner{std::filesystem::path{}};
  Fixture(){
   module=&owner;owner.servicesReady=true;owner.compositor.reset(Make("Compositor"));
-  document=Make("VisualElement");tree=Make("VisualElement");panel=Make("Panel");camera=Make("Camera");service=Make("eqw");
+  document=Make("VisualElement");tree=Make("VisualElement");panel=Make("Panel");camera=Make("Camera");service=Make("eoz");
   Get(service).fields["camera"]=camera;Get(panel).fields["tree"]=tree;Get(tree).fields["panel"]=panel;Attach(tree,document);
-  layerService=Make("gpm");layers=Make("VisualElement");Get(layerService).fields["ebrh"]=layers;Attach(document,layers);
+  layerService=Make("gms");layers=Make("VisualElement");Get(layerService).fields["conc"]=layers;Attach(document,layers);
   hud=Make("VisualElement");Get(hud).name="RootLow";Attach(layers,hud);
   windows=Make("VisualElement");Get(windows).name="RootMedium";Attach(layers,windows);
   menus=Make("VisualElement");Get(menus).name="RootMenu";Attach(layers,menus);
@@ -194,7 +194,7 @@ void NativeContractsAndProjection(){
  Check(Get(clip).styles["overflow"]==1&&Get(clip).styles["left"]==450&&Get(images.front()).styles["left"]==-14,"Exact clipping wrapper geometry");
  Check(writesToNative==0,"No native input/layout property changes");
  for(const auto& object:objects)if(object->owned)Check(object->picking==1&&!object->focusable,"Every owned element ignores input/focus");
- Check(guards.at("VisualElementExtensions.WorldToLocal")==0x5170010&&guards.at("pv.pjk")==0x2D920F0&&guards.at("Camera.WorldToScreenPoint")==0x4EB5B80,"Exact projection overload guards");
+ Check(guards.at("VisualElementExtensions.WorldToLocal")==0x51935D0&&guards.at("pq.jwy")==0x2EF9B10&&guards.at("Camera.WorldToScreenPoint")==0x4ED8F60,"Exact projection overload guards");
 }
 void ResolvedOverlayDiagnostics(){
  Fixture f;Painted({450,350,100,100});auto frame=monsterGlow::BeginGlowUi(1000);
@@ -405,8 +405,8 @@ void MissingOrChangedHudFailsClosed(){
  auto originalService=layerService;layerService=nullptr;Check(!monsterGlow::BeginGlowUi(1004).valid,"Unavailable layer service fails closed");
  layerService=Make("UnexpectedService");Check(!monsterGlow::BeginGlowUi(1005).valid,"Wrong layer service type fails closed");layerService=originalService;
  frame=monsterGlow::BeginGlowUi(1006);projection=monsterGlow::ProjectGlowRenderers(frame,{Renderer()});
- Get(layerService).fields["ebrh"]=nullptr;Check(!monsterGlow::ShowGlowUi(frame,1,projection,Make("RenderTexture"))&&!monsterGlow::BeginGlowUi(1007).valid,"Layer host replacement rejects stale frames");
- Get(layerService).fields["ebrh"]=layers;Remove(layers);Attach(tree,layers);
+ Get(layerService).fields["conc"]=nullptr;Check(!monsterGlow::ShowGlowUi(frame,1,projection,Make("RenderTexture"))&&!monsterGlow::BeginGlowUi(1007).valid,"Layer host replacement rejects stale frames");
+ Get(layerService).fields["conc"]=layers;Remove(layers);Attach(tree,layers);
  Check(!monsterGlow::BeginGlowUi(1008).valid,"Host outside active document fails closed");
  Check(Get(tree).children.size()==2&&writesToNative==0,"Failure cannot attach global overlay or change native styles");
 }

@@ -66,7 +66,7 @@ template<class Key> Obj Lookup(Obj dictionary,Key key) {
 bool Exact(Obj object,Klass type) {return object&&api.object_get_class(object)==type;}
 bool Session() {
     return module&&module->servicesReady&&!module->stopped&&!module->stopRequested&&
-        module->FindService("fpj")==pathService.get()&&module->FindService("fmu")==dependencies.get();
+        module->FindService("fnh")==pathService.get()&&module->FindService("fks")==dependencies.get();
 }
 bool Improves(uint64_t uid,int distance,size_t source) {
     if(visited.contains(uid))return false;
@@ -123,15 +123,15 @@ void Seed() {
 }
 }
 void Install() {
-    loaderClass=api.Class("Core.dll","","fbd");filterClass=api.Class("Core.dll","","eps");serviceClass=api.Class("Core.dll","","fbb");
+    loaderClass=api.Class("Core.dll","","ezf");filterClass=api.Class("Core.dll","","env");serviceClass=api.Class("Core.dll","","ezd");
     graphClass=api.Class("Core.dll",Space,"PathFindingData");vertexClass=api.Class("Core.dll",Space,"Vertex");edgeClass=api.Class("Core.dll",Space,"Edge");
-    getGraph=api.FindVerified(loaderClass,"bcdd",0,0x1A4E220);
-    init=api.FindVerified(loaderClass,"bcdc",0,0x1A4E190);
-    api.FindVerified(loaderClass,".ctor",0,0x1A4E0D0);
-    api.FindVerified(filterClass,".ctor",0,0x185AAD0);
-    initFilter=api.FindVerified(filterClass,"xla",0,0x185D5B0);
-    edgeAllowed=api.FindVerified(filterClass,"xle",1,0x185E260);
-    areaAllowed=api.FindVerified(filterClass,"xlf",1,0x185E470);
+    getGraph=api.FindVerified(loaderClass,"wgs",0,0x1A49430);
+    init=api.FindVerified(loaderClass,"wgr",0,0x1A493A0);
+    api.FindVerified(loaderClass,".ctor",0,0x1A489D0);
+    api.FindVerified(filterClass,".ctor",0,0x1855B90);
+    initFilter=api.FindVerified(filterClass,"rot",0,0x1858760);
+    edgeAllowed=api.FindVerified(filterClass,"rox",1,0x1859410);
+    areaAllowed=api.FindVerified(filterClass,"roy",1,0x1859620);
 }
 void SetShortcuts(std::vector<Shortcut> next) { shortcuts=std::move(next); }
 void Clear() {
@@ -141,7 +141,7 @@ void Clear() {
 }
 void Begin(std::vector<chat_travel::Destination> candidates,int64_t destination,int64_t source,int sourceZone,bool roublardTemple) {
     Clear();target=destination;current=source;currentZone=sourceZone;templeAllowed=roublardTemple;searchStarted=std::chrono::steady_clock::now();
-    pathService.reset(module->FindService("fpj"));dependencies.reset(module->FindService("fmu"));
+    pathService.reset(module->FindService("fnh"));dependencies.reset(module->FindService("fks"));
     if(!Exact(pathService.get(),serviceClass)||!dependencies.get())throw std::runtime_error("Native route conditions unavailable");
     for(auto value:candidates)if(value.map>0&&value.known&&value.type==0&&value.cost>=0)choices.push_back(value);
     // An equal route from the current map beats a teleport: no kamas, no loading.

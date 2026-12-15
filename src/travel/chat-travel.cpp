@@ -34,7 +34,7 @@ bool installed=false, dispatching=false;
 bool directPlan=false;
 bool teleportOnly=false, havenbagDeparture=false;
 uint64_t nextPlanningSlice=0;
-// The game's own destination: the last map eue.zym gives for the coordinates
+// The game's own destination: the last map esj.ubq gives for the coordinates
 // and world, the one its autopilot travels to. The route search, already there,
 // the arrival and the onward trip use this map only.
 int64_t targetMap=0;
@@ -68,9 +68,9 @@ int Count(Obj list) {
 bool Available() { return installed && module && module->ready && module->servicesReady && !module->stopped && !module->stopRequested && !module->InCombat(); }
 bool SameSession() {
     return Available() && module->cached.get()==cached.get() && module->compositor.get()==compositor.get() &&
-        module->FindService("fpk")==character.get() && module->FindService("frj")==teleports.get() &&
-        (!cartography.get() || module->FindService("fmh")==cartography.get()) &&
-        (!routeService.get() || module->FindService("flx")==routeService.get());
+        module->FindService("fni")==character.get() && module->FindService("fph")==teleports.get() &&
+        (!cartography.get() || module->FindService("fke")==cartography.get()) &&
+        (!routeService.get() || module->FindService("fju")==routeService.get());
 }
 int64_t Map() {
     Ref location(api.Invoke(currentMap,character.get()));
@@ -90,7 +90,7 @@ void PostNotice(const std::string& message) {
     if(message==lastNotice&&now-lastNoticeAt<2000)return;
     lastNotice=message;lastNoticeAt=now;
     try {
-        Ref chat(module->FindService("hdl"));
+        Ref chat(module->FindService("hao"));
         if(!chat.get()||api.object_get_class(chat.get())!=chatClass)return;
         Ref text(api.string_new(message.c_str())),action(api.object_new(noticeClass));
         unsigned channel=0x200,flags=4;int zero=0;int64_t zero64=0;
@@ -112,10 +112,10 @@ void TickWatch() {
     if (!watch.route.get()) return;
     const auto now=GetTickCount64();
     if (now>=watch.until || watch.lines>=WatchLines || !Available() ||
-        module->FindService("flx")!=watch.route.get() || module->FindService("fpk")!=watch.character.get()) { watch=Watch{}; return; }
+        module->FindService("fju")!=watch.route.get() || module->FindService("fni")!=watch.character.get()) { watch=Watch{}; return; }
     const bool active=api.Value<bool>(api.Invoke(routeActive,watch.route.get()));
-    const bool pending=api.Value<bool>(api.Field(watch.route.get(),"dufe"));
-    Ref destination(api.Field(watch.route.get(),"dufu"));
+    const bool pending=api.Value<bool>(api.Field(watch.route.get(),"bzzo"));
+    Ref destination(api.Field(watch.route.get(),"caad"));
     const auto target=destination.get()?api.Value<uint32_t>(api.Field(destination.get(),"id")):0;
     const bool follows=following && api.Value<bool>(api.Invoke(following,watch.character.get()));
     const auto state="active="+std::to_string(active)+" pending="+std::to_string(pending)+
@@ -132,9 +132,9 @@ bool ListHook(Obj service,Obj message,Method method) {
     try {
         if (!message || journey.phase!=Phase::Destinations || service!=teleports.get() || !SameSession() ||
             Map()!=journey.sourceMap || journey.Expired(GetTickCount64())) return result;
-        const int source=Read<int>(message,FieldAt("hjz", "eelk", 0x1C));
+        const int source=Read<int>(message,FieldAt("chmr", "ektx", 0x1C));
         if (source==1 || source<0 || source>4) return result;
-        freshList.reset(api.Field(service,"duli")); freshSource=source;
+        freshList.reset(api.Field(service,"cafn")); freshSource=source;
     } catch (const std::exception& e) { Log(std::string("CHAT_TRAVEL_LIST_ERROR ")+e.what()); RestoreChatTravel(); }
     return result;
 }
@@ -160,8 +160,8 @@ void RequestTeleport(int source,int64_t map) {
     Notice(teleportOnly ? "téléportation demandée vers le zaap choisi." : "téléportation demandée ; le trajet continuera après l'arrivée.");
 }
 // The player's own zone on the current map, read the way the game's world path
-// service starts its own search (fbb.bccy): the local entity's cell
-// (EntityInfo.bazo) in the loaded map's cells, then that cell's roleplay zone
+// service starts its own search (ezd.wgn): the local entity's cell
+// (EntityInfo.vdb) in the loaded map's cells, then that cell's roleplay zone
 // (ClientCellData.GetLinkedRpZone), the zone of the graph's vertices. -1 when
 // any step is not exactly known: every zone of the map then starts the search.
 int HereZone() {
@@ -171,17 +171,17 @@ int HereZone() {
     };
     if (!localId || !findEntity || !entityCell || !cellZone) return unknown("contracts");
     try {
-        // zcx dereferences eue.drvh: no character data while it is null.
-        if (!api.Field(character.get(),"drvh")) return unknown("character");
+        // zcx dereferences esj.bxps: no character data while it is null.
+        if (!api.Field(character.get(),"bxps")) return unknown("character");
         auto id=api.Value<int64_t>(api.Invoke(localId,character.get()));
-        Ref registry(module->FindService("fus"));
+        Ref registry(module->FindService("fsq"));
         if (id<=0 || !registry.get() || api.object_get_class(registry.get())!=registryClass) return unknown("registry");
         Obj found=nullptr;
         if (!api.Value<bool>(api.Invoke(findEntity,registry.get(),{&id,&found})) || !found) return unknown("entity");
         Ref entity(found);
         if (api.object_get_class(entity.get())!=entityClass) return unknown("entity");
         int cell=api.Value<int>(api.Invoke(entityCell,entity.get()));
-        Ref scene(module->FindService("frq"));
+        Ref scene(module->FindService("fpo"));
         if (!scene.get() || api.object_get_class(scene.get())!=mapServiceClass ||
             !api.Value<bool>(api.Invoke(mapReady,scene.get()))) return unknown("scene");
         Ref data(api.Invoke(mapData,scene.get()));
@@ -218,11 +218,11 @@ void Plan(std::vector<chat_travel::Destination> choices,bool direct) {
     CompletePlan();
 }
 void BeginDirect() {
-    cartography.reset(module->FindService("fmh"));
+    cartography.reset(module->FindService("fke"));
     if (!cartography.get()) { Cancel("native direct zaap service unavailable"); return; }
-    // Native zhr/zhq read/write eue.drvg (+0x120). zch reads a different
+    // Native zhr/zhq read/write esj.bxpr (+0x120). zch reads a different
     // List<long> at +0xF8 and can be empty even when zaaps are unlocked.
-    Ref maps(api.Field(character.get(),"drvg"));
+    Ref maps(api.Field(character.get(),"bxpr"));
     std::vector<chat_travel::Destination> choices;
     for (int i=0,n=Count(maps.get());i<n;++i) {
         Ref entry(api.Call(maps.get(),"get_Item",{&i})); if (!entry.get()) continue;
@@ -252,23 +252,23 @@ void CompleteDirect() {
     RequestTeleport(5,quotedMap);
 }
 bool UseZaap() {
-    Ref source(module->FindService("fts")); if (!source.get()) return false;
+    Ref source(module->FindService("frq")); if (!source.get()) return false;
     Ref list(api.Invoke(interactives,source.get()));
     Ref selected; unsigned instance=0;
     for (int i=0,n=Count(list.get());i<n;++i) {
         Ref wrapper(api.Call(list.get(),"get_Item",{&i}));
-        Ref data(wrapper.get()?api.Field(wrapper.get(),"dirs"):nullptr);
-        if (!data.get() || *static_cast<int*>(api.FieldAddress(data.get(),"ddpp"))!=16) continue;
-        Ref skills(api.Field(data.get(),"ddpq"));
+        Ref data(wrapper.get()?api.Field(wrapper.get(),"borh"):nullptr);
+        if (!data.get() || *static_cast<int*>(api.FieldAddress(data.get(),"bjsa"))!=16) continue;
+        Ref skills(api.Field(data.get(),"bjsb"));
         for (int j=0,m=Count(skills.get());j<m;++j) {
             Ref skill(api.Call(skills.get(),"get_Item",{&j}));
-            if (!skill.get() || *static_cast<int*>(api.FieldAddress(skill.get(),"ddpl"))!=114) continue;
+            if (!skill.get() || *static_cast<int*>(api.FieldAddress(skill.get(),"bjrw"))!=114) continue;
             if (selected.get()) return false; // Ambiguous enabled zaaps cannot authorize an interaction.
-            selected.reset(wrapper.get()); instance=*static_cast<unsigned*>(api.FieldAddress(skill.get(),"ddpm"));
+            selected.reset(wrapper.get()); instance=*static_cast<unsigned*>(api.FieldAddress(skill.get(),"bjrx"));
         }
     }
     if (!selected.get()) return false;
-    Ref dependencies[7]; const char* names[]={"ftz","fuq","fpd","fpq","fpo","fpw","fmc"};
+    Ref dependencies[7]; const char* names[]={"frx","fso","fnb","fno","fnm","fnt","fjz"};
     for (int i=0;i<7;++i) { dependencies[i].reset(module->FindService(names[i])); if (!dependencies[i].get()) return false; }
     Ref maker(api.object_new(skillMakerClass));
     api.Invoke(interactCtor,maker.get(),{nullptr,selected.get(),nullptr,dependencies[0].get(),dependencies[1].get(),dependencies[2].get(),
@@ -282,14 +282,14 @@ bool UseZaap() {
 }
 void Choose() {
     if (!freshList.get() || freshSource<0 || Map()!=journey.sourceMap) return;
-    if (api.Field(teleports.get(),"duli")!=freshList.get()) { Cancel("destination list replaced"); return; }
+    if (api.Field(teleports.get(),"cafn")!=freshList.get()) { Cancel("destination list replaced"); return; }
     std::vector<chat_travel::Destination> choices;
     for (int i=0,n=Count(freshList.get());i<n;++i) {
         Ref entry(api.Call(freshList.get(),"get_Item",{&i})); if (!entry.get()) continue;
         chat_travel::Destination value;
-        value.map=*static_cast<int64_t*>(api.FieldAddress(entry.get(),"dukp"));
-        value.type=*static_cast<int*>(api.FieldAddress(entry.get(),"dukr"));
-        value.known=*static_cast<bool*>(api.FieldAddress(entry.get(),"duku"));
+        value.map=*static_cast<int64_t*>(api.FieldAddress(entry.get(),"caet"));
+        value.type=*static_cast<int*>(api.FieldAddress(entry.get(),"caev"));
+        value.known=*static_cast<bool*>(api.FieldAddress(entry.get(),"caez"));
         if (!value.known || value.type!=0 || value.map==journey.sourceMap) continue;
         if (Locate(value)) choices.push_back(value);
     }
@@ -311,7 +311,7 @@ void Choose() {
 }
 void CompletePlan() {
     if(Map()!=journey.sourceMap) {Cancel("departure changed during route comparison");return;}
-    if(!directPlan&&api.Field(teleports.get(),"duli")!=freshList.get()) {Cancel("destination list changed during planning");return;}
+    if(!directPlan&&api.Field(teleports.get(),"cafn")!=freshList.get()) {Cancel("destination list changed during planning");return;}
     const auto result=chat_route::Tick();
     if(result.status==chat_route::Status::Pending)return;
     chat_route::Clear();
@@ -339,7 +339,7 @@ void CompletePlan() {
 }
 bool ArrivalReady() {
     if (Map()!=journey.arrivalMap || MapTransitionLoading() || api.Value<bool>(api.Invoke(inBag,character.get()))) return false;
-    Ref scene(module->FindService("frq"));
+    Ref scene(module->FindService("fpo"));
     if (!scene.get() || api.object_get_class(scene.get())!=mapServiceClass ||
         !api.Value<bool>(api.Invoke(mapReady,scene.get()))) return false;
     Ref data(api.Invoke(mapData,scene.get()));
@@ -352,21 +352,21 @@ int64_t Goal() { return passageLink>=0?passageMap:targetMap; }
 void RequestOnward() {
     auto map=Goal();
     journey.Walk(GetTickCount64()); // Commit before the native action can reenter.
-    // eue.zyh resolves the coordinates again and sends their last map in the
-    // game's autopilot request, which faw.bcdl hands to fdc.bcty. The same native
+    // esj.ubl resolves the coordinates again and sends their last map in the
+    // game's autopilot request, which faw.bcdl hands to faz.mij. The same native
     // call, with the map resolved at the start: zid ranks the maps from the
     // current one, so after a teleport it could pick another layer.
     bool immediate=true;
     api.Invoke(travel,routeService.get(),{&map,&immediate});
     journey.onwardAccepted=api.Value<bool>(api.Invoke(routeActive,routeService.get())) ||
-        api.Value<bool>(api.Field(routeService.get(),"dufe"));
+        api.Value<bool>(api.Field(routeService.get(),"bzzo"));
     Log("CHAT_TRAVEL_ONWARD_REQUEST attempt="+std::to_string(journey.onwardAttempts)+" target="+std::to_string(map));
 }
 void ContinueOnward() {
     const auto goal=Goal();
     const bool active=api.Value<bool>(api.Invoke(routeActive,routeService.get()));
-    const bool pending=api.Value<bool>(api.Field(routeService.get(),"dufe"));
-    Ref destination(api.Field(routeService.get(),"dufu"));
+    const bool pending=api.Value<bool>(api.Field(routeService.get(),"bzzo"));
+    Ref destination(api.Field(routeService.get(),"caad"));
     const auto nativeTarget=destination.get()?api.Value<uint32_t>(api.Field(destination.get(),"id")):0;
     if ((active || pending) && nativeTarget!=goal) {
         Cancel("onward replaced by another native destination","un autre trajet est actif ; la demande précédente est abandonnée."); return;
@@ -402,7 +402,7 @@ void ContinueOnward() {
 // The current map's scene is loaded (as ArrivalReady reads it, for any map).
 bool SceneReady(int64_t map) {
     if (!map || MapTransitionLoading()) return false;
-    Ref scene(module->FindService("frq"));
+    Ref scene(module->FindService("fpo"));
     if (!scene.get() || api.object_get_class(scene.get())!=mapServiceClass ||
         !api.Value<bool>(api.Invoke(mapReady,scene.get()))) return false;
     Ref data(api.Invoke(mapData,scene.get()));
@@ -436,8 +436,8 @@ void ContinuePassageWalk() {
     // « Passage secret et temple des Roublards » unticked meanwhile: no passage.
     if (!module->settings.travelRoublardTemple) { Cancel("passage option unticked during the walk","option du passage secret des Roublards décochée : trajet arrêté."); return; }
     const bool active=api.Value<bool>(api.Invoke(routeActive,routeService.get()));
-    const bool pending=api.Value<bool>(api.Field(routeService.get(),"dufe"));
-    Ref destination(api.Field(routeService.get(),"dufu"));
+    const bool pending=api.Value<bool>(api.Field(routeService.get(),"bzzo"));
+    Ref destination(api.Field(routeService.get(),"caad"));
     const auto nativeTarget=destination.get()?api.Value<uint32_t>(api.Field(destination.get(),"id")):0;
     if ((active || pending) && nativeTarget!=passageMap) {
         Cancel("passage walk replaced by another native destination","un autre trajet est actif ; la demande précédente est abandonnée."); return;
@@ -457,7 +457,7 @@ void ContinuePassage() {
     // The player's own moves while Bad Aboum is talked to: the Havre-Sac, or a
     // trip of the game's autopilot (his own, or the party follow).
     if (api.Value<bool>(api.Invoke(inBag,character.get()))) { Cancel("passage aborted: Havre-Sac",interrupted); return; }
-    if (api.Value<bool>(api.Invoke(routeActive,routeService.get())) || api.Value<bool>(api.Field(routeService.get(),"dufe"))) {
+    if (api.Value<bool>(api.Invoke(routeActive,routeService.get())) || api.Value<bool>(api.Field(routeService.get(),"bzzo"))) {
         Cancel("passage aborted: the game's autopilot started",interrupted); return;
     }
     const auto map=Map();
@@ -484,7 +484,7 @@ void ObservePassage() {
     const auto now=GetTickCount64();
     if (now<nextObservation) return;
     nextObservation=now+200;
-    Ref who(module->FindService("fpk"));
+    Ref who(module->FindService("fni"));
     if (!who.get()) return;
     Ref location(api.Invoke(currentMap,who.get()));
     const auto map=location.get()?*static_cast<int64_t*>(api.FieldAddress(location.get(),"m_mapId")):0;
@@ -502,8 +502,8 @@ void StartChatTravel(ChatTpTarget target) {
     }
     dispatching=true; struct Guard { ~Guard(){dispatching=false;} } guard;
     try {
-        character.reset(module->FindService("fpk")); teleports.reset(module->FindService("frj"));
-        routeService.reset(module->FindService("flx"));
+        character.reset(module->FindService("fni")); teleports.reset(module->FindService("fph"));
+        routeService.reset(module->FindService("fju"));
         cached.reset(module->cached.get()); compositor.reset(module->compositor.get());
         if (!character.get() || !teleports.get() || !routeService.get() || api.object_get_class(routeService.get())!=routeClass || !api.Value<bool>(api.Invoke(eligible,character.get()))) { Cancel("native automatic travel unavailable","voyage automatique indisponible dans l'état actuel du personnage."); return; }
         const auto map=Map(); if (!map || target.world<0) { Cancel("destination context unavailable"); return; }
@@ -539,7 +539,7 @@ void StartHavenbagZaap(int64_t map) {
     RestoreChatTravel();
     dispatching=true; struct Guard { ~Guard(){dispatching=false;} } guard;
     try {
-        character.reset(module->FindService("fpk")); teleports.reset(module->FindService("frj"));
+        character.reset(module->FindService("fni")); teleports.reset(module->FindService("fph"));
         cached.reset(module->cached.get()); compositor.reset(module->compositor.get());
         if (!character.get() || !teleports.get() || !api.Value<bool>(api.Invoke(inBag,character.get())) ||
             !api.Value<bool>(api.Invoke(isKnown,character.get(),{&map}))) {
@@ -623,47 +623,47 @@ void InstallChatTravel() {
     const auto verify=[](const char* type,const char* name,int argc,uintptr_t rva) { return api.FindVerified(api.Class("Core.dll","",type),name,argc,rva); };
     // First: the chat notices (PostChatNotice) also serve Metamob, the notebook
     // and the options, whatever becomes of the routes below.
-    noticeClass=api.Class("Core.dll","","cxx");chatClass=api.Class("Core.dll","","hdk");
-    noticeCtor=verify("cxx",".ctor",12,0x26BDA70);
-    noticeConvert=verify("hdx","bnyc",1,0x21BFA90);
-    noticeDisplay=verify("hdk","bntg",1,0x21B0850);
+    noticeClass=api.Class("Core.dll","","cwr");chatClass=api.Class("Core.dll","","han");
+    noticeCtor=verify("cwr",".ctor",12,0x26F73C0);
+    noticeConvert=verify("hba","bhuw",1,0x21BBD10);
+    noticeDisplay=verify("han","bhqa",1,0x21AE0C0);
     chat_route::Install();
-    resolve=verify("eue","zym",3,0x192C4D0);
-    routeClass=api.Class("Core.dll","","fdc"); mapServiceClass=api.Class("Core.dll","","erf");
-    mapReady=verify("erf","xzx",0,0x18CE1A0);
-    mapData=verify("erf","xzr",0,0x11F5730);
-    routeActive=verify("fdc","bcto",0,0x7C2AD0);
-    currentMap=verify("eue","zux",0,0x73E870); inBag=verify("eue","zwa",0,0x192A510);
-    eligible=verify("eue","zyg",0,0x192C060);
+    resolve=verify("esj","ubq",3,0x1932100);
+    routeClass=api.Class("Core.dll","","faz"); mapServiceClass=api.Class("Core.dll","","epi");
+    mapReady=verify("epi","sdp",0,0x18CA300);
+    mapData=verify("epi","sdj",0,0x11FC630);
+    routeActive=verify("faz","wwm",0,0x7C9F70);
+    currentMap=verify("esj","tyb",0,0x75CAF0); inBag=verify("esj","tze",0,0x1930200);
+    eligible=verify("esj","ubk",0,0x1931D40);
     // The game's autopilot request handler (faw.bcdl and faw.bcdm call it):
-    // travel to an exact map. eue.zyh is zhx, then zid's last map to this call.
-    travel=verify("fdc","bcty",2,0x1AAC440);
-    // Party follow state of the character (eue <dpzc>, set by the game's
+    // travel to an exact map. esj.ubl is zhx, then zid's last map to this call.
+    travel=verify("faz","mij",2,0x1AACB50);
+    // Party follow state of the character (esj <dpzc>, set by the game's
     // follow messages): the only native source of trips after a cancel.
-    following=verify("eue","zsm",0,0x1929910);
-    isKnown=verify("eue","zya",1,0x192B790);
-    interactives=verify("ww","rhj",0,0x26640F0);
+    following=verify("esj","tvx",0,0x192F660);
+    isKnown=verify("esj","ube",1,0x1931470);
+    interactives=verify("wo","lrc",0,0x2692700);
     skillMakerClass=api.Class("Core.dll","Core.UILogic.Components.ContextMenu.ContextMenuFactory","SkillMenuMaker");
-    interactCtor=api.FindVerified(skillMakerClass,".ctor",10,0x178B7F0);
-    interact=api.FindVerified(skillMakerClass,"OnSkillClicked",4,0x178B6B0);
-    teleportClass=api.Class("Core.dll","","diq"); teleportCtor=api.FindVerified(teleportClass,".ctor",3,0x26BE540);
-    teleport=verify("fdw","bdbr",1,0x1ADD890);
+    interactCtor=api.FindVerified(skillMakerClass,".ctor",10,0x1786FD0);
+    interact=api.FindVerified(skillMakerClass,"OnSkillClicked",4,0x1786E90);
+    teleportClass=api.Class("Core.dll","","dhe"); teleportCtor=api.FindVerified(teleportClass,".ctor",3,0x26F7F90);
+    teleport=verify("fbt","xee",1,0x1AD8710);
     constexpr const char* image="Ankama.Dofus.Core.DataCenter.dll",*space="Core.DataCenter.Metadata.World";
     auto info=api.Class(image,space,"MapInformationData");
-    mapInfo=api.FindVerified(info,"GetMapInformationById",1,0x7A5A40);
-    subarea=api.FindVerified(info,"get_subArea",0,0x7A5CF0);
-    world=api.FindVerified(api.Class(image,space,"SubAreaData"),"get_worldmapId",0,0x7B2620);
-    auto receive=verify("fdw","bdbu",1,0x1ADDB90);
-    AddHook(receive,0x1ADDB90,reinterpret_cast<void*>(&ListHook),reinterpret_cast<void**>(&originalList));
-    // The player's own zone, as the game's world path service reads it (fbb.bccy).
+    mapInfo=api.FindVerified(info,"GetMapInformationById",1,0x7ACDA0);
+    subarea=api.FindVerified(info,"get_subArea",0,0x7AD050);
+    world=api.FindVerified(api.Class(image,space,"SubAreaData"),"get_worldmapId",0,0x7B9980);
+    auto receive=verify("fbt","xeh",1,0x1AD8A10);
+    AddHook(receive,0x1AD8A10,reinterpret_cast<void*>(&ListHook),reinterpret_cast<void**>(&originalList));
+    // The player's own zone, as the game's world path service reads it (ezd.wgn).
     // Optional: without it, every zone of the current map starts the comparison.
     try {
         constexpr const char* entities="Core.Services.Entities.EntityInformationServices",*cells="AleCore.Data.UnityClient";
-        registryClass=api.Class("Core.dll","","exu"); entityClass=api.Class("Core.dll",entities,"EntityInfo");
+        registryClass=api.Class("Core.dll","","evy"); entityClass=api.Class("Core.dll",entities,"EntityInfo");
         mapDataClass=api.Class("AleCore.dll",cells,"ClientMapData"); cellClass=api.Class("AleCore.dll",cells,"ClientCellData");
         RequireField(mapDataClass,"cellsData",0x80); RequireField(cellClass,"cellNumber",0x10);
-        localId=verify("eue","zta",0,0x1929C10); findEntity=verify("exu","bbcq",2,0x19D0680);
-        entityCell=api.FindVerified(entityClass,"bazo",0,0x19CB7A0);
+        localId=verify("esj","twj",0,0x192F940); findEntity=verify("evy","vgd",2,0x19C25E0);
+        entityCell=api.FindVerified(entityClass,"vdb",0,0x19B2EF0);
         cellZone=api.FindVerified(cellClass,"GetLinkedRpZone",0,0x6653F0);
     } catch (const std::exception& e) {
         localId=findEntity=entityCell=cellZone=nullptr;

@@ -28,7 +28,7 @@ constexpr size_t MaxRows=128;
 constexpr float CenterSize=40;
 constexpr int PlayerIcon=230; // FigmaIcons.player
 // Big map « Ressources » mode, made as the game's own Anomalies and Conquête
-// (CartographyMapUI, fjo):
+// (CartographyMapUI, fhk):
 // - its square is a mode button of ctr_worldmapButtons, right after
 //   btn_anomaly: DofusButtonCustom, main-style secondary, an icon of the
 //   game's set, no rich text, 4 px above the next square (btn_anomaly's
@@ -43,12 +43,12 @@ constexpr int PlayerIcon=230; // FigmaIcons.player
 //   rounded box of the mod's own.
 // The game's squares keep one look (no selected state): the open window tells
 // the mode, one at a time. Selecting ours leaves the game's anomaly or conquest
-// mode with fjo.bfau(0), the game's own way back to its world map mode (its
+// mode with fhk.zcs(0), the game's own way back to its world map mode (its
 // windows hidden, its world map layers back), where the resource markers
 // belong; a game mode chosen closes ours. Nothing of the game's is restyled.
 constexpr int ResourcesIcon=249; // FigmaIcons.resources
 constexpr int SecondaryStyle=1;  // DofusButtonCustom and HeaderWindow ComponentStyleEnum.secondary
-constexpr int WorldMapMode=0;    // fjo+fgq: 0 world map, 1 anomalies, 2 conquest
+constexpr int WorldMapMode=0;    // fhk+fgq: 0 world map, 1 anomalies, 2 conquest
 constexpr int TipTopLeft=0,TipTopRight=2,TipOut=1; // TooltipPositioning+Location; TooltipManipulatorBehavior.Out
 constexpr float WindowWidth=392,WindowHeight=700;
 constexpr const char* TabTitle="Ressources";
@@ -90,12 +90,12 @@ struct State {
 std::unique_ptr<State> owned,miniOwned;
 bool Session(){return installed&&module&&module->ready&&module->servicesReady&&!module->stopped&&!module->stopRequested&&module->compositor.get();}
 bool CurrentOwner(Obj owner){
-    return owner&&Session()&&api.Field(owner,"dvwd")==module->FindService("fpk")&&
-        api.Field(owner,"dvwe")==module->FindService("fmh")&&
-        *static_cast<bool*>(api.FieldAddress(owner,"dvwc"));
+    return owner&&Session()&&api.Field(owner,"cbqh")==module->FindService("fni")&&
+        api.Field(owner,"cbqi")==module->FindService("fke")&&
+        *static_cast<bool*>(api.FieldAddress(owner,"cbqg"));
 }
-// The map window's mode (fjo.dvxt, fjo+fgq).
-int Mode(Obj owner){return *static_cast<int*>(api.FieldAddress(owner,"dvxt"));}
+// The map window's mode (fhk.cbrx, fhk+fgq).
+int Mode(Obj owner){return *static_cast<int*>(api.FieldAddress(owner,"cbrx"));}
 void RequireField(Klass type,const char* name,size_t offset){
     auto field=api.class_get_field_from_name(type,name);
     if(!field||api.field_get_offset(field)!=offset)throw std::runtime_error(std::string("Resource map window field mismatch: ")+name);
@@ -151,7 +151,7 @@ bool Detach(std::unique_ptr<State>& target){
                 if(!map.get())throw std::runtime_error("Resource cursor cache unavailable");
                 auto type=api.object_get_class(map.get());
                 if(std::string(api.class_get_name(type))!="Dictionary`2")throw std::runtime_error("Resource cursor cache type mismatch");
-                auto remove=api.FindVerified(type,"Remove",1,0x3826490);
+                auto remove=api.FindVerified(type,"Remove",1,0x3849850);
                 api.Invoke(remove,map.get(),{control});
             }
             state.cursorTargets.pop_back();
@@ -242,9 +242,9 @@ bool Layout(State& state,const MiniMapSurface& mini){
 bool Fresh(const State& state,const MiniMapSurface* mini=nullptr){
     const bool ownerCurrent=mini?(mini->root.get()==state.root.get()&&mini->mapRoot.get()==state.mapRoot.get()&&
         mini->mapRoot.get()&&Parent(mini->mapRoot.get())==state.root.get()):
-        CurrentOwner(state.owner.get())&&api.Field(state.owner.get(),"ebxn")==state.root.get();
+        CurrentOwner(state.owner.get())&&api.Field(state.owner.get(),"chou")==state.root.get();
     if(state.cleaning||!ownerCurrent||!Session()||state.compositor.get()!=module->compositor.get()||
-        state.character.get()!=module->FindService("fpk")||state.cartography.get()!=module->FindService("fmh")||
+        state.character.get()!=module->FindService("fni")||state.cartography.get()!=module->FindService("fke")||
         api.Call(state.root.get(),"get_panel")!=state.panel.get())return false;
     if(!state.attached)return true;
     if(state.mini)return Parent(state.resources.get())==state.root.get()&&(!state.center.get()||Parent(state.center.get())==state.root.get());
@@ -255,7 +255,7 @@ bool Fresh(const State& state,const MiniMapSurface* mini=nullptr){
 }
 void Attach(std::unique_ptr<State>& target,Obj owner,const MiniMapSurface* mini=nullptr){
     if(!mini&&!CurrentOwner(owner))return;
-    Ref root(mini?mini->root.get():api.Field(owner,"ebxn"));
+    Ref root(mini?mini->root.get():api.Field(owner,"chou"));
     if(!root.get())return;
     Ref panel(api.Call(root.get(),"get_panel"));if(!panel.get())return;
     // Big map: the game's mode column, its squares and the anomaly window
@@ -266,7 +266,7 @@ void Attach(std::unique_ptr<State>& target,Obj owner,const MiniMapSurface* mini=
         if(!std::isfinite(bounds.width)||!std::isfinite(bounds.height))return;
         if(mini->width<144||mini->height<160)return;
     }else{
-        Ref binding(api.Field(owner,"ebxm"));
+        Ref binding(api.Field(owner,"chot"));
         if(!binding.get()||api.object_get_class(binding.get())!=bindingClass)throw std::runtime_error("Cartography binding unavailable");
         auto* data=api.object_unbox(binding.get());
         buttons.reset(api.Invoke(worldButtons,data));anomaly.reset(api.Invoke(anomalyButton,data));
@@ -284,7 +284,7 @@ void Attach(std::unique_ptr<State>& target,Obj owner,const MiniMapSurface* mini=
     auto next=std::make_unique<State>();
     next->owner.reset(owner);next->root.reset(root.get());next->panel.reset(panel.get());
     if(mini)next->mapRoot.reset(mini->mapRoot.get());
-    next->compositor.reset(module->compositor.get());next->character.reset(module->FindService("fpk"));next->cartography.reset(module->FindService("fmh"));
+    next->compositor.reset(module->compositor.get());next->character.reset(module->FindService("fni"));next->cartography.reset(module->FindService("fke"));
     next->mini=mini!=nullptr;
     next->selection=module->settings.resourceMapItems;
     next->enabled=next->mini?module->settings.resourceMiniMapEnabled:module->settings.resourceMapEnabled;
@@ -351,7 +351,7 @@ void Attach(std::unique_ptr<State>& target,Obj owner,const MiniMapSurface* mini=
         api.Invoke(buttonStyle,next->tab.get(),{&secondary});
         int icon=ResourcesIcon;api.Invoke(buttonIcon,next->tab.get(),{&icon});
         Pixels(next->tab.get(),"marginBottom",4);
-        Ref service(module->FindService("fqy"));
+        Ref service(module->FindService("fow"));
         if(!service.get())throw std::runtime_error("Tooltip service unavailable");
         Ref caption(api.string_new(TabTitle));
         next->tip.reset(api.object_new(tooltipClass));
@@ -466,7 +466,7 @@ void Tabs(State& state){
     if(!state.enabled){state.open=false;return;}
     // Selected while the game shows its anomalies or conquest: the game's own
     // way back to its world map mode, as its windows' close buttons and a
-    // second click on its square do (fjo.bfau toggles the asked mode off).
+    // second click on its square do (fhk.zcs toggles the asked mode off).
     if(switching&&state.open&&Mode(state.owner.get())!=WorldMapMode){
         int worldMap=WorldMapMode;api.Invoke(leaveMode,state.owner.get(),{&worldMap});
     }
@@ -553,86 +553,86 @@ void InstallUi(){
     if(installed)return;
     // Its squares and buttons are clicked through nativeClick.
     if(!nativeClick::Available())throw std::runtime_error("Native click unavailable");
-    auto native=api.Class("Core.dll","","fjo");
+    auto native=api.Class("Core.dll","","fhk");
     checkboxClass=api.Class("Core.dll",Figma,"CheckboxCustom");headerClass=api.Class("Core.dll",Figma,"SectionHeader");
     scrollClass=api.Class(UiAssembly,UiNamespace,"ScrollView");
     labelClass=api.Class("Core.dll","Core.UILogic.Components","DofusLabel");
     elementClass=api.Class(UiAssembly,UiNamespace,"VisualElement");
-    api.FindVerified(elementClass,".ctor",0,0x50EDA80);
-    insert=api.FindVerified(elementClass,"Insert",2,0x50DE0E0);
-    api.FindVerified(elementClass,"set_pickingMode",1,0x50F2180);
+    api.FindVerified(elementClass,".ctor",0,0x5111040);
+    insert=api.FindVerified(elementClass,"Insert",2,0x51016A0);
+    api.FindVerified(elementClass,"set_pickingMode",1,0x5115740);
     buttonClass=api.Class("Core.dll",Figma,"DofusButtonCustom");
-    buttonCtor=api.FindVerified(buttonClass,".ctor",0,0x179A030);
-    buttonIcon=api.FindVerified(buttonClass,"set_icon",1,0x179A9D0);
+    buttonCtor=api.FindVerified(buttonClass,".ctor",0,0x1795810);
+    buttonIcon=api.FindVerified(buttonClass,"set_icon",1,0x17961B0);
     InstallIcons();
     cursorClass=api.Class("Core.dll","Core.UILogic","DofusCursor");
-    enableCursor=api.FindVerified(cursorClass,"EnableCursorHandler",3,0x287C010);
-    removeCursor=api.FindVerified(cursorClass,"RemoveCursorHandler",1,0x287D010);
+    enableCursor=api.FindVerified(cursorClass,"EnableCursorHandler",3,0x28B8330);
+    removeCursor=api.FindVerified(cursorClass,"RemoveCursorHandler",1,0x28B9330);
     for(const auto& [name,offset]:std::array<std::pair<const char*,size_t>,2>{{
         {"s_mouseEnterCursorMap",0x40},{"s_mouseLeaveCursorMap",0x48}}}){
         auto field=api.class_get_field_from_name(cursorClass,name);
         if(!field||api.field_get_offset(field)!=offset)throw std::runtime_error("Resource cursor cache layout mismatch");
     }
-    checkboxCtor=api.FindVerified(checkboxClass,".ctor",0,0x1782650);
-    checkboxValue=api.FindVerified(checkboxClass,"get_value",0,0x1782990);
-    checkboxSet=api.FindVerified(checkboxClass,"SetValueWithoutNotify",1,0x1781E70);
-    checkboxText=api.FindVerified(checkboxClass,"set_rightText",1,0x1782ED0);
-    checkboxSize=api.FindVerified(checkboxClass,"set_size",1,0x1782F20);
-    checkboxLevel=api.FindVerified(checkboxClass,"set_farRightText",1,0x17829A0);
-    checkboxIcon=api.FindVerified(checkboxClass,"set_leftIconAddress",1,0x1782E50);
+    checkboxCtor=api.FindVerified(checkboxClass,".ctor",0,0x177DE30);
+    checkboxValue=api.FindVerified(checkboxClass,"get_value",0,0x177E170);
+    checkboxSet=api.FindVerified(checkboxClass,"SetValueWithoutNotify",1,0x177D650);
+    checkboxText=api.FindVerified(checkboxClass,"set_rightText",1,0x177E6B0);
+    checkboxSize=api.FindVerified(checkboxClass,"set_size",1,0x177E700);
+    checkboxLevel=api.FindVerified(checkboxClass,"set_farRightText",1,0x177E180);
+    checkboxIcon=api.FindVerified(checkboxClass,"set_leftIconAddress",1,0x177E630);
     for(const auto& [name,offset]:std::array<std::pair<const char*,size_t>,2>{{{"m_rightLabel",0x318},{"m_farRightLabel",0x320}}}){
         auto field=api.class_get_field_from_name(checkboxClass,name);
         if(!field||api.field_get_offset(field)!=offset)throw std::runtime_error("Resource checkbox label layout mismatch");
     }
     auto square=api.class_get_field_from_name(checkboxClass,"m_checkbox");
     if(!square||api.field_get_offset(square)!=0x360)throw std::runtime_error("Resource checkbox square layout mismatch");
-    api.FindVerified(headerClass,"get_titleLabel",0,0x16541A0);
-    headerCtor=api.FindVerified(headerClass,".ctor",5,0x17CB980);
-    headerTitle=api.FindVerified(headerClass,"set_title",1,0x17B9000);
-    headerOpen=api.FindVerified(headerClass,"set_isOpen",1,0x17CBD70);
-    headerCanOpen=api.FindVerified(headerClass,"set_canBeOpened",1,0x17CBB10);
-    headerAdd=api.FindVerified(headerClass,"AddSubContent",1,0x17C9DB0);
-    scrollCtor=api.FindVerified(scrollClass,".ctor",1,0x523A600);
-    scrollContent=api.FindVerified(scrollClass,"get_contentContainer",0,0x523B570);
-    scrollHorizontal=api.FindVerified(scrollClass,"set_horizontalScrollerVisibility",1,0x523BC10);
-    scrollVertical=api.FindVerified(scrollClass,"set_verticalScrollerVisibility",1,0x523C640);
-    labelCtor=api.FindVerified(labelClass,".ctor",0,0x15EF500);
-    labelText=api.FindVerified(labelClass,"set_text",1,0x15F0130);
-    labelSingleLine=api.FindVerified(labelClass,"set_isSingleLine",1,0x15EFB70);
-    tooltip=api.FindVerified(api.Class(UiAssembly,UiNamespace,"VisualElement"),"set_tooltip",1,0x50F2480);
-    bringToFront=api.FindVerified(api.Class(UiAssembly,UiNamespace,"VisualElement"),"BringToFront",0,0x50D92B0);
-    // Big map « Ressources » mode: the map window's mode (fjo.dvxt, fjo+fgq)
+    api.FindVerified(headerClass,"get_titleLabel",0,0x165B780);
+    headerCtor=api.FindVerified(headerClass,".ctor",5,0x17C7160);
+    headerTitle=api.FindVerified(headerClass,"set_title",1,0x17B47E0);
+    headerOpen=api.FindVerified(headerClass,"set_isOpen",1,0x17C7550);
+    headerCanOpen=api.FindVerified(headerClass,"set_canBeOpened",1,0x17C72F0);
+    headerAdd=api.FindVerified(headerClass,"AddSubContent",1,0x17C5590);
+    scrollCtor=api.FindVerified(scrollClass,".ctor",1,0x525DBC0);
+    scrollContent=api.FindVerified(scrollClass,"get_contentContainer",0,0x525EB30);
+    scrollHorizontal=api.FindVerified(scrollClass,"set_horizontalScrollerVisibility",1,0x525F1D0);
+    scrollVertical=api.FindVerified(scrollClass,"set_verticalScrollerVisibility",1,0x525FC00);
+    labelCtor=api.FindVerified(labelClass,".ctor",0,0x15F62A0);
+    labelText=api.FindVerified(labelClass,"set_text",1,0x15F6ED0);
+    labelSingleLine=api.FindVerified(labelClass,"set_isSingleLine",1,0x15F6910);
+    tooltip=api.FindVerified(api.Class(UiAssembly,UiNamespace,"VisualElement"),"set_tooltip",1,0x5115A40);
+    bringToFront=api.FindVerified(api.Class(UiAssembly,UiNamespace,"VisualElement"),"BringToFront",0,0x50FC870);
+    // Big map « Ressources » mode: the map window's mode (fhk.cbrx, fhk+fgq)
     // and the game's way back to its world map mode, the binding's mode column,
     // squares and anomaly window, and the game's components for ours.
-    RequireField(native,"dvwc",0x408);
-    RequireField(native,"dvwd",0x410);
-    RequireField(native,"dvwe",0x418);
-    RequireField(native,"dvxt",0x52C);
-    leaveMode=api.FindVerified(native,"bfau",1,0x1C2C640);
+    RequireField(native,"cbqg",0x408);
+    RequireField(native,"cbqh",0x410);
+    RequireField(native,"cbqi",0x418);
+    RequireField(native,"cbrx",0x52C);
+    leaveMode=api.FindVerified(native,"zcs",1,0x1C53AD0);
     bindingClass=api.Class("Core.dll","Core.UILogic.Bindings","CartographyMapUIBinding");
-    worldButtons=api.FindVerified(bindingClass,"get_ctr_worldmapButtons",0,0x2F3DBC0);
-    anomalyButton=api.FindVerified(bindingClass,"get_btn_anomaly",0,0x2F3BCD0);
-    conquestButton=api.FindVerified(bindingClass,"get_btn_conquest",0,0x2F3BD90);
-    anomalyWindow=api.FindVerified(bindingClass,"get_ctr_locTreeAnomaly",0,0x2F3D8C0);
-    buttonStyle=api.FindVerified(buttonClass,"set_mainStyle",1,0x179AC00);
-    buttonRichText=api.FindVerified(buttonClass,"set_enableRichText",1,0x179A820);
+    worldButtons=api.FindVerified(bindingClass,"get_ctr_worldmapButtons",0,0x2F60570);
+    anomalyButton=api.FindVerified(bindingClass,"get_btn_anomaly",0,0x2F5E680);
+    conquestButton=api.FindVerified(bindingClass,"get_btn_conquest",0,0x2F5E740);
+    anomalyWindow=api.FindVerified(bindingClass,"get_ctr_locTreeAnomaly",0,0x2F60270);
+    buttonStyle=api.FindVerified(buttonClass,"set_mainStyle",1,0x17963E0);
+    buttonRichText=api.FindVerified(buttonClass,"set_enableRichText",1,0x1796000);
     windowClass=api.Class("Core.dll",Figma,"WindowFigma");
-    windowCtor=api.FindVerified(windowClass,".ctor",0,0x180EB10);
-    windowTitle=api.FindVerified(windowClass,"set_title",1,0x180F570);
-    windowHeaderStyle=api.FindVerified(windowClass,"set_headerStyle",1,0x180F290);
-    windowClose=api.FindVerified(windowClass,"get_closeButton",0,0x180F050);
+    windowCtor=api.FindVerified(windowClass,".ctor",0,0x180A2F0);
+    windowTitle=api.FindVerified(windowClass,"set_title",1,0x180AD50);
+    windowHeaderStyle=api.FindVerified(windowClass,"set_headerStyle",1,0x180AA70);
+    windowClose=api.FindVerified(windowClass,"get_closeButton",0,0x180A830);
     tooltipClass=api.Class("Core.dll",Tooltips,"TooltipManipulator");
-    tooltipCtor=api.FindVerified(tooltipClass,".ctor",6,0x1646260);
-    hideTooltip=api.FindVerified(api.Class("Core.dll",Tooltips,"BaseTooltipManipulator"),"HideTooltip",0,0x1637DA0);
+    tooltipCtor=api.FindVerified(tooltipClass,".ctor",6,0x164D840);
+    hideTooltip=api.FindVerified(api.Class("Core.dll",Tooltips,"BaseTooltipManipulator"),"HideTooltip",0,0x163F380);
     auto extensions=api.Class(UiAssembly,UiNamespace,"VisualElementExtensions");
-    addManipulator=api.FindVerified(extensions,"AddManipulator",2,0x516DF60);
-    removeManipulator=api.FindVerified(extensions,"RemoveManipulator",2,0x516F400);
-    addChild=api.FindVerified(elementClass,"Add",1,0x50D84A0);
-    indexOf=api.FindVerified(elementClass,"IndexOf",1,0x50DDF80);
-    addClass=api.FindVerified(elementClass,"AddToClassList",1,0x50D81F0);
-    removeFromHierarchy=api.FindVerified(elementClass,"RemoveFromHierarchy",0,0x50E05A0);
-    AddHook(api.Find(native,"OnEnable",0),0x1C26920,reinterpret_cast<void*>(EnableHook),reinterpret_cast<void**>(&originalEnable));
-    AddHook(api.Find(native,"OnDisable",0),0x1C26460,reinterpret_cast<void*>(DisableHook),reinterpret_cast<void**>(&originalDisable));
+    addManipulator=api.FindVerified(extensions,"AddManipulator",2,0x5191520);
+    removeManipulator=api.FindVerified(extensions,"RemoveManipulator",2,0x51929C0);
+    addChild=api.FindVerified(elementClass,"Add",1,0x50FBA60);
+    indexOf=api.FindVerified(elementClass,"IndexOf",1,0x5101540);
+    addClass=api.FindVerified(elementClass,"AddToClassList",1,0x50FB7B0);
+    removeFromHierarchy=api.FindVerified(elementClass,"RemoveFromHierarchy",0,0x5103B60);
+    AddHook(api.Find(native,"OnEnable",0),0x1C29240,reinterpret_cast<void*>(EnableHook),reinterpret_cast<void**>(&originalEnable));
+    AddHook(api.Find(native,"OnDisable",0),0x1C28D80,reinterpret_cast<void*>(DisableHook),reinterpret_cast<void**>(&originalDisable));
     nativeClick::AddHandler(Clicked);
     installed=true;
 }

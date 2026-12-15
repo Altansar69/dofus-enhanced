@@ -198,7 +198,7 @@ Obj Api::New(Klass type,std::initializer_list<void*> arguments)const{
     using namespace fake;std::vector<void*> args(arguments);const auto& name=static_cast<Type*>(type)->name;
     auto object=Make(name);
     if(name=="DofusContextualMenuManipulator"){
-        Check(args.size()==4&&args[0]==services.at("fsc")&&!args[1]&&*static_cast<int*>(args[2])==0&&!(*static_cast<bool*>(args[3])),"Native header manipulator ABI");
+        Check(args.size()==4&&args[0]==services.at("fqb")&&!args[1]&&*static_cast<int*>(args[2])==0&&!(*static_cast<bool*>(args[3])),"Native header manipulator ABI");
     }else if(name=="Length"){
         Check(args.size()==2,"Length ABI");std::memcpy(Get(object).bytes.data(),args[0],4);std::memcpy(Get(object).bytes.data()+4,args[1],4);
     }else Check(name=="ScrollView"&&args.empty(),"Only expected native controls constructed");
@@ -212,8 +212,8 @@ void Module::Change(Settings value,bool){settings=std::move(value);++fake::chang
 void Log(const std::string& message){fake::logs.push_back(message);}
 void AddHook(managed::Method method,uintptr_t rva,void* replacement,void** original){
     const auto& m=*static_cast<const fake::MethodData*>(method);++fake::installs;
-    if(rva==0x1850750){fake::Check(m.name=="CreateHeaderSubMenu"&&m.argc==0,"Header sub-menu hook ABI");fake::subMenuHook=reinterpret_cast<fake::SubMenuFn>(replacement);*original=reinterpret_cast<void*>(&fake::OriginalSubMenu);return;}
-    if(rva==0x1854A20){fake::Check(m.name=="SetAllHeaderState"&&m.argc==1,"All-headers hook ABI");fake::allHeadersHook=reinterpret_cast<fake::AllFn>(replacement);*original=reinterpret_cast<void*>(&fake::OriginalAllHeaders);return;}
+    if(rva==0x184BF30){fake::Check(m.name=="CreateHeaderSubMenu"&&m.argc==0,"Header sub-menu hook ABI");fake::subMenuHook=reinterpret_cast<fake::SubMenuFn>(replacement);*original=reinterpret_cast<void*>(&fake::OriginalSubMenu);return;}
+    if(rva==0x1850200){fake::Check(m.name=="SetAllHeaderState"&&m.argc==1,"All-headers hook ABI");fake::allHeadersHook=reinterpret_cast<fake::AllFn>(replacement);*original=reinterpret_cast<void*>(&fake::OriginalAllHeaders);return;}
     throw std::runtime_error("The tool menu hooks only the header sub-menu and the all-headers toggle");
 }
 namespace soul {
@@ -231,8 +231,8 @@ struct Fixture {
         module=&state;state.ready=true;state.servicesReady=true;
         state.cached.reset(Make("Cached"));state.compositor.reset(Make("Compositor"));
         owner=Make("WidgetManager");panel=Make("Panel");currentPanel=panel;
-        services["ftq"]=Make("WidgetService");Get(services["ftq"]).fields["<ebpv>k__BackingField"]=owner;
-        services["fsc"]=Make("ContextMenuService");
+        services["fro"]=Make("WidgetService");Get(services["fro"]).fields["<chgt>k__BackingField"]=owner;
+        services["fqb"]=Make("ContextMenuService");
         notebook=treasure=false;notebookToggles=treasureToggles=closed=nativeSubMenus=nativeAllHeaders=changes=0;compactToggles=0;compact=false;failCompact=false;
         closeFailures=removeFailures=0;soulWindow=nullptr;logs.clear();
         nativeSeparator=true;insertFailures=moves=0;nativeRows.clear();taken=nullptr;
@@ -334,7 +334,7 @@ void HideHelpNamesTheWayBack(){
 void StaleHeaderCallbacks(){
     for(int reason=0;reason<5;++reason){
         Fixture f;notebook=true;f.Header();auto menu=f.HeaderMenu(),item=f.Rows(menu)[2],view=f.View(item);
-        if(reason==0)services["fsc"]=Make("NewContextService");
+        if(reason==0)services["fqb"]=Make("NewContextService");
         if(reason==1)Get(f.button).enabled=false;
         if(reason==2)Get(f.window).fields["panel"]=nullptr;
         if(reason==3)Get(f.button).fields["panel"]=Make("OtherPanel");
@@ -470,7 +470,7 @@ void StaleHeaderChoices(){
     for(int reason=0;reason<5;++reason){
         Fixture f;notebook=true;f.Header();auto menu=f.SubMenu();auto row=f.PanelRow(menu,2),view=f.View(row);
         if(reason==0)f.state.cached.reset(Make("OtherCache"));
-        if(reason==1)Get(services["ftq"]).fields["<ebpv>k__BackingField"]=Make("OtherManager");
+        if(reason==1)Get(services["fro"]).fields["<chgt>k__BackingField"]=Make("OtherManager");
         if(reason==2)Get(row).disabled=true;
         if(reason==3){auto& rows=f.Rows(menu);rows.erase(std::find(rows.begin(),rows.end(),row));}
         if(reason==4)f.state.stopRequested=true;
@@ -506,8 +506,8 @@ int main(){
         fake::Check(!toolsUi::Available()&&unavailable&&!toolsUi::CleanupPending()&&!toolsUi::Shortcuts().empty()&&fake::logs.empty(),"Not installed: panels cannot attach, the registry still answers");
         toolsUi::Install();toolsUi::Install();
         fake::Check(toolsUi::Available()&&fake::installs==2&&fake::menuRegistrations==1&&fake::subMenuHook&&fake::allHeadersHook,"Install registers header menus once and hooks the native header sub-menu");
-        fake::Check(fake::guards.at("MagneticDragWindow.SetHeaderSize")==0x1610050&&fake::guards.at("WidgetManager.CreateHeaderSubMenu")==0x1850750&&fake::guards.at("WidgetManager.SetAllHeaderState")==0x1854A20&&fake::guards.at("DofusContextualMenu.AppendCheckboxItem")==0x173E330&&fake::guards.at("DofusContextualMenu.AppendRadioButtonItem")==0x173F1F0&&
-            fake::guards.at("DofusContextualMenu.InsertItem")==0x17407B0&&fake::guards.at("DofusContextualMenu.RemoveItemAt")==0x1740B50,"Native header entry points are pinned");
+        fake::Check(fake::guards.at("MagneticDragWindow.SetHeaderSize")==0x1616DF0&&fake::guards.at("WidgetManager.CreateHeaderSubMenu")==0x184BF30&&fake::guards.at("WidgetManager.SetAllHeaderState")==0x1850200&&fake::guards.at("DofusContextualMenu.AppendCheckboxItem")==0x1745910&&fake::guards.at("DofusContextualMenu.AppendRadioButtonItem")==0x17467D0&&
+            fake::guards.at("DofusContextualMenu.InsertItem")==0x1747D90&&fake::guards.at("DofusContextualMenu.RemoveItemAt")==0x1748130,"Native header entry points are pinned");
         for(auto test:{fake::ToolbarUsesRegisteredActions,fake::ToolButtonFollowsItsOption,fake::NativeWidgetListKeepsNativeRows,fake::HeaderTitleAndHide,fake::HideHelpNamesTheWayBack,
                 fake::StaleHeaderCallbacks,fake::RestoreAndFailures,fake::HeaderCloseFailure,
                 fake::HeaderMenuReplacement,fake::StopClosesHeaderMenus,fake::HeaderSubMenuListsPanels,fake::HeaderRowsKeepTheirClicks,

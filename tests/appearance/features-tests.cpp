@@ -28,11 +28,11 @@ struct Object {
     int flags = 0;
     bool summoned = false, excluded = false, teamPresent = true;
     int8_t team = 0;
-    int64_t id = 0, summoner = 0;       // EntityInfo.bazl, long metadata key 2 (balc); li.ogv
+    int64_t id = 0, summoner = 0;       // EntityInfo.vcy, long metadata key 2 (balc); lg.iuv
     bool summonerPresent = false;
     int npcId = 0;                      // integer metadata key 15 (baks), present when npcIdPresent
     bool npcIdPresent = false;
-    std::vector<Obj> items;             // party member list (fvn.bgcw)
+    std::vector<Obj> items;             // party member list (ftk.bafe)
     std::map<int64_t, Obj> fighters;
     std::string text;
     std::map<std::string, Obj> fields;
@@ -41,19 +41,19 @@ struct Object {
 struct MethodInfo { Class* type; std::string name; int argc; uintptr_t rva; };
 struct Declaration { const char* type; const char* name; int argc; uintptr_t rva; };
 constexpr Declaration declarations[] = {
-    {"EntityLook", "dcsk", 0, 0x76A5C0}, {"EntityLook", "dcrw", 1, 0x76A170},
-    {"EntityLook", "dcry", 1, 0x76A250}, {"EntityInfo", "bazw", 1, 0x19CBB00},
-    {"EntityInfo", "bbai", 1, 0x19CBFC0}, {"EntityInfo", "bbac", 2, 0x19CBD70},
-    {"exu", "bbcq", 2, 0x19D0680}, {"eue", "zta", 0, 0x1929C10},
-    {"eze", "bbow", 1, 0x1A0B6F0}, {"eze", "bbpc", 2, 0x1A0BC60},
-    {"mnx", "dccr", 3, 0x75B440},
-    {"AnimatedEntity", "ror", 0, 0x2650CF0},
-    {"AnimatedEntity", "ros", 0, 0x2650F60},
-    {"AnimatedEntity", "rqs", 0, 0x2653230},
-    {"yp", "rwn", 1, 0x2689190}, {"yp", "rwo", 1, 0x2687110},
-    {"EntityInfo", "bazl", 0, 0x19CB650}, {"EntityInfo", "bbbg", 2, 0x19CC920},
-    {"fvn", "bgcw", 0, 0x72E1C0}, {"li", "ogv", 0, 0x6702A0},
-    {"EntityInfo", "bbaw", 2, 0x19CC540},
+    {"EntityLook", "biww", 0, 0x772720}, {"EntityLook", "biwi", 1, 0x7722D0},
+    {"EntityLook", "biwk", 1, 0x7723B0}, {"EntityInfo", "vdj", 1, 0x19B3250},
+    {"EntityInfo", "vdv", 1, 0x19B1970}, {"EntityInfo", "vdp", 2, 0x19B33E0},
+    {"evy", "vgd", 2, 0x19C25E0}, {"esj", "twj", 0, 0x192F940},
+    {"exi", "vsf", 1, 0x1A00CE0}, {"exi", "vsl", 2, 0x1A012A0},
+    {"hcw", "bjco", 3, 0x74ACE0},
+    {"AnimatedEntity", "lxp", 0, 0x26A2610},
+    {"AnimatedEntity", "lxq", 0, 0x26A2880},
+    {"AnimatedEntity", "lzn", 0, 0x26A4C40},
+    {"yj", "mfu", 1, 0x26C6B80}, {"yj", "mfv", 1, 0x26C48E0},
+    {"EntityInfo", "vcy", 0, 0x19B2DA0}, {"EntityInfo", "vet", 2, 0x19B3A40},
+    {"ftk", "bafe", 0, 0x72E3E0}, {"lg", "iuv", 0, 0x6702A0},
+    {"EntityInfo", "vej", 2, 0x19B3820},
 };
 std::map<std::string, std::unique_ptr<Class>> classes;
 std::vector<std::unique_ptr<Object>> objects;
@@ -145,20 +145,20 @@ void InitializeApi() {
     api.gc_wbarrier_set_field = [](Obj, void** address, Obj value) {
         ++barriers; lastBarrierAddress = address; *address = value;
     };
-    // li.dfaf, the accepted-member flag, verified at offset 0x20; the NPC look's
-    // cache AnimatedEntity.diyv and ID Animated.fkje, at 0x380 and 0x210.
+    // lg.blce, the accepted-member flag, verified at offset 0x20; the NPC look's
+    // cache AnimatedEntity.boxi and ID Animated.cjir, at 0x380 and 0x210.
     api.class_get_field_from_name = [](Klass type, const char* name) -> void* {
         const auto& owner = static_cast<Class*>(type)->name;
         const std::string field = name;
-        if (owner == "li" && field == "dfaf") return reinterpret_cast<void*>(0x20);
-        if (owner == "AnimatedEntity" && field == "diyv") return reinterpret_cast<void*>(0x380);
-        if (owner == "Animated" && field == "fkje") return reinterpret_cast<void*>(0x210);
+        if (owner == "lg" && field == "blce") return reinterpret_cast<void*>(0x20);
+        if (owner == "AnimatedEntity" && field == "boxi") return reinterpret_cast<void*>(0x380);
+        if (owner == "Animated" && field == "cjir") return reinterpret_cast<void*>(0x210);
         return nullptr;
     };
     api.field_get_offset = [](void* field) -> size_t { return reinterpret_cast<size_t>(field); };
 }
 Obj Member(int64_t id, bool accepted) {
-    auto member = Make("li"); Get(member).id = id; Put(member, 0x20, accepted); return member;
+    auto member = Make("lg"); Get(member).id = id; Put(member, 0x20, accepted); return member;
 }
 }
 namespace managed {
@@ -190,67 +190,67 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) cons
     const auto& call = *static_cast<const MethodInfo*>(method);
     Check(call.argc == static_cast<int>(args.size()), "Incorrect argument count");
     const auto* parameters = args.begin();
-    if (call.name == "dccr") {
+    if (call.name == "bjco") {
         Check(!self && String(parameters[1]) == "AnimStatique", "Wrong idle resolver arguments");
         *static_cast<Obj*>(parameters[2]) = Text(std::to_string(Read<int>(parameters[0], 0x1C)));
         return Box(true);
     }
     auto& value = Get(self); Check(value.type == call.type, "Wrong managed receiver");
-    if (call.name == "bazw") {
+    if (call.name == "vdj") {
         const int mask = *static_cast<int*>(parameters[0]); return Box((value.flags & mask) == mask);
     }
-    if (call.name == "bbai") {
+    if (call.name == "vdv") {
         const int key = *static_cast<int*>(parameters[0]);
         Check(key == 1 || key == 9, "Unexpected bool metadata key"); return Box(key == 1 ? value.summoned : value.excluded);
     }
-    if (call.name == "bbac") {
+    if (call.name == "vdp") {
         Check(*static_cast<int*>(parameters[0]) == 6, "Wrong team key");
         if (value.teamPresent) *static_cast<int8_t*>(parameters[1]) = value.team;
         return Box(value.teamPresent);
     }
-    if (call.name == "bbcq") {
+    if (call.name == "vgd") {
         auto found = value.fighters.find(*static_cast<int64_t*>(parameters[0]));
         *static_cast<Obj*>(parameters[1]) = found == value.fighters.end() ? nullptr : found->second;
         return Box(found != value.fighters.end());
     }
-    if (call.name == "zta") return BoxId(Read<int64_t>(Read<Obj>(self, 0x130), 0x10));
-    if (call.name == "bazl") { ++idReads; return BoxId(value.id); }
-    if (call.name == "bbbg") {
+    if (call.name == "twj") return BoxId(Read<int64_t>(Read<Obj>(self, 0x130), 0x10));
+    if (call.name == "vcy") { ++idReads; return BoxId(value.id); }
+    if (call.name == "vet") {
         Check(*static_cast<int*>(parameters[0]) == 2, "The summoner is long metadata key 2");
         ++summonerReads;
         if (value.summonerPresent) *static_cast<int64_t*>(parameters[1]) = value.summoner;
         return Box(value.summonerPresent);
     }
-    if (call.name == "bbaw") {
+    if (call.name == "vej") {
         Check(*static_cast<int*>(parameters[0]) == 15, "The NPC ID is integer metadata key 15");
         ++npcIdReads;
         if (value.npcIdPresent) *static_cast<int*>(parameters[1]) = value.npcId;
         return Box(value.npcIdPresent);
     }
-    if (call.name == "bgcw") { auto found = value.fields.find("members"); return found == value.fields.end() ? nullptr : found->second; }
-    if (call.name == "ogv") return BoxId(value.id);
-    if (call.name == "dcsk") {
+    if (call.name == "bafe") { auto found = value.fields.find("members"); return found == value.fields.end() ? nullptr : found->second; }
+    if (call.name == "iuv") return BoxId(value.id);
+    if (call.name == "biww") {
         return CloneLook(self);
     }
-    if (call.name == "dcrw" || call.name == "dcry") {
-        Put(self, call.name == "dcrw" ? 0x34 : 0x38, *static_cast<float*>(parameters[0])); return nullptr;
+    if (call.name == "biwi" || call.name == "biwk") {
+        Put(self, call.name == "biwi" ? 0x34 : 0x38, *static_cast<float*>(parameters[0])); return nullptr;
     }
-    if (call.name == "bbow") {
+    if (call.name == "vsf") {
         const bool active = *static_cast<bool*>(parameters[0]);
         refreshes.emplace_back(self, active); Put(self, 0x48, active);
         if (duringRefresh) duringRefresh();
         return nullptr;
     }
-    if (call.name == "ros") {
+    if (call.name == "lxq") {
         ++nativeCacheClears; Put<Obj>(self, 0x380, nullptr); return nullptr;
     }
     throw std::runtime_error("Unexpected invocation: " + call.name);
 }
 Obj Api::StaticField(Klass klass, const char* name) const {
-    fake::Check(static_cast<fake::Class*>(klass)->name == "mnx", "Wrong cache owner");
-    if (std::string(name) == "fkdk") return fake::assetCache;
-    if (std::string(name) == "fkcz") return fake::boneTable;
-    if (std::string(name) == "fkcy") return fake::skinTable;
+    fake::Check(static_cast<fake::Class*>(klass)->name == "hcw", "Wrong cache owner");
+    if (std::string(name) == "cjds") return fake::assetCache;
+    if (std::string(name) == "cjdh") return fake::boneTable;
+    if (std::string(name) == "cjdg") return fake::skinTable;
     throw std::runtime_error("Unexpected static field");
 }
 Obj Api::Field(Obj self, const char* name) const {
@@ -288,9 +288,9 @@ Module::Module(std::filesystem::path path) : folder(std::move(path)) {}
 bool Module::InCombat() const { return servicesReady && fight.get() && managed::Read<bool>(fight.get(), 0xB0); }
 managed::Obj Module::FindService(const char* name) const {
     const std::string service = name;
-    if (service == "fpk") { ++fake::characterLookups; return fake::characterService; }
-    if (service == "fpi") return fake::partyService;
-    fake::Check(service == "fus", "Unexpected service lookup");
+    if (service == "fni") { ++fake::characterLookups; return fake::characterService; }
+    if (service == "fng") return fake::partyService;
+    fake::Check(service == "fsq", "Unexpected service lookup");
     return fake::activeRegistry;
 }
 void Log(const std::string&) {}
@@ -325,15 +325,15 @@ static bool NativeCreatureHide(managed::Obj self, managed::Method) {
 }
 void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** original) {
     managed::api.Native(method, rva);
-    if (rva == 0x1A0BC60) {
+    if (rva == 0x1A012A0) {
         fake::convertHook = reinterpret_cast<fake::ConvertFn>(replacement);
         *original = reinterpret_cast<void*>(NativeConvert);
     }
-    else if (rva == 0x2650CF0) {
+    else if (rva == 0x26A2610) {
         fake::creatureLookHook = reinterpret_cast<fake::CreatureLookFn>(replacement);
         *original = reinterpret_cast<void*>(NativeCreatureLook);
-    } else if (rva == 0x2689190 || rva == 0x2687110) {
-        auto& hook = rva == 0x2689190 ? fake::creatureHideHook : fake::creatureForcedHideHook;
+    } else if (rva == 0x26C6B80 || rva == 0x26C48E0) {
+        auto& hook = rva == 0x26C6B80 ? fake::creatureHideHook : fake::creatureForcedHideHook;
         hook = reinterpret_cast<fake::CreatureHideFn>(replacement);
         *original = reinterpret_cast<void*>(NativeCreatureHide);
     } else throw std::runtime_error("Unexpected feature hook");
@@ -352,8 +352,8 @@ struct Fixture {
         state.features = std::make_unique<Features>(); state.features->Install(); state.features->sizes.Install();
         state.servicesReady = true; state.ready.store(true);
         state.settings.mode = 2; state.settings.roleplayMode = 0;
-        service = Make("eze"); fight = Make("fzl"); aggregate = Make("gal"); character = Make("eue");
-        identity = Make("z"); registry = Make("exu"); local = Info(0x81, 0); Get(local).id = LocalId;
+        service = Make("exi"); fight = Make("fxe"); aggregate = Make("fyd"); character = Make("esj");
+        identity = Make("z"); registry = Make("evy"); local = Info(0x81, 0); Get(local).id = LocalId;
         idReads = summonerReads = characterLookups = npcIdReads = 0; nativeRegistry = nullptr;
         Put(service, 0x48, true); Put(fight, 0xB0, true); Put(fight, 0x18, aggregate);
         Put(aggregate, 0xF0, character); Put(aggregate, 0x58, registry);
@@ -367,7 +367,7 @@ struct Fixture {
         // Out of combat: the same character service, and a party whose list
         // starts empty (members added by the tests).
         characterService = character;
-        partyService = Make("fvn"); Get(partyService).fields["members"] = Make("PartyList");
+        partyService = Make("ftk"); Get(partyService).fields["members"] = Make("PartyList");
     }
     ~Fixture() { module = nullptr; }
     Features& F() { return *state.features; }
@@ -429,7 +429,7 @@ void ContextAndEligibility() {
     Get(info).excluded = false; Put(f.service, 0x48, false);
     Check(!f.F().Convert(f.service, info, &displayed), "Inactive service bypassed");
     Put(f.service, 0x48, true);
-    Check(!f.F().Convert(Make("eze"), info, &displayed), "Unrelated service changed");
+    Check(!f.F().Convert(Make("exi"), info, &displayed), "Unrelated service changed");
     Check(!f.F().Convert(nullptr, info, &displayed) && !f.F().Convert(f.service, nullptr, &displayed) &&
         !f.F().Convert(f.service, info, nullptr), "Null argument not rejected");
     Obj empty = nullptr; Check(!f.F().Convert(f.service, info, &empty), "Null look not rejected");
@@ -489,8 +489,8 @@ void SubentityEligibilityAndNativeFallback() {
         const auto calls = nativeCreatureLookCalls;
         Check(creatureLookHook(child, nullptr) == nativeResult && nativeCreatureLookCalls == calls + 1,
             "Ineligible attachment did not use the native path");
-        Check(!f.F().PreserveMiniatureAttachmentVisibility(child, gameBase + 0x26533EE) &&
-              !f.F().PreserveMiniatureAttachmentVisibility(child, gameBase + 0x2655FBB),
+        Check(!f.F().PreserveMiniatureAttachmentVisibility(child, gameBase + 0x26A4E6F) &&
+              !f.F().PreserveMiniatureAttachmentVisibility(child, gameBase + 0x26A75AB),
               "Ineligible attachment bypassed native visibility");
     };
     for (int mode : {0, 1}) { f.state.settings.roleplayMode = mode; native(); }
@@ -523,7 +523,7 @@ void SubentityEligibilityAndNativeFallback() {
     Check(creatureLookHook(child, nullptr) == rider, "Mirrored valid rider appearance rejected");
     Put(rider, 0x34, 0.1f); Put(rider, 0x38, 0.05f);
     Check(creatureLookHook(child, nullptr) == rider &&
-          f.F().PreserveMiniatureAttachmentVisibility(child, gameBase + 0x26533EE),
+          f.F().PreserveMiniatureAttachmentVisibility(child, gameBase + 0x26A4E6F),
           "Small finite authored child scales must not invent a native visibility exclusion");
     Check(!f.state.stopRequested.load(), "Guarded unavailable data stopped the module");
 }
@@ -535,7 +535,7 @@ void MountedVisibilityNativePolicies() {
         Put(child, 0x1B8, root); Put(child, 0x180, rider); Put(child, 0x408, f.context);
         Put<int64_t>(child, 0x210, 0);
         Get(mount).sublooks[{2, 0}] = rider;
-        const uintptr_t hideCaller = gameBase + 0x26533EE, forcedCaller = gameBase + 0x2655FBB;
+        const uintptr_t hideCaller = gameBase + 0x26A4E6F, forcedCaller = gameBase + 0x26A75AB;
         const auto visible = [&](bool nativeVisibility, bool correctLookOnly) {
             // Saved native order: ric stores rmp in +0x38D; rgx evaluates
             // visibility policy, then independently applies the rmo gate.
@@ -635,7 +635,7 @@ void PreloadedRootCachePolicyChangesAndStop() {
     Put(root, 0x408, replacementContext);
     CheckDisplayLook(creatureLookHook(root, nullptr), 1);
     Check(nativeCacheClears == 4, "Compositor context change reused old cache");
-    auto replacementService = Make("eze"); Put(replacementService, 0x10, replacementContext);
+    auto replacementService = Make("exi"); Put(replacementService, 0x10, replacementContext);
     Put(replacementService, 0x48, true); f.state.creatures.reset(replacementService);
     CheckDisplayLook(creatureLookHook(root, nullptr), 1);
     Check(nativeCacheClears == 5, "Creature service replacement reused old cache");
@@ -761,9 +761,9 @@ void LocalTeamAndLateArrival() {
     Check(refreshes.size() == 2, "Outside context refreshed combat");
     f.Combat(true); Put<Obj>(f.character, 0x130, nullptr); Check(f.F().LocalTeam() == -1, "Missing identity not guarded");
     Put(f.character, 0x130, f.identity); Get(f.aggregate).type = Type("UnexpectedAggregate");
-    Check(f.F().LocalTeam() == -1, "Unknown aggregate accepted"); Get(f.aggregate).type = Type("gal");
+    Check(f.F().LocalTeam() == -1, "Unknown aggregate accepted"); Get(f.aggregate).type = Type("fyd");
     Get(f.character).type = Type("UnexpectedCharacter"); Check(f.F().LocalTeam() == -1, "Unknown character accepted");
-    Get(f.character).type = Type("eue"); Get(f.registry).type = Type("UnexpectedRegistry");
+    Get(f.character).type = Type("esj"); Get(f.registry).type = Type("UnexpectedRegistry");
     Check(f.F().LocalTeam() == -1, "Unknown registry accepted");
 }
 void RefreshAndInvalidScale() {
@@ -799,7 +799,7 @@ void ProportionalHeightAndReference() {
     f.F().Convert(f.service, Info(0x81, 0, true), &displayed);
     Near(f.F().sizes.playerHeight, 0); // A double must not become the player reference.
     auto mounted = SizedLook(1, 100), children = Make("Children"), riders = Make("Riders");
-    Get(mounted).fields["fknt"] = children; Get(children).fields["riders"] = riders; Get(riders).integer = 1;
+    Get(mounted).fields["cjoh"] = children; Get(children).fields["riders"] = riders; Get(riders).integer = 1;
     displayed = mounted; f.F().Convert(f.service, Info(0x81, 0), &displayed);
     Near(f.F().sizes.playerHeight, 0);
     auto player = SizedLook(1, 100); displayed = player;
@@ -960,7 +960,7 @@ void RoleplayCategoriesFollowTheirCheckbox() {
     auto guest = Info(0x82, -1); Get(guest).id = GuestId; // invited only: another player
     auto stranger = Info(0x82, -1); Get(stranger).id = StrangerId;
     auto monsters = Info(0x0A, -1); Get(monsters).id = -77;
-    // An NPC ID without bool property 9 (gzv.bnim): an NPC the creature service sees.
+    // An NPC ID without bool property 9 (gwy.bhfg): an NPC the creature service sees.
     auto npc = Info(0x02, -1); Get(npc).id = -88; Get(npc).npcId = 2673; Get(npc).npcIdPresent = true;
     auto other = Info(0x02, -1); Get(other).id = -89; // no NPC ID: another entity
     auto humanoid = Info(0x06, -1); Get(humanoid).id = -90; // a merchant-like humanoid
@@ -1054,7 +1054,7 @@ void RoleplayNpcLooksFollowTheirCheckbox() {
     nativeRegistry = f.registry;
     activeRegistry = nullptr; stays("No entity registry service, no reduction");
     activeRegistry = Make("OtherRegistry"); stays("An unrelated registry is never read");
-    activeRegistry = Make("exu"); stays("An NPC missing from the registry keeps its look");
+    activeRegistry = Make("evy"); stays("An NPC missing from the registry keeps its look");
     activeRegistry = f.registry; nativeRegistry = nullptr; f.F().InvalidateLookCache();
     Near(Read<float>(look(), 0x38), 0.75f); // Back to the ticked NPC.
     // A cache that native rez did not rebuild in this call is never touched.

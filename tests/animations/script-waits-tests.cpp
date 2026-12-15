@@ -51,29 +51,29 @@ void Reset() {
     module->stopRequested = false;
     Put(service, 0x18, fight); Put(fight, 0xE0, context);
 }
-void Track(Obj step, uintptr_t caller = 0x27686DB) { RememberScriptWait(step, context, gameBase + caller); }
+void Track(Obj step, uintptr_t caller = 0x279852B) { RememberScriptWait(step, context, gameBase + caller); }
 }
 namespace managed {
 Api api{};
 uintptr_t gameBase = 0x180000000;
 Klass Api::Class(const char*, const char*, const char* name) const {
-    if (std::strcmp(name, "gtb") == 0) return &fake::waitType;
-    if (std::strcmp(name, "gal") == 0) return &fake::fightType;
-    fake::Check(std::strcmp(name, "fzb") == 0, "Unknown script wait class"); return &fake::contextInterface;
+    if (std::strcmp(name, "gqi") == 0) return &fake::waitType;
+    if (std::strcmp(name, "fyd") == 0) return &fake::fightType;
+    fake::Check(std::strcmp(name, "fwu") == 0, "Unknown script wait class"); return &fake::contextInterface;
 }
 Method Api::Find(Klass type, const char* name, int argc) const {
     fake::Check(type == &fake::waitType, "Wrong script wait method owner");
-    if (std::strcmp(name, ".ctor") == 0 && argc == 1) return reinterpret_cast<Method>(0x212C880);
-    if (std::strcmp(name, "utl") == 0 && argc == 0) return reinterpret_cast<Method>(0x212C960);
-    fake::Check(std::strcmp(name, "bmsp") == 0 && argc == 0, "Wrong script completion method");
-    return reinterpret_cast<Method>(0x212C8B0);
+    if (std::strcmp(name, ".ctor") == 0 && argc == 1) return reinterpret_cast<Method>(0x212A730);
+    if (std::strcmp(name, "pbg") == 0 && argc == 0) return reinterpret_cast<Method>(0x212A810);
+    fake::Check(std::strcmp(name, "bgqg") == 0 && argc == 0, "Wrong script completion method");
+    return reinterpret_cast<Method>(0x212A760);
 }
 void* Api::Native(Method m, uintptr_t rva) const {
     fake::Check(reinterpret_cast<uintptr_t>(m) == rva, "Wrong script wait RVA");
-    return rva == 0x212C8B0 ? reinterpret_cast<void*>(fake::Complete) : nullptr;
+    return rva == 0x212A760 ? reinterpret_cast<void*>(fake::Complete) : nullptr;
 }
 void* Api::NativeAt(uintptr_t rva) const {
-    fake::Check(rva == 0x27686D6 || rva == 0x27687FB || rva == 0x276B2CA, "Wrong script constructor caller"); return nullptr;
+    fake::Check(rva == 0x2798526 || rva == 0x279864B || rva == 0x27B274A, "Wrong script constructor caller"); return nullptr;
 }
 }
 Module* module = nullptr;
@@ -81,9 +81,9 @@ Module::Module(std::filesystem::path path) : folder(std::move(path)) {}
 void Log(const std::string&) {}
 bool InstantWaitsEnabled() { return fake::enabled && !module->stopRequested; }
 void AddNativeHook(uintptr_t rva, void* hook, void** original) {
-    if (rva == 0x212C880) { fake::ctorHook = reinterpret_cast<ScriptCtorFn>(hook); *original = reinterpret_cast<void*>(fake::Ctor); }
+    if (rva == 0x212A730) { fake::ctorHook = reinterpret_cast<ScriptCtorFn>(hook); *original = reinterpret_cast<void*>(fake::Ctor); }
     else {
-        fake::Check(rva == 0x212C960, "Unknown script hook");
+        fake::Check(rva == 0x212A810, "Unknown script hook");
         fake::startHook = reinterpret_cast<ScriptStepFn>(hook); *original = reinterpret_cast<void*>(fake::Start);
     }
 }
@@ -105,13 +105,13 @@ int main() {
         state.fight.reset(service); Reset(); InstallScriptWaits();
         auto step = Wait(); ctorHook(step, context, passed); startHook(step, passed);
         Check(ctors == 1 && starts == 1 && completions == 0 && scriptWaits.empty(), "Unknown real caller must keep native constructor/start");
-        for (auto caller : {0x27686DB, 0x2768800, 0x276B2CF}) {
+        for (auto caller : {0x279852B, 0x2798650, 0x27B274F}) {
             Reset(); step = Wait(); Track(step, caller); Track(step, caller);
             Check(scriptWaits.size() == 1, "Duplicate script wait tracked");
             startHook(step, passed); startHook(step, passed);
             Check(starts == 0 && completions == 1 && Read<bool>(step, 0x1D), "Known pause must complete once without scheduling timer");
         }
-        Reset(); step = Wait(); Track(step, 0x27686DC); startHook(step, passed);
+        Reset(); step = Wait(); Track(step, 0x279852C); startHook(step, passed);
         Check(starts == 1 && completions == 0, "Adjacent caller must remain native");
         Reset(); step = Wait(); enabled = false; Track(step); enabled = true; startHook(step, passed);
         Check(starts == 1 && completions == 0, "Creation in older modes must not track");

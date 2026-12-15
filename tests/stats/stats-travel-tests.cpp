@@ -19,8 +19,8 @@
 
 // The real stats-travel.cpp (included below, so the tests drive its clock)
 // against an in-memory IL2CPP fixture and a recording store: no game, process,
-// file or network. Layouts and natives are the pinned 3.8.4.8 contracts
-// (work/r135-analysis/contracts-new.json); maps, worlds, items and names are
+// file or network. Layouts and natives are the pinned 3.8.4.9 contracts
+// (work/r136-analysis/contracts-new.json); maps, worlds, items and names are
 // labels for these tests.
 namespace fake {
 using namespace managed;
@@ -30,7 +30,7 @@ struct Object {
     alignas(16) std::array<unsigned char, 0x400> memory{};  // raw fields at their offsets
     Class* klass = nullptr;
     int64_t scalar = 0;        // a boxed value, an item's gid, a subarea's world
-    bool flag = false;         // erf.xzx: the map service has finished loading its map
+    bool flag = false;         // epi.sdp: the map service has finished loading its map
     std::string text;
     std::vector<Obj> items;    // a list
     Obj link = nullptr;        // map information -> subarea, item -> item data
@@ -84,27 +84,27 @@ Obj Text(const std::string& value) { auto text = Make("String"); Get(text).text 
 Obj List(std::vector<Obj> items) { auto list = Make("List"); Get(list).items = std::move(items); return list; }
 void Initialize() {
     for (const auto name : {"Box", "String", "List", "Other"}) Define("", "", name);
-    Define("Core.dll", "", "eue", {{"drvh", 0x130}, {"<drvk>k__BackingField", 0x138}, {"drwc", 0x1B8}});
-    Define("Core.dll", "", "z", {{"ddgj", 0x10}, {"ddgk", 0x18}, {"ddgl", 0x20}});
-    Define("Core.dll", "", "gb", {{"ddyi", 0x10}, {"ddym", 0x30}});
+    Define("Core.dll", "", "esj", {{"bxps", 0x130}, {"<bxpv>k__BackingField", 0x138}, {"bxqk", 0x1B8}});
+    Define("Core.dll", "", "z", {{"bjix", 0x10}, {"bjiy", 0x18}, {"bjiz", 0x20}});
+    Define("Core.dll", "", "gb", {{"bkat", 0x10}, {"bkax", 0x30}});
     Define(DataCenter, "Core.DataCenter.Metadata.World", "WorldPoint", {{"m_mapId", 0x10}});
-    Define("Core.dll", "", "tq", {}, "WorldPoint");
-    Define("Core.dll", "", "erf", {{"<dqly>k__BackingField", 0x118}});
+    Define("Core.dll", "", "tk", {}, "WorldPoint");
+    Define("Core.dll", "", "epi", {{"<bwgm>k__BackingField", 0x118}});
     Define("AleCore.dll", "AleCore.Data.UnityClient", "ClientMapData", {{"id", 0x18}});
     Define(DataCenter, "Core.DataCenter.Metadata.World", "MapInformationData");
     Define(DataCenter, "Core.DataCenter.Metadata.World", "SubAreaData", {{"id", 0x10}});
     Define(DataCenter, "Core.DataCenter", "DataCenterModule");
     Define(DataCenter, "Core.DataCenter.Metadata.House", "HavenbagThemesDataRoot");
-    Define("Core.dll", "", "xy");
-    Define("Core.dll", "", "xv", {{"djbh", 0x28}, {"djbi", 0x30}, {"djbj", 0x34}, {"djbl", 0x40}});
-    Define("Core.dll", "", "epw", {{"<dpyz>k__BackingField", 0x10}});
-    Define("Core.dll", "Core.PathFinding.WorldData", "MapPoint", {{"dpys", 0x18}});
-    Define("Ankama.Dofus.Core.Characters.dll", "CoreAnimated", "Animated", {{"fkje", 0x210}});
+    Define("Core.dll", "", "xs");
+    Define("Core.dll", "", "xo", {{"bozx", 0x28}, {"bozy", 0x30}, {"bozz", 0x34}, {"bpab", 0x40}});
+    Define("Core.dll", "", "enz", {{"<bvtr>k__BackingField", 0x10}});
+    Define("Core.dll", "Core.PathFinding.WorldData", "MapPoint", {{"bvtk", 0x18}});
+    Define("Ankama.Dofus.Core.Characters.dll", "CoreAnimated", "Animated", {{"cjir", 0x210}});
     Define("Core.dll", "Core.Rendering.Entity.CoreAnimatedEntity", "AnimatedEntity", {}, "Animated");
-    Define("Core.dll", "", "diq", {{"dkhn", 0x10}, {"dkho", 0x18}, {"dkhp", 0x1C}});
-    Define("Core.dll", "", "fdw", {{"dulg", 0x28}, {"<dulh>k__BackingField", 0x30}});
-    Define("Core.dll", "", "fgn");
-    Define("Core.dll", "", "me");
+    Define("Core.dll", "", "dhe", {{"bqfg", 0x10}, {"bqfh", 0x18}, {"bqfi", 0x1C}});
+    Define("Core.dll", "", "fbt", {{"cafl", 0x28}, {"<cafm>k__BackingField", 0x30}});
+    Define("Core.dll", "", "fek");
+    Define("Core.dll", "", "mc");
     Define(DataCenter, "Core.DataCenter.Metadata.Item", "ItemData", {{"possibleEffects", 0x68}});
     Define(DataCenter, "Core.DataCenter.Metadata.Effect", "EffectInstanceData", {{"actionId", 0x1A}});
     Define(DataCenter, "Core.DataCenter.Metadata.Effect.Instance", "EffectInstanceDice", {}, "EffectInstanceData");
@@ -135,30 +135,30 @@ void UseOriginal(Obj inventory, Obj action, Obj item, Method method) {
     ++useCalls; useArgs = {inventory, action, item}; Check(method == caller, "The item use's method changed");
 }
 
-// The game's state as the statistics read it: the character service (eue)
-// with its character (z), sheet (gb) and map (tk), the map service (erf) with
-// its ClientMapData, and the teleport service (fdw) with the character service
+// The game's state as the statistics read it: the character service (esj)
+// with its character (z), sheet (gb) and map (tk), the map service (epi) with
+// its ClientMapData, and the teleport service (fbt) with the character service
 // it checks a request's cost with (dspa) and the saved zaap.
 struct World {
     Obj character, info{}, sheet{}, map{}, scene, data{}, zaaps;
     explicit World(int64_t id = 1001, const std::string& name = "Testeur", int level = 50, int64_t experience = 1000, int64_t at = 1000) {
-        character = Make("eue"); scene = Make("erf"); zaaps = Make("fdw"); Put(zaaps, 0x28, character);
+        character = Make("esj"); scene = Make("epi"); zaaps = Make("fbt"); Put(zaaps, 0x28, character);
         Become(id, name, level); Sheet(experience); Arrive(at);
-        services = {{"fpk", character}, {"frq", scene}, {"frj", zaaps}};
+        services = {{"fni", character}, {"fpo", scene}, {"fph", zaaps}};
     }
     // A new z: a character selected, a reconnection, a look or name update.
     void Become(int64_t id, const std::string& name, int level) {
         info = Make("z"); Put(info, 0x10, id); Put(info, 0x18, Text(name)); Put(info, 0x20, level); Put(character, 0x130, info);
     }
-    void Level(int level) { Put(info, 0x20, level); }  // eud.zrd writes it in place
-    // Every characteristics message builds a new sheet (eue.zyc); so does a kamas change (gb is immutable).
+    void Level(int level) { Put(info, 0x20, level); }  // esi.tus writes it in place
+    // Every characteristics message builds a new sheet (esj.ubg); so does a kamas change (gb is immutable).
     void Sheet(int64_t experience, int64_t kamas = 0) {
         sheet = Make("gb"); Put(sheet, 0x10, experience); Put(sheet, 0x30, kamas); Put(character, 0x138, sheet);
     }
     // PreLoadMap: the map service holds the next map, still loading; the character still shows the last one.
     void Load(int64_t id) { data = Make("ClientMapData"); Put(data, 0x18, static_cast<int32_t>(id)); Put(scene, 0x118, data); Get(scene).flag = false; }
-    // LoadMap done: ready, and eud.zqq gives the character a new tk (a reload too).
-    void Loaded(int64_t id) { Get(scene).flag = true; map = Make("tq"); Put(map, 0x10, id); Put(character, 0x1B8, map); }
+    // LoadMap done: ready, and esi.tuf gives the character a new tk (a reload too).
+    void Loaded(int64_t id) { Get(scene).flag = true; map = Make("tk"); Put(map, 0x10, id); Put(character, 0x1B8, map); }
     void Arrive(int64_t id) { Load(id); Loaded(id); }
     void Leave() { Put(scene, 0x118, Obj{}); Get(scene).flag = false; }  // the map service disabled
     void Save(int64_t id) { Put(zaaps, 0x30, id); }
@@ -170,26 +170,26 @@ void Place(int64_t map, int64_t world, int32_t subarea = 0) {
     Get(info).link = area; Get(area).scalar = world; Put(area, 0x10, subarea); mapInfos[map] = info;
 }
 Obj Entity(int64_t id) { auto entity = Make("AnimatedEntity"); Put(entity, 0x210, id); return entity; }
-// A walk as xy.rtn creates it: target -1, progress 0, its route starting on `start`.
+// A walk as xs.mcw creates it: target -1, progress 0, its route starting on `start`.
 Obj Walk(Obj entity, int start) {
-    auto state = Make("xv"), route = Make("epw"), point = Make("MapPoint");
+    auto state = Make("xo"), route = Make("enz"), point = Make("MapPoint");
     Put(point, 0x18, start); Put(route, 0x10, point);
     Put(state, 0x28, entity); Put(state, 0x40, route); Put(state, 0x34, -1); Put(state, 0x30, 0.0f);
     return state;
 }
-// xy.rto's entry from xq.Update (or the instant drain): the target reached, progress 1.
+// xs.mcx's entry from xq.Update (or the instant drain): the target reached, progress 1.
 void Reach(Obj state, int cell, float progress = 1.0f) {
     Put(state, 0x34, cell); Put(state, 0x30, progress); StatsWalkStep(state);
 }
 // A TeleportRequest: map (or anomaly subarea), source and destination type; no fee.
 Obj Request(int64_t map, int source, int destination = 0) {
-    auto request = Make("diq");
+    auto request = Make("dhe");
     Put(request, 0x10, map); Put(request, 0x18, source); Put(request, 0x1C, destination);
     return request;
 }
 Obj Effect(uint16_t action) { auto effect = Make("EffectInstanceDice"); Put(effect, 0x1A, action); return effect; }
 Obj Item(int gid, std::vector<Obj> effects) {
-    auto item = Make("me"), data = Make("ItemData");
+    auto item = Make("mc"), data = Make("ItemData");
     Get(item).scalar = gid; Get(item).link = data; Put(data, 0x68, List(std::move(effects)));
     return item;
 }
@@ -205,18 +205,18 @@ Klass Api::Class(const char* image, const char* space, const char* name) const {
     return found->second.get();
 }
 Klass Api::NestedClass(Klass declaringClass, const char* name) const {
-    fake::Check(static_cast<fake::Class*>(declaringClass)->name == "xy" && std::string(name) == "xv",
+    fake::Check(static_cast<fake::Class*>(declaringClass)->name == "xs" && std::string(name) == "xo",
                 "The walk state must be xq's nested xm");
-    return fake::classes.at("xv").get();
+    return fake::classes.at("xo").get();
 }
 Method Api::FindVerified(Klass klass, const char* name, int argc, uintptr_t rva) const {
     auto& type = *static_cast<fake::Class*>(klass);
     const auto key = type.name + "." + name;
     static const std::map<std::string, std::pair<int, uintptr_t>> expected{
-        {"erf.xzx", {0, 0x18CE1A0}}, {"MapInformationData.GetMapInformationById", {1, 0x7A5A40}},
-        {"MapInformationData.get_subArea", {0, 0x7A5CF0}}, {"SubAreaData.get_worldmapId", {0, 0x7B2620}},
-        {"DataCenterModule.get_havenBagThemesDataRoot", {0, 0x79F640}}, {"HavenbagThemesDataRoot.IsMapIdInHavenbag", {1, 0x7C5070}},
-        {"fdw.bdbr", {1, 0x1ADD890}}, {"me.nfg", {0, 0xF29740}}, {"me.nfq", {0, 0x29A4A80}}, {"fgn.bejf", {2, 0x1BC1D00}}};
+        {"epi.sdp", {0, 0x18CA300}}, {"MapInformationData.GetMapInformationById", {1, 0x7ACDA0}},
+        {"MapInformationData.get_subArea", {0, 0x7AD050}}, {"SubAreaData.get_worldmapId", {0, 0x7B9980}},
+        {"DataCenterModule.get_havenBagThemesDataRoot", {0, 0x7A69A0}}, {"HavenbagThemesDataRoot.IsMapIdInHavenbag", {1, 0x7CC510}},
+        {"fbt.xee", {1, 0x1AD8710}}, {"mc.hth", {0, 0xF30640}}, {"mc.htr", {0, 0x2B0BE20}}, {"fek.yll", {2, 0x1BD2C90}}};
     if (key == fake::fail) throw std::runtime_error("Verified method unavailable");
     const auto found = expected.find(key);
     fake::Check(found != expected.end() && found->second == std::pair(argc, rva), "Statistics native outside the pinned contract");
@@ -243,15 +243,15 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> values) co
     if (m.name == "get_havenBagThemesDataRoot") { Check(self == nullptr, "The data root getter is static"); return havenbagRoot; }
     auto& object = Get(self);
     Check(api.class_is_assignable_from(m.klass, object.klass), "Statistics method called on a foreign object");
-    if (m.name == "xzx") return Box(object.flag);
+    if (m.name == "sdp") return Box(object.flag);
     if (m.name == "get_subArea") return object.link;
     if (m.name == "get_worldmapId") {
         if (object.scalar < 0) throw std::runtime_error("NullReferenceException");
         return Box(object.scalar);
     }
     if (m.name == "IsMapIdInHavenbag") return Box(havenbagMaps.contains(*static_cast<int64_t*>(args.at(0))));
-    if (m.name == "nfg") return Box(object.scalar);
-    if (m.name == "nfq") { ++effectReads; return object.link; }
+    if (m.name == "hth") return Box(object.scalar);
+    if (m.name == "htr") { ++effectReads; return object.link; }
     throw std::runtime_error("Unexpected statistics method: " + m.name);
 }
 Obj Api::Call(Obj self, const char* name, std::initializer_list<void*> values) const {
@@ -283,8 +283,8 @@ managed::Obj Module::FindService(const char* name) const {
 void Log(const std::string& line) { fake::logs.push_back(line); }
 void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** original) {
     const auto& m = *static_cast<const fake::MethodInfo*>(method);
-    if (rva == 0x1ADD890) { fake::Check(m.name == "bdbr", "The teleport hook is fbq.bcla"); *original = reinterpret_cast<void*>(&fake::TeleportOriginal); }
-    else if (rva == 0x1BC1D00) { fake::Check(m.name == "bejf", "The item hook is feh.bdsh"); *original = reinterpret_cast<void*>(&fake::UseOriginal); }
+    if (rva == 0x1AD8710) { fake::Check(m.name == "xee", "The teleport hook is fbq.bcla"); *original = reinterpret_cast<void*>(&fake::TeleportOriginal); }
+    else if (rva == 0x1BD2C90) { fake::Check(m.name == "yll", "The item hook is feh.bdsh"); *original = reinterpret_cast<void*>(&fake::UseOriginal); }
     else throw std::runtime_error("Unexpected statistics hook");
     fake::hooks[rva] = replacement;
 }
@@ -332,8 +332,8 @@ void Pump(int times = 1) {
     }
 }
 bool Logged(const std::string& line) { return std::find(logs.begin(), logs.end(), line) != logs.end(); }
-TeleportFn Teleport() { return reinterpret_cast<TeleportFn>(hooks.at(0x1ADD890)); }
-UseFn Use() { return reinterpret_cast<UseFn>(hooks.at(0x1BC1D00)); }
+TeleportFn Teleport() { return reinterpret_cast<TeleportFn>(hooks.at(0x1AD8710)); }
+UseFn Use() { return reinterpret_cast<UseFn>(hooks.at(0x1BD2C90)); }
 // A new scenario: nothing remembered by the statistics or the store.
 void Fresh() {
     RestoreStatsTravel();
@@ -348,22 +348,22 @@ void Install() {
     StatsWalkStep(nullptr); StatsModTrip();
     Check(!stats_travel::walkStep && !stats_travel::modTrip, "Nothing is called before the contracts are verified");
     const auto attempt = [](const std::string& failing) { fail = failing; logs.clear(); hooks.clear(); InstallStatsTravel(); fail.clear(); };
-    attempt("xv.djbj");
+    attempt("xo.bozz");
     Check(logs == std::vector<std::string>{"STATS_TRAVEL_DISABLED stage=walk"} && !stats_travel::walkStep && stats_travel::modTrip &&
           hooks.size() == 2, "A moved walk field turns off the cells only");
     attempt("HavenbagThemesDataRoot.IsMapIdInHavenbag");
     Check(logs == std::vector<std::string>{"STATS_TRAVEL_DISABLED stage=places"} && stats_travel::walkStep,
           "An unverified Havre-Sac test turns off the worlds and Havre-Sac entries only");
-    attempt("fdw.bdbr");
-    Check(logs == std::vector<std::string>{"STATS_TRAVEL_DISABLED stage=teleports"} && hooks.size() == 1 && hooks.contains(0x1BC1D00),
+    attempt("fbt.xee");
+    Check(logs == std::vector<std::string>{"STATS_TRAVEL_DISABLED stage=teleports"} && hooks.size() == 1 && hooks.contains(0x1BD2C90),
           "An unverified teleport request leaves the recall potions");
-    attempt("diq.dkhn");
-    Check(logs == std::vector<std::string>{"STATS_TRAVEL_DISABLED stage=teleports"} && hooks.size() == 1 && hooks.contains(0x1BC1D00),
+    attempt("dhe.bqfg");
+    Check(logs == std::vector<std::string>{"STATS_TRAVEL_DISABLED stage=teleports"} && hooks.size() == 1 && hooks.contains(0x1BD2C90),
           "Without the verified request map field, no teleport hook");
     attempt("EffectInstanceData.actionId");
-    Check(logs == std::vector<std::string>{"STATS_TRAVEL_DISABLED stage=recall"} && hooks.size() == 1 && hooks.contains(0x1ADD890),
+    Check(logs == std::vector<std::string>{"STATS_TRAVEL_DISABLED stage=recall"} && hooks.size() == 1 && hooks.contains(0x1AD8710),
           "A moved effect field turns off the recall potions only, before their hook is created");
-    attempt("z.ddgj");
+    attempt("z.bjix");
     Check(logs == std::vector<std::string>{"STATS_TRAVEL_DISABLED stage=character"} && hooks.empty() &&
           !stats_travel::walkStep && !stats_travel::modTrip, "Without the character, nothing of this part is installed");
     World world; lookups = 0; Pump(3);
@@ -373,12 +373,12 @@ void Install() {
     layouts.clear(); guarded.clear();
     attempt("");
     Check(logs.empty(), "The pinned client contract is accepted");
-    Check(layouts == std::set<std::string>{"eue.drvh", "eue.<drvk>k__BackingField", "eue.drwc", "z.ddgj", "z.ddgk", "z.ddgl",
-        "gb.ddyi", "WorldPoint.m_mapId", "erf.<dqly>k__BackingField", "ClientMapData.id", "xv.djbh", "xv.djbi", "xv.djbj",
-        "xv.djbl", "epw.<dpyz>k__BackingField", "MapPoint.dpys", "Animated.fkje", "diq.dkhn", "diq.dkho", "diq.dkhp", "SubAreaData.id", "fdw.<dulh>k__BackingField", "ItemData.possibleEffects", "EffectInstanceData.actionId"},
+    Check(layouts == std::set<std::string>{"esj.bxps", "esj.<bxpv>k__BackingField", "esj.bxqk", "z.bjix", "z.bjiy", "z.bjiz",
+        "gb.bkat", "WorldPoint.m_mapId", "epi.<bwgm>k__BackingField", "ClientMapData.id", "xo.bozx", "xo.bozy", "xo.bozz",
+        "xo.bpab", "enz.<bvtr>k__BackingField", "MapPoint.bvtk", "Animated.cjir", "dhe.bqfg", "dhe.bqfh", "dhe.bqfi", "SubAreaData.id", "fbt.<cafm>k__BackingField", "ItemData.possibleEffects", "EffectInstanceData.actionId"},
         "Every field read has its pinned offset checked by name");
-    Check(guarded == std::set<uintptr_t>{0x18CE1A0, 0x7A5A40, 0x7A5CF0, 0x7B2620, 0x79F640, 0x7C5070, 0x1ADD890, 0xF29740,
-        0x29A4A80, 0x1BC1D00}, "Exactly the verified natives, each behind a signature guard");
+    Check(guarded == std::set<uintptr_t>{0x18CA300, 0x7ACDA0, 0x7AD050, 0x7B9980, 0x7A69A0, 0x7CC510, 0x1AD8710, 0xF30640,
+        0x2B0BE20, 0x1BD2C90}, "Exactly the verified natives, each behind a signature guard");
     Check(hooks.size() == 2 && stats_travel::walkStep && stats_travel::modTrip, "Both hooks and both calls are installed");
 }
 void CountingOff() {
@@ -437,15 +437,15 @@ void Maps() {
     Check(Total(1001, Counter::Maps) == 1, "A map still loading is not reached yet");
     world.Loaded(2000); Pump(2);
     Check(Total(1001, Counter::Maps) == 2, "Reached once loaded, counted once");
-    // The map service's own test (erf.xzx): its map and its loaded state.
+    // The map service's own test (epi.sdp): its map and its loaded state.
     world.Loaded(1000); Get(world.scene).flag = false; Put(world.data, 0x18, int32_t{1000}); Pump(2);
     Check(Total(1001, Counter::Maps) == 2, "Not before the map service reports its map loaded");
     Get(world.scene).flag = true; Pump();
     Check(Total(1001, Counter::Maps) == 3, "Then reached");
     world.Arrive(2000); Pump();
     Check(Total(1001, Counter::Maps) == 4, "Each change once");
-    // eue.zxq's placeholder: a map the map service does not hold.
-    world.map = Make("tq"); Put(world.map, 0x10, int64_t{241437185}); Put(world.character, 0x1B8, world.map); Pump(2);
+    // esj.uau's placeholder: a map the map service does not hold.
+    world.map = Make("tk"); Put(world.map, 0x10, int64_t{241437185}); Put(world.character, 0x1B8, world.map); Pump(2);
     Check(Total(1001, Counter::Maps) == 4, "The character service's placeholder map is never a move");
     world.Loaded(2000); Pump();
     world.Leave(); now += 61000; Pump(); world.Arrive(3000); Pump(2);
@@ -542,10 +542,10 @@ void Walking() {
     Pump();
     Check(!Total(1001, Counter::CellsRoleplay), "Before the character is known, no step");
     auto walk = Walk(me, 100);
-    StatsWalkStep(walk);           // xy.rtk's first rjr: the start cell
+    StatsWalkStep(walk);           // xs.mct's first rjr: the start cell
     Reach(walk, 100);              // its first segment: the turn on the start cell
     Reach(walk, 101); Reach(walk, 102); Reach(walk, 103);
-    Reach(walk, 103);              // xy.rts resuming on the reached cell
+    Reach(walk, 103);              // xs.mda resuming on the reached cell
     Reach(walk, 104, 0.5f);        // not reached yet
     Pump();
     Check(Total(1001, Counter::CellsRoleplay) == 3 && !Total(1001, Counter::CellsFight), "Each cell reached once, never the start");
@@ -645,7 +645,7 @@ void Recall() {
     Check(Total(1001, Counter::TeleportZaap) == 1 && Total(1001, Counter::RecallPotions) == 2, "A zaap and a potion never confirm each other");
     Use()(world.zaaps, action, Make("Other"), caller); Use()(world.zaaps, action, nullptr, caller); Pump();
     Check(useCalls == 7, "Every use reaches the game, whatever the item");
-    // Another character: fdw keeps the previous one's saved zaap until the game
+    // Another character: fbt keeps the previous one's saved zaap until the game
     // sends this one's (bclc, bcld), so the one shown is unknown.
     world.Leave(); Pump(); world.Become(2002, "Autre", 10); world.Sheet(5); world.Arrive(1000); Pump();
     Use()(world.zaaps, action, potion, caller); Pump(); world.Arrive(3100); Pump();
@@ -679,9 +679,9 @@ void FirstLook() {
     // the game shows was not seen appearing either; a tick missing the
     // service in between forgets nothing.
     Fresh(); World again(1001, "Avant", 200, 1000, 1000);
-    services.erase("fpk"); Pump(2); services["fpk"] = again.character;
+    services.erase("fni"); Pump(2); services["fni"] = again.character;
     again.Become(2002, "Après", 100); Pump();
-    services.erase("fpk"); Pump(); services["fpk"] = again.character; Pump();
+    services.erase("fni"); Pump(); services["fni"] = again.character; Pump();
     again.Sheet(5000); Pump(); again.Sheet(5100); Pump();
     Check(Total(2002, Counter::Xp) == 100 && Logged("STATS_TRAVEL_FIRST sheet=1 map=1 loaded=1"),
           "A look without the character service neither starts nor ends the first look's doubt");
@@ -700,7 +700,7 @@ void ModTrips() {
 }
 void Failures() {
     Fresh(); World world; Pump(2);
-    fail = "FindService:fpk"; Pump(3);
+    fail = "FindService:fni"; Pump(3);
     Check(Logged("STATS_TRAVEL_ERROR stage=tick") && std::count(logs.begin(), logs.end(), "STATS_TRAVEL_ERROR stage=tick") == 1,
           "A failing read is contained and logged once");
     fail.clear(); Pump(2);
@@ -711,7 +711,7 @@ void Failures() {
           "An unknown Havre-Sac status: the map counts, nothing else");
     fail = "get_worldmapId"; world.Arrive(3000); Pump(); fail.clear(); world.Arrive(1000); Pump();
     Check(Total(1001, Counter::Maps) == 3 && !Total(1001, Counter::Dimensions), "A failing world read is skipped");
-    fail = "nfg"; Use()(world.zaaps, Make("Other"), Item(548, {Effect(600)}), caller); Pump();
+    fail = "hth"; Use()(world.zaaps, Make("Other"), Item(548, {Effect(600)}), caller); Pump();
     Check(Logged("STATS_TRAVEL_ERROR stage=item"), "A failing item read is contained");
     fail.clear();
 }

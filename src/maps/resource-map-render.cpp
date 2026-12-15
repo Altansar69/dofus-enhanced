@@ -24,9 +24,9 @@ constexpr int GroupLayerId = 24;
 struct Vec2 { float x, y; };
 struct Rect { float x, y, width, height; };
 struct Color { float r, g, b, a; };
-// One native icon marker (fis) per resource and cell, created exactly like
-// the game's own hints (fkb.bflh): the item image is loaded by the native
-// constructor, the marker joins the game's position group (fiq) of its cell,
+// One native icon marker (fgo) per resource and cell, created exactly like
+// the game's own hints (fhy.znl): the item image is loaded by the native
+// constructor, the marker joins the game's position group (fgm) of its cell,
 // so count badge, hover spread and collapse are the native cartography
 // behaviour shared with the game's hints (a drill, a clue) on the same cell.
 struct Marker {
@@ -113,37 +113,37 @@ Obj StringItem(Obj dictionary, Obj key) {
     return dictionary && api.Value<bool>(api.Call(dictionary,"TryGetValue",{key,&result})) ? result : nullptr;
 }
 bool Current(const Frame& f) {
-    return f.valid && Session() && module->FindService("fmh") == f.service.get() &&
-        api.Field(f.service.get(),"dwat") == f.dictionary.get() && DictionaryItem(f.dictionary.get(),f.key) == f.owner.get() &&
-        api.Field(f.owner.get(),"dwcs") == f.service.get() && api.Field(f.owner.get(),"dwcv") == module->FindService("fpk") &&
-        api.Field(f.owner.get(),"dwcn") == f.root.get() && api.Field(f.owner.get(),"<dwcf>k__BackingField") == f.world.get() &&
-        api.Field(f.owner.get(),"<dwch>k__BackingField") == f.manager.get() &&
+    return f.valid && Session() && module->FindService("fke") == f.service.get() &&
+        api.Field(f.service.get(),"cbux") == f.dictionary.get() && DictionaryItem(f.dictionary.get(),f.key) == f.owner.get() &&
+        api.Field(f.owner.get(),"cbxe") == f.service.get() && api.Field(f.owner.get(),"cbxh") == module->FindService("fni") &&
+        api.Field(f.owner.get(),"cbwz") == f.root.get() && api.Field(f.owner.get(),"<cbwr>k__BackingField") == f.world.get() &&
+        api.Field(f.owner.get(),"<cbwt>k__BackingField") == f.manager.get() &&
         api.Call(f.root.get(),"get_panel") == f.panel.get() && Visible(f.root.get());
 }
 Frame ReadFrame(int key) {
     Frame f; f.key = key;
-    f.service.reset(module->FindService("fmh"));
+    f.service.reset(module->FindService("fke"));
     if (!Is(f.service.get(),methods.service)) return f;
-    f.dictionary.reset(api.Field(f.service.get(),"dwat"));
+    f.dictionary.reset(api.Field(f.service.get(),"cbux"));
     if (!f.dictionary.get()) return f;
     const int count = api.Value<int>(api.Call(f.dictionary.get(),"get_Count"));
     if (count < 1 || count > 2) return f;
     f.owner.reset(DictionaryItem(f.dictionary.get(),key));
     if (!f.owner.get() || !api.class_is_assignable_from(methods.view,api.object_get_class(f.owner.get()))) return f;
-    f.root.reset(api.Field(f.owner.get(),"dwcn"));
-    f.world.reset(api.Field(f.owner.get(),"<dwcf>k__BackingField"));
-    f.manager.reset(api.Field(f.owner.get(),"<dwch>k__BackingField"));
+    f.root.reset(api.Field(f.owner.get(),"cbwz"));
+    f.world.reset(api.Field(f.owner.get(),"<cbwr>k__BackingField"));
+    f.manager.reset(api.Field(f.owner.get(),"<cbwt>k__BackingField"));
     if (!f.root.get() || !Is(f.world.get(),methods.world) || !f.manager.get() || !Visible(f.root.get())) return f;
     f.panel.reset(api.Call(f.root.get(),"get_panel"));
-    f.zoom = *static_cast<double*>(api.FieldAddress(f.owner.get(),"<dwcc>k__BackingField"));
+    f.zoom = *static_cast<double*>(api.FieldAddress(f.owner.get(),"<cbwo>k__BackingField"));
     // The display scale (duge) the game applies to its map content and, with
     // the zoom, to every marker it places: zero until its first layout.
-    f.duge = *static_cast<double*>(api.FieldAddress(f.owner.get(),"<dwcb>k__BackingField"));
+    f.duge = *static_cast<double*>(api.FieldAddress(f.owner.get(),"<cbwn>k__BackingField"));
     f.worldId = *static_cast<int*>(api.FieldAddress(f.world.get(),"id"));
     if (!std::isfinite(f.zoom) || f.zoom <= 0 || f.zoom > 10000) return f;
     if (!std::isfinite(f.duge) || f.duge <= 0 || f.duge > 10000) return f;
-    // The game's hint size (fkb.beuc, 32) and the marker scale its own refresh
-    // (fkb.bfna) applies to every marker of the active groups, ours included:
+    // The game's hint size (fhy.ywa, 32) and the marker scale its own refresh
+    // (fhy.zpe) applies to every marker of the active groups, ours included:
     // giving the same values up front means the same size as a drill and no
     // jump at the next native refresh.
     f.hintSize = api.Value<float>(api.Invoke(methods.hintSize,f.owner.get()));
@@ -223,7 +223,7 @@ bool Cleanup(View& v) {
     }
     if (v.group.get() && v.manager.get()) {
         try {
-            Ref groups(api.Field(v.manager.get(),"dvqb")), enabled(api.Field(v.manager.get(),"dvqc"));
+            Ref groups(api.Field(v.manager.get(),"cbkf")), enabled(api.Field(v.manager.get(),"cbkg"));
             Obj owned = StringItem(groups.get(),v.group.get());
             if (owned == v.groupItems.get() && owned && api.Value<int>(api.Call(owned,"get_Count")) == 0) {
                 api.Call(enabled.get(),"Remove",{v.group.get()});
@@ -246,14 +246,14 @@ void CreateView(View& v,const Frame& f) {
     v.worldId=f.worldId;
     const auto group = "dofus_miniatures_resources_"+std::to_string(++serial);
     v.group.reset(api.string_new(group.c_str()));
-    Ref groups(api.Field(v.manager.get(),"dvqb"));
+    Ref groups(api.Field(v.manager.get(),"cbkf"));
     if (StringItem(groups.get(),v.group.get())) throw std::runtime_error("Resource map group collision");
     // The game's own layer of position groups (created on demand like for its
     // hints): the groups of our cells go there, with their native badges.
     int fia=GroupLayerId;
     v.groupLayer.reset(api.Invoke(methods.layer,f.owner.get(),{&fia}));
     if (!v.groupLayer.get() || api.Call(v.groupLayer.get(),"get_parent")!=v.root.get()) throw std::runtime_error("Resource map group layer unavailable");
-    // Our layer of markers is the exact native hint layer (fkb.bfnl): a full
+    // Our layer of markers is the exact native hint layer (fhy.zpp): a full
     // size, visible, unpickable child of the map content. The game only
     // counts and spreads the members of a group whose layer has a layout.
     v.layer.reset(Element()); Name(v.layer.get(),group);
@@ -287,9 +287,9 @@ Marker& NewMarker(View& v,const Frame& f,const Cell& cell,const Count& count) {
     m.native.reset(api.object_new(methods.marker));
     api.Invoke(methods.markerCtor,m.native.get(),{m.id.get(),&point.x,&point.y,&size,&size,const_cast<double*>(&f.zoom),&layer,
         api.object_unbox(address.get()),v.group.get(),v.manager.get(),&tint,caption.get(),&reference,v.layer.get(),&shown});
-    m.root.reset(api.Field(m.native.get(),"<dvsj>k__BackingField"));
+    m.root.reset(api.Field(m.native.get(),"<cbmn>k__BackingField"));
     if (!m.root.get()) throw std::runtime_error("Resource map native marker root unavailable");
-    Ref groups(api.Field(v.manager.get(),"dvqb"));
+    Ref groups(api.Field(v.manager.get(),"cbkf"));
     v.groupItems.reset(StringItem(groups.get(),v.group.get()));
     // The position group of the cell (the game's own, keyed by map
     // coordinates like its hints), in the game's group layer; then the native
@@ -348,11 +348,11 @@ void SyncGroups(View& v) {
         Ref group(api.Invoke(methods.group,v.manager.get(),{&key}));
         if(group.get()) {
             state.found=true;
-            state.expanded=*static_cast<bool*>(api.FieldAddress(group.get(),"<dvtc>k__BackingField"));
-            Ref members(api.Field(group.get(),"<dvtb>k__BackingField"));
+            state.expanded=*static_cast<bool*>(api.FieldAddress(group.get(),"<cbng>k__BackingField"));
+            Ref members(api.Field(group.get(),"<cbnf>k__BackingField"));
             state.stacked=members.get()&&api.Value<int>(api.Call(members.get(),"get_Count"))>1;
             if(state.stacked) {
-                Ref badge(api.Field(group.get(),"dvte"));
+                Ref badge(api.Field(group.get(),"cbni"));
                 const auto text=std::to_string(m.total)+(m.interior?"*":"");
                 if(badge.get()&&api.String(api.Call(badge.get(),"get_text"))!=text)SetText(badge.get(),text);
             }
@@ -374,7 +374,7 @@ void SyncGroups(View& v) {
 bool Render(View& v,const Frame& f) {
     if(v.cached&&Same(v.viewport,f.viewport)&&Same(v.scale,f.scale)&&Same(v.origin,f.origin)&&v.zoom==f.zoom&&
             v.selection==module->settings.resourceMapItems) {
-        Ref groups(api.Field(v.manager.get(),"dvqb")),enabled(api.Field(v.manager.get(),"dvqc"));
+        Ref groups(api.Field(v.manager.get(),"cbkf")),enabled(api.Field(v.manager.get(),"cbkg"));
         auto existing=StringItem(groups.get(),v.group.get());
         if((v.markers.empty()&&!existing)||(existing==v.groupItems.get()&&existing&&
                 api.Value<int>(api.Call(existing,"get_Count"))==int(v.markers.size())&&
@@ -452,51 +452,51 @@ void RequireField(Klass type,const char* name,size_t offset) {
 void InstallRender() {
     if(installed)return;
     InstallIcons();
-    methods.service=api.Class("Core.dll","","fjq"); methods.view=api.Class("Core.dll","","fkb");
-    methods.marker=api.Class("Core.dll","","fis"); auto manager=api.Class("Core.dll","","fig");
+    methods.service=api.Class("Core.dll","","fhm"); methods.view=api.Class("Core.dll","","fhy");
+    methods.marker=api.Class("Core.dll","","fgo"); auto manager=api.Class("Core.dll","","fgc");
     methods.world=api.Class("Ankama.Dofus.Core.DataCenter.dll","Core.DataCenter.Metadata.World","WorldMapData");
     methods.element=api.Class(UiAssembly,UiSpace,"VisualElement"); methods.label=api.Class(UiAssembly,UiSpace,"Label");
-    RequireField(methods.service,"dwat",0x98); RequireField(methods.view,"dwcn",0x68);
-    RequireField(methods.view,"dwcs",0x90); RequireField(methods.view,"dwcv",0xA8);
-    RequireField(methods.view,"<dwcf>k__BackingField",0x38); RequireField(methods.view,"<dwch>k__BackingField",0x48);
-    RequireField(methods.view,"<dwcc>k__BackingField",0x20); RequireField(methods.view,"<dwcb>k__BackingField",0x18);
+    RequireField(methods.service,"cbux",0x98); RequireField(methods.view,"cbwz",0x68);
+    RequireField(methods.view,"cbxe",0x90); RequireField(methods.view,"cbxh",0xA8);
+    RequireField(methods.view,"<cbwr>k__BackingField",0x38); RequireField(methods.view,"<cbwt>k__BackingField",0x48);
+    RequireField(methods.view,"<cbwo>k__BackingField",0x20); RequireField(methods.view,"<cbwn>k__BackingField",0x18);
     RequireField(methods.world,"id",0x10);
-    auto baseMarker=api.Class("Core.dll","","fin"); // fis : fgg : fin owns the root element field.
-    RequireField(baseMarker,"<dvsj>k__BackingField",0x10);
-    RequireField(manager,"dvqb",0x10); RequireField(manager,"dvqc",0x18); RequireField(manager,"dvqd",0x20);
-    methods.centerPlayer=api.FindVerified(methods.view,"bflk",1,0x1C6EC10);
+    auto baseMarker=api.Class("Core.dll","","fgj"); // fgo : fgg : fgj owns the root element field.
+    RequireField(baseMarker,"<cbmn>k__BackingField",0x10);
+    RequireField(manager,"cbkf",0x10); RequireField(manager,"cbkg",0x18); RequireField(manager,"cbkh",0x20);
+    methods.centerPlayer=api.FindVerified(methods.view,"zno",1,0x1C75960);
     // The game's hint geometry: the layer of a hint category (created on
     // demand) and the hint size its own markers get.
-    methods.layer=api.FindVerified(methods.view,"bfnt",1,0x1C79540);
-    methods.hintSize=api.FindVerified(methods.view,"beuc",0,0x1C08710);
-    // Icon marker (fis): native item image, position group opt-in, and its
+    methods.layer=api.FindVerified(methods.view,"zpx",1,0x1CA5750);
+    methods.hintSize=api.FindVerified(methods.view,"ywa",0,0x1C0C1F0);
+    // Icon marker (fgo): native item image, position group opt-in, and its
     // overrides of the base marker's placement and disposal.
-    methods.markerCtor=api.FindVerified(methods.marker,".ctor",15,0x1C227D0);
-    methods.position=api.FindVerified(methods.marker,"bews",3,0x1C22EA0);
-    methods.dispose=api.FindVerified(methods.marker,"bexc",0,0x1C22FA0);
-    methods.find=api.FindVerified(manager,"bevb",2,0x1C0DB90);
-    methods.enableGroup=api.FindVerified(manager,"bevl",1,0x1C0E5E0);
+    methods.markerCtor=api.FindVerified(methods.marker,".ctor",15,0x1CCDB30);
+    methods.position=api.FindVerified(methods.marker,"yyq",3,0x1CCEDF0);
+    methods.dispose=api.FindVerified(methods.marker,"yza",0,0x1CCEEF0);
+    methods.find=api.FindVerified(manager,"ywz",2,0x1C1A3F0);
+    methods.enableGroup=api.FindVerified(manager,"yxj",1,0x1C1AE40);
     // Position groups keyed by map coordinates: the same calls the game makes
     // for its hints; the view's own mouse-move handler spreads a hovered group.
-    methods.cluster=api.FindVerified(manager,"beuw",3,0x1C0D3B0);
-    methods.uncluster=api.FindVerified(manager,"beux",1,0x1C0D600);
-    // The group of a cell (fiq): spread flag and the native count badge.
-    methods.group=api.FindVerified(manager,"beuy",1,0x1C0D800);
-    auto groupClass=api.Class("Core.dll","","fiq");
-    RequireField(groupClass,"<dvtb>k__BackingField",0x2C8); RequireField(groupClass,"<dvtc>k__BackingField",0x2D0); RequireField(groupClass,"dvte",0x2D8);
-    auto conversion=api.Class("Core.dll","","fjr");
-    methods.mapToPixel=api.FindVerified(conversion,"bfgt",4,0x1CBD150);
-    methods.pixelToMap=api.FindVerified(conversion,"bfgr",3,0x1CBCE80);
+    methods.cluster=api.FindVerified(manager,"ywu",3,0x1C19C80);
+    methods.uncluster=api.FindVerified(manager,"ywv",1,0x1C19ED0);
+    // The group of a cell (fgm): spread flag and the native count badge.
+    methods.group=api.FindVerified(manager,"yww",1,0x1C1A090);
+    auto groupClass=api.Class("Core.dll","","fgm");
+    RequireField(groupClass,"<cbnf>k__BackingField",0x2C8); RequireField(groupClass,"<cbng>k__BackingField",0x2D0); RequireField(groupClass,"cbni",0x2D8);
+    auto conversion=api.Class("Core.dll","","fhn");
+    methods.mapToPixel=api.FindVerified(conversion,"zit",4,0x1CDB410);
+    methods.pixelToMap=api.FindVerified(conversion,"zir",3,0x1CDA820);
     auto extensions=api.Class(UiAssembly,UiSpace,"VisualElementExtensions");
-    methods.toWorld=api.FindVerified(extensions,"LocalToWorld",2,0x516F010);
-    methods.toLocal=api.FindVerified(extensions,"WorldToLocal",2,0x5170010);
-    api.FindVerified(methods.label,".ctor",0,0x52220F0);
+    methods.toWorld=api.FindVerified(extensions,"LocalToWorld",2,0x51925D0);
+    methods.toLocal=api.FindVerified(extensions,"WorldToLocal",2,0x51935D0);
+    api.FindVerified(methods.label,".ctor",0,0x52456B0);
     struct Guard {const char* name;int argc;uintptr_t rva;};
-    for(const auto& g:std::array<Guard,15>{{{".ctor",0,0x50EDA80},{"Add",1,0x50D84A0},{"Insert",2,0x50DE0E0},{"IndexOf",1,0x50DDF80},
-        {"RemoveFromHierarchy",0,0x50E05A0},
-        {"get_contentContainer",0,0x3790100},{"get_panel",0,0x50EFB40},{"get_parent",0,0x50EFB50},{"get_worldBound",0,0x50F0690},{"get_worldClip",0,0x50F08B0},
-        {"get_visible",0,0x50F0590},{"get_resolvedStyle",0,0x50EFCB0},{"set_name",1,0x50F2040},
-        {"set_pickingMode",1,0x50F2180},{"get_style",0,0x50EFE70}}}) api.FindVerified(methods.element,g.name,g.argc,g.rva);
+    for(const auto& g:std::array<Guard,15>{{{".ctor",0,0x5111040},{"Add",1,0x50FBA60},{"Insert",2,0x51016A0},{"IndexOf",1,0x5101540},
+        {"RemoveFromHierarchy",0,0x5103B60},
+        {"get_contentContainer",0,0x37B34C0},{"get_panel",0,0x5113100},{"get_parent",0,0x5113110},{"get_worldBound",0,0x5113C50},{"get_worldClip",0,0x5113E70},
+        {"get_visible",0,0x5113B50},{"get_resolvedStyle",0,0x5113270},{"set_name",1,0x5115600},
+        {"set_pickingMode",1,0x5115740},{"get_style",0,0x5113430}}}) api.FindVerified(methods.element,g.name,g.argc,g.rva);
     installed=true;
 }
 bool RenderCleanupPending() {

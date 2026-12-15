@@ -187,27 +187,27 @@ Module::Module(std::filesystem::path path) : folder(std::move(path)), settingsPa
     if (sharedMetamobSync) settings.metamobSync = *sharedMetamobSync;
 }
 bool Module::InCombat() const {
-    return servicesReady && fight.get() && Read<bool>(fight.get(), FieldAt("fzl", "dxxi", 0xB0));
+    return servicesReady && fight.get() && Read<bool>(fight.get(), FieldAt("fxe", "cdqv", 0xB0));
 }
 Obj Module::FindService(const char* name) const {
     if (!servicesReady || !compositor.get() || stopped) return nullptr;
-    auto dictionary = api.Field(compositor.get(), "ecws");
+    auto dictionary = api.Field(compositor.get(), "cimf");
     return dictionary ? Service(dictionary, name, false) : nullptr;
 }
 void Module::Discover(Obj source) {
     if (servicesReady) return;
     if (!Read<bool>(source, FieldAt("Core.Engine.Compositor.Compositor", "isRunning", 0x48))) return;
-    auto dictionary = api.Field(source, "ecws");
+    auto dictionary = api.Field(source, "cimf");
     if (!dictionary) return;
-    auto found = Service(dictionary, "fup", !waitingForAccountOptions);
+    auto found = Service(dictionary, "fsn", !waitingForAccountOptions);
     if (!found) return;
     if (!waitingForAccountOptions) Log("DISCOVER_SERVICE_FOUND");
     creatures.reset(found);
-    cached.reset(api.Field(found, "dtdq"));
-    fight.reset(api.Field(found, "dtdp"));
+    cached.reset(api.Field(found, "byyt"));
+    fight.reset(api.Field(found, "byys"));
     if (!cached.get() || !fight.get()) return;
-    if (std::string(api.class_get_name(api.object_get_class(found))) != "eze" ||
-        std::string(api.class_get_name(api.object_get_class(fight.get()))) != "fzl")
+    if (std::string(api.class_get_name(api.object_get_class(found))) != "exi" ||
+        std::string(api.class_get_name(api.object_get_class(fight.get()))) != "fxe")
         throw std::runtime_error("Unexpected service implementation");
     auto container = api.Call(cached.get(), "get_dofusOptionsContainer");
     if (!container) return;
@@ -589,7 +589,7 @@ static DWORD WINAPI Worker(void*) {
     logPath = ModulePath(selfModule).parent_path() / L"module.log";
     void* attached = nullptr;
     try {
-        Log(std::string("START version=3.8.4.8 mod=") + ModVersion + " release=" + ModSemanticVersion + " prototype=" + std::to_string(ModRevision));
+        Log(std::string("START version=3.8.4.9 mod=") + ModVersion + " release=" + ModSemanticVersion + " prototype=" + std::to_string(ModRevision));
         const auto folder = ModulePath(selfModule).parent_path();
         WriteStartupStatus(folder, GetCurrentProcessId(), "STARTING");
         const auto exe = ModulePath(nullptr);
@@ -649,10 +649,10 @@ static DWORD WINAPI Worker(void*) {
         module = new Module(ModulePath(selfModule).parent_path());
         if (MH_Initialize() != MH_OK) throw std::runtime_error("Cannot initialize hook library");
         auto compositor = api.Class("Core.dll", "Core.Engine.Compositor", "Compositor");
-        AddHook(api.Find(compositor, "Update", 0), 0x21881F0, reinterpret_cast<void*>(UpdateHook), reinterpret_cast<void**>(&originalUpdate));
+        AddHook(api.Find(compositor, "Update", 0), 0x2184270, reinterpret_cast<void*>(UpdateHook), reinterpret_cast<void**>(&originalUpdate));
         try {
             auto panels = api.Class("UnityEngine.UIElementsModule.dll", "UnityEngine.UIElements", "UIElementsRuntimeUtility");
-            AddHook(api.FindVerified(panels, "RepaintPanels", 1, 0x5159260), 0x5159260,
+            AddHook(api.FindVerified(panels, "RepaintPanels", 1, 0x517C820), 0x517C820,
                 reinterpret_cast<void*>(RepaintPanelsHook), reinterpret_cast<void**>(&originalRepaintPanels));
             glowFrameHook = true;
             Log("GLOW_FRAME_HOOK RepaintPanels");

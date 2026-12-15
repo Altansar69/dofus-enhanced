@@ -49,13 +49,13 @@ struct Finishing {
           lookup(find), contains(has), id(value), previous(current) { current = this; }
     ~Finishing() { current = previous; }
     bool OwnsState() const {
-        return Read<Obj>(behavior, FieldAt("yl", "djfm", 0x20)) == dictionary && FindState(dictionary, lookup, id) == state &&
-            Read<int64_t>(entity, FieldAt("CoreAnimated.Animated", "fkje", 0x210)) == id && Read<int64_t>(state, FieldAt("ym", "djfp", 0x10)) == id &&
-            Read<Obj>(state, FieldAt("ym", "djfq", 0x18)) == entity && Read<Obj>(state, FieldAt("ym", "djfv", 0x38)) == route &&
-            Read<Obj>(state, FieldAt("ym", "djfw", 0x40)) == callback;
+        return Read<Obj>(behavior, FieldAt("yf", "bpec", 0x20)) == dictionary && FindState(dictionary, lookup, id) == state &&
+            Read<int64_t>(entity, FieldAt("CoreAnimated.Animated", "cjir", 0x210)) == id && Read<int64_t>(state, FieldAt("yg", "bpef", 0x10)) == id &&
+            Read<Obj>(state, FieldAt("yg", "bpeg", 0x18)) == entity && Read<Obj>(state, FieldAt("yg", "bpel", 0x38)) == route &&
+            Read<Obj>(state, FieldAt("yg", "bpem", 0x40)) == callback;
     }
     bool Cancelled() const {
-        auto pending = Read<Obj>(behavior, FieldAt("yl", "djfn", 0x28));
+        auto pending = Read<Obj>(behavior, FieldAt("yf", "bped", 0x28));
         if (!pending) throw std::runtime_error("Missing throw cancellation registry");
         auto value = id;
         return api.Value<bool>(api.Invoke(contains, pending, {&value}));
@@ -66,13 +66,13 @@ thread_local Finishing* Finishing::current = nullptr;
 struct WithoutBounce {
     Obj state;
     bool previous;
-    explicit WithoutBounce(Obj value) : state(value), previous(Read<bool>(value, FieldAt("ym", "djfu", 0x30))) {
-        *reinterpret_cast<bool*>(static_cast<char*>(state) + FieldAt("ym", "djfu", 0x30)) = false;
+    explicit WithoutBounce(Obj value) : state(value), previous(Read<bool>(value, FieldAt("yg", "bpek", 0x30))) {
+        *reinterpret_cast<bool*>(static_cast<char*>(state) + FieldAt("yg", "bpek", 0x30)) = false;
     }
     ~WithoutBounce() {
         // ye is freshly allocated by rjn, not pooled. Only this held object is
         // restored, even if its ID now belongs to a different movement.
-        *reinterpret_cast<bool*>(static_cast<char*>(state) + FieldAt("ym", "djfu", 0x30)) = previous;
+        *reinterpret_cast<bool*>(static_cast<char*>(state) + FieldAt("yg", "bpek", 0x30)) = previous;
     }
 };
 
@@ -121,11 +121,11 @@ void StartHook(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
 
     try {
         if (!InstantMovementEnabled() || !IsCurrentFightEntity(entity)) return;
-        auto dictionary = Read<Obj>(behavior, FieldAt("yl", "djfm", 0x20)), pending = Read<Obj>(behavior, FieldAt("yl", "djfn", 0x28));
+        auto dictionary = Read<Obj>(behavior, FieldAt("yf", "bpec", 0x20)), pending = Read<Obj>(behavior, FieldAt("yf", "bped", 0x28));
         if (!dictionary || !pending) return;
         auto lookup = api.Find(api.object_get_class(dictionary), "TryGetValue", 2);
         auto contains = api.Find(api.object_get_class(pending), "Contains", 1);
-        const auto id = Read<int64_t>(entity, FieldAt("CoreAnimated.Animated", "fkje", 0x210));
+        const auto id = Read<int64_t>(entity, FieldAt("CoreAnimated.Animated", "cjir", 0x210));
         auto state = FindState(dictionary, lookup, id);
         if (!state || api.object_get_class(state) != stateClass) return;
         Finishing finishing(behavior, dictionary, state, entity, route, callback, lookup, contains, id);
@@ -139,10 +139,10 @@ void StartHook(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
             Finishing finishing(behavior, dictionary, state, entity, route, callback, lookup, contains, id);
             if (!InstantMovementEnabled() || !IsCurrentFightEntity(entity) ||
                 !finishing.OwnsState() || finishing.Cancelled()) return;
-            auto tween = Read<Obj>(state, FieldAt("ym", "djfx", 0x48));
+            auto tween = Read<Obj>(state, FieldAt("yg", "bpen", 0x48));
             // Only the initial arc. rly installs no OnKill subscriber; existing
             // async bounces and unexpected tweens stay on their native path.
-            if (!tween || Read<Obj>(state, FieldAt("ym", "djfy", 0x50)) || Read<Obj>(tween, FieldAt("DG.Tweening.Tween", "onKill", 0x88)) ||
+            if (!tween || Read<Obj>(state, FieldAt("yg", "bpeo", 0x50)) || Read<Obj>(tween, FieldAt("DG.Tweening.Tween", "onKill", 0x88)) ||
                 !Read<bool>(tween, FieldAt("DG.Tweening.Tween", "<active>k__BackingField", 0xE8)) || Read<bool>(tween, FieldAt("DG.Tweening.Tween", "isSequenced", 0xE9)) || Read<bool>(tween, FieldAt("DG.Tweening.Tween", "isComplete", 0x111))) return;
             // Exact yd+ya.rll order, after rfw has finished notifying its start.
             stopFlight(state, nullptr);
@@ -165,14 +165,14 @@ void StartHook(Obj behavior, Obj entity, float speed, Obj route, Obj callback,
 
 void InstallInstantThrowMovement() {
     if (!FightEntityCheckAvailable()) throw std::runtime_error("Fight entity check unavailable");
-    throwClass = api.Class("Core.dll", "", "yl");
-    routeClass = api.Class("Core.dll", "", "epw");
-    stateClass = api.Class("Core.dll", "", "ym");
-    api.Native(api.Find(throwClass, "rtk", 8), 0x2683960);
-    stopFlight = reinterpret_cast<StateFn>(api.Native(api.Find(stateClass, "rwc", 0), 0x2686AE0));
-    arrive = reinterpret_cast<FinishFn>(api.Native(api.Find(throwClass, "rvy", 1), 0x2684510));
-    cancel = reinterpret_cast<FinishFn>(api.Native(api.Find(throwClass, "rvz", 1), 0x26848C0));
-    api.Native(api.Find(throwClass, "rwa", 1), 0x2684A00);
-    AddNativeHook(0x2684A00, reinterpret_cast<void*>(FinishHook), reinterpret_cast<void**>(&originalFinish));
-    AddNativeHook(0x2683960, reinterpret_cast<void*>(StartHook), reinterpret_cast<void**>(&originalStart));
+    throwClass = api.Class("Core.dll", "", "yf");
+    routeClass = api.Class("Core.dll", "", "enz");
+    stateClass = api.Class("Core.dll", "", "yg");
+    api.Native(api.Find(throwClass, "mct", 8), 0x26C2900);
+    stopFlight = reinterpret_cast<StateFn>(api.Native(api.Find(stateClass, "mfj", 0), 0x26C4540));
+    arrive = reinterpret_cast<FinishFn>(api.Native(api.Find(throwClass, "mff", 1), 0x26C3510));
+    cancel = reinterpret_cast<FinishFn>(api.Native(api.Find(throwClass, "mfg", 1), 0x26C3760));
+    api.Native(api.Find(throwClass, "mfh", 1), 0x26C38E0);
+    AddNativeHook(0x26C38E0, reinterpret_cast<void*>(FinishHook), reinterpret_cast<void**>(&originalFinish));
+    AddNativeHook(0x26C2900, reinterpret_cast<void*>(StartHook), reinterpret_cast<void**>(&originalStart));
 }

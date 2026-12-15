@@ -1,7 +1,7 @@
 // « Reconnexion après une déconnexion » (relogin-guard.cpp), offline: the
 // launcher's account-details reply after an inactivity disconnection, built by
-// the game without details (cwp.djrl null), reaches a replica of the game's
-// handler (qb.pph) that, like the native one, reads the details without a
+// the game without details (cvj.bppm null), reaches a replica of the game's
+// handler (pw.kcr) that, like the native one, reads the details without a
 // check. Unguarded it fails as the game does (the login stops before the token
 // request); guarded it takes the game's own « details incomplete » branch and
 // goes on with the token request.
@@ -19,8 +19,8 @@
 namespace fake {
 using managed::Obj;
 std::vector<std::string> logs;
-// The game's objects: cwp (reply) holds its error code at 0x18 and its details
-// at 0x20; cwo (details) holds dhze, the field the handler tests first, at 0x20.
+// The game's objects: cvj (reply) holds its error code at 0x18 and its details
+// at 0x20; cvi (details) holds dhze, the field the handler tests first, at 0x20.
 struct Reply { char header[0x18] = {}; int errorCode = 0; int padding = 0; void* details = nullptr; };
 struct Details { char header[0x20] = {}; void* dhze = nullptr; char rest[0x38] = {}; };
 static_assert(offsetof(Reply, errorCode) == 0x18 && offsetof(Reply, details) == 0x20 && offsetof(Details, dhze) == 0x20);
@@ -32,9 +32,9 @@ int handlerClass, replyClass, detailsClass, handlerMethod, ctorMethod, errorFiel
 std::map<managed::GCHandle, Obj> handles;
 managed::GCHandle serial = 0;
 void Check(bool value, const char* message) { if (!value) throw std::runtime_error(message); }
-// qb.pph as the snapshot has it (0x18AA080): the details read without a null
+// pw.kcr as the snapshot has it (0x19E0700): the details read without a null
 // check, then dhze tested: without it a warning; in both branches the token
-// request (eqg.xre) follows.
+// request (eoj.cvbn) follows.
 void Original(Obj self, Obj reply, managed::Method method) {
     Check(self == &selfStorage && method == &methodStorage, "The game's own arguments reach its handler");
     auto details = static_cast<Details*>(static_cast<Reply*>(reply)->details);
@@ -48,14 +48,14 @@ Api api{};
 uintptr_t gameBase = 0x180000000;
 Klass Api::Class(const char* image, const char* space, const char* name) const {
     fake::Check(!std::strcmp(image, "Core.dll") && !*space, "The login types live in Core.dll's global namespace");
-    if (!std::strcmp(name, "qb")) return &fake::handlerClass;
-    if (!std::strcmp(name, "cwp")) return &fake::replyClass;
-    if (!std::strcmp(name, "cwo")) return &fake::detailsClass;
+    if (!std::strcmp(name, "pw")) return &fake::handlerClass;
+    if (!std::strcmp(name, "cvj")) return &fake::replyClass;
+    if (!std::strcmp(name, "cvi")) return &fake::detailsClass;
     throw std::runtime_error("Unexpected login type");
 }
 Method Api::FindVerified(Klass klass, const char* name, int count, uintptr_t rva) const {
     if (klass == &fake::handlerClass) {
-        fake::Check(!std::strcmp(name, "pph") && count == 1 && rva == 0x18AA080, "Verify the account-details handler");
+        fake::Check(!std::strcmp(name, "kcr") && count == 1 && rva == 0x19E0700, "Verify the account-details handler");
         return &fake::handlerMethod;
     }
     fake::Check(klass == &fake::detailsClass && !std::strcmp(name, ".ctor") && count == 0 && rva == 0x63DDA0, "Verify the details' empty constructor");
@@ -72,7 +72,7 @@ Module* module = nullptr;
 Module::Module(std::filesystem::path) {}
 void Log(const std::string& text) { fake::logs.push_back(text); }
 void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** original) {
-    fake::Check(method == &fake::handlerMethod && rva == 0x18AA080, "Only the guarded handler is hooked");
+    fake::Check(method == &fake::handlerMethod && rva == 0x19E0700, "Only the guarded handler is hooked");
     fake::installedHook = reinterpret_cast<reloginGuard::HandlerFn>(replacement);
     *original = reinterpret_cast<void*>(&fake::Original);
     ++fake::hooks;
@@ -83,8 +83,8 @@ int main() {
     try {
         api.class_get_field_from_name = [](managed::Klass klass, const char* name) -> void* {
             Check(klass == &replyClass, "The reply's own fields are checked");
-            if (!std::strcmp(name, "djrk")) return &errorField;
-            if (!std::strcmp(name, "djrl")) return &detailsField;
+            if (!std::strcmp(name, "bppl")) return &errorField;
+            if (!std::strcmp(name, "bppm")) return &detailsField;
             return nullptr;
         };
         api.field_get_offset = [](void* field) -> size_t {

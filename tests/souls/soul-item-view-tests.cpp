@@ -65,8 +65,8 @@ Obj Invoke(Method method,Obj self,std::initializer_list<void*> arguments){
    Check(m.name=="RemoveCursor"&&args.size()==2,"Native cursor cleanup contract");cursorOwners.erase(args[1]);return nullptr;
   }
   Check(m.type->name=="ItemTooltipBuilder"&&m.name=="CreateItemTooltip"&&args.size()==9,"Unexpected factory call");
-  Check(args[0]==services["fsp"]&&args[1]==services["fmu"],"Stale tooltip dependencies");
-  Check(Get(args[2]).type==Type("me")&&Get(args[3]).type==Type("TooltipPositioning"),"Factory actual item and positioning ABI");
+  Check(args[0]==services["fqo"]&&args[1]==services["fks"],"Stale tooltip dependencies");
+  Check(Get(args[2]).type==Type("mc")&&Get(args[3]).type==Type("TooltipPositioning"),"Factory actual item and positioning ABI");
   for(auto i:{4,5,6,8})Check(!*static_cast<bool*>(args[i]),"Preview must be nonpinnable, noncontextual");
   Check(args[7]==nullptr,"No drop information expected");
   auto b=Make("ItemTooltipBuilder");Get(b).fields["item"]=args[2];latestBuilder=b;return b;
@@ -75,7 +75,7 @@ Obj Invoke(Method method,Obj self,std::initializer_list<void*> arguments){
  if(m.name=="set_sourcePlacementOrigin"){o.sourceOrigin=*static_cast<int*>(args[0]);return nullptr;}
  if(m.name=="set_tooltipPlacementOrigin"){o.tooltipOrigin=*static_cast<int*>(args[0]);return nullptr;}
  if(m.name==".ctor"&&o.type->name=="SpellTooltipInfo") {Check(args.size()==2&&Get(args[0]).type==Type("ht")&&args[1]==nullptr,"Real known spell tooltip info");o.fields["spell"]=args[0];return nullptr;}
- if(m.name==".ctor"&&o.type->name=="SpellTooltipBuilder") {Check(args.size()==4&&args[1]==services["ftg"]&&args[2]==services["fmu"]&&Get(args[3]).type==Type("TooltipPositioning"),"Native spell tooltip dependencies/positioning overload");Check(Get(args[3]).sourceOrigin==1&&Get(args[3]).tooltipOrigin==7,"Capture tooltip must prefer above its spell slot");o.fields["spell"]=Get(args[0]).fields["spell"];latestBuilder=self;return nullptr;}
+ if(m.name==".ctor"&&o.type->name=="SpellTooltipBuilder") {Check(args.size()==4&&args[1]==services["fre"]&&args[2]==services["fks"]&&Get(args[3]).type==Type("TooltipPositioning"),"Native spell tooltip dependencies/positioning overload");Check(Get(args[3]).sourceOrigin==1&&Get(args[3]).tooltipOrigin==7,"Capture tooltip must prefer above its spell slot");o.fields["spell"]=Get(args[0]).fields["spell"];latestBuilder=self;return nullptr;}
  if(m.name=="SetEnabled") {o.fields["disabled"]=*static_cast<bool*>(args[0])?nullptr:self;if(o.fields["disabled"])cursorOwners.erase(self);return nullptr;}
  if(m.name=="get_enabledInHierarchy") {auto box=Make("Box");Get(box).scalar=!o.fields["disabled"];return box;}
  if(m.name=="Add"){Get(args[0]).fields["parent"]=self;return nullptr;}
@@ -89,9 +89,9 @@ Obj Invoke(Method method,Obj self,std::initializer_list<void*> arguments){
  if(m.name=="set_data"){Check(o.type==Type("Slot"),"Only slot data setter");++binds;o.fields["data"]=args[0];refreshHook(self,nullptr);if(failing=="partial_set_data"&&failures-->0)throw std::runtime_error("Injected partial bind");return nullptr;}
  if(m.name=="RemoveFromHierarchy"){detachHook(self,nullptr,nullptr);o.fields["parent"]=nullptr;return nullptr;}
  if(m.name=="set_nameId"){o.text=Get(args[0]).text;return nullptr;}
- if(m.name=="bggt"){Check(o.type==Type("gej"),"Tooltip query service ABI");return o.tips[Get(args[0]).text];}
- if(m.name=="bggf"){++shows;auto& b=Get(args[0]);Check(b.text!="standard"&&!b.text.empty(),"Must own unique tooltip name");o.tips[b.text]=args[0];return String(b.text);}
- if(m.name=="bggj"){Check(args.size()==2&&!*static_cast<bool*>(args[1]),"Hide ABI");++hides;o.tips.erase(Get(args[0]).text);return nullptr;}
+ if(m.name=="baiz"){Check(o.type==Type("gbt"),"Tooltip query service ABI");return o.tips[Get(args[0]).text];}
+ if(m.name=="bail"){++shows;auto& b=Get(args[0]);Check(b.text!="standard"&&!b.text.empty(),"Must own unique tooltip name");o.tips[b.text]=args[0];return String(b.text);}
+ if(m.name=="baip"){Check(args.size()==2&&!*static_cast<bool*>(args[1]),"Hide ABI");++hides;o.tips.erase(Get(args[0]).text);return nullptr;}
  if(m.name=="UpdateContent"){Check(args[0]==o.fields["item"],"In-place update must keep actual item");++updates;return nullptr;}
  throw std::runtime_error("Unexpected managed call "+o.type->name+"."+m.name);
 }
@@ -112,12 +112,12 @@ std::string Api::String(Obj o)const{return fake::Get(o).text;}
 void* Api::Native(Method m,uintptr_t rva)const{
  const auto& v=*static_cast<const fake::MethodInfo*>(m);
  const std::map<uintptr_t,std::pair<std::string,int>> expected={
- {0x287D5C0,{"SetCursor",4}},{0x287D1E0,{"RemoveCursor",2}},
- {0x7B4140,{"set_sourcePlacementOrigin",1}},{0x7B4150,{"set_tooltipPlacementOrigin",1}},
- {0x16CE210,{".ctor",0}},{0x16CE590,{"set_data",1}},{0x16CEE20,{"set_slotSize",1}},{0x16CA6F0,{"DisableDrag",0}},
- {0x16CEF20,{"set_slotType",1}},
- {0x1F6F310,{"bggf",1}},{0x1F6FED0,{"bggj",2}},{0x1F70DE0,{"bggt",1}},
- {0x16AEFF0,{".ctor",2}},{0x16AEAC0,{".ctor",4}},{0x16948A0,{"UpdateContent",2}},{0x16B31F0,{".ctor",1}},{0x168CD90,{"CreateItemTooltip",9}}};
+ {0x28B98E0,{"SetCursor",4}},{0x28B9500,{"RemoveCursor",2}},
+ {0x7BB4A0,{"set_sourcePlacementOrigin",1}},{0x7BB4B0,{"set_tooltipPlacementOrigin",1}},
+ {0x16D57F0,{".ctor",0}},{0x16D5B70,{"set_data",1}},{0x16D6400,{"set_slotSize",1}},{0x16D1CD0,{"DisableDrag",0}},
+ {0x16D6500,{"set_slotType",1}},
+ {0x1F8ABE0,{"bail",1}},{0x1F8B7C0,{"baip",2}},{0x1F8C7B0,{"baiz",1}},
+ {0x16B65D0,{".ctor",2}},{0x16B60A0,{".ctor",4}},{0x169BE80,{"UpdateContent",2}},{0x16BA7D0,{".ctor",1}},{0x1694870,{"CreateItemTooltip",9}}};
  const auto& e=expected.at(rva);fake::Check(v.name==e.first&&v.argc==e.second,"Native guard contract mismatch");return reinterpret_cast<void*>(rva);
 }
 }
@@ -128,20 +128,20 @@ void Log(const std::string& s){fake::logs.push_back(s);}
 void AddHook(managed::Method m,uintptr_t rva,void* replace,void** original){
  const auto& v=*static_cast<const fake::MethodInfo*>(m);
  fake::Check(v.type->name=="Slot","Only Slot callbacks expected");
- if(rva==0x16CC840){fake::Check(v.name=="Refresh"&&v.argc==0,"Refresh ABI");fake::refreshHook=reinterpret_cast<fake::RefreshFn>(replace);*original=reinterpret_cast<void*>(&fake::OriginalRefresh);return;}
+ if(rva==0x16D3E20){fake::Check(v.name=="Refresh"&&v.argc==0,"Refresh ABI");fake::refreshHook=reinterpret_cast<fake::RefreshFn>(replace);*original=reinterpret_cast<void*>(&fake::OriginalRefresh);return;}
  fake::Check(v.argc==1,"Native event ABI");
- if(rva==0x16CBAA0){fake::Check(v.name=="OnMouseEnter","Enter ABI");fake::enterHook=reinterpret_cast<fake::EventFn>(replace);*original=reinterpret_cast<void*>(&fake::OriginalEnter);}
- else if(rva==0x16CBB30){fake::Check(v.name=="OnMouseLeave","Leave ABI");fake::leaveHook=reinterpret_cast<fake::EventFn>(replace);*original=reinterpret_cast<void*>(&fake::OriginalLeave);}
- else if(rva==0x16CB720){fake::Check(v.name=="OnDetachedFromPanel","Detach ABI");fake::detachHook=reinterpret_cast<fake::EventFn>(replace);*original=reinterpret_cast<void*>(&fake::OriginalDetach);}
- else {fake::Check(rva==0x16CB170&&v.name=="OnClick","Click ABI");fake::clickHook=reinterpret_cast<fake::EventFn>(replace);*original=reinterpret_cast<void*>(&fake::OriginalClick);}
+ if(rva==0x16D3080){fake::Check(v.name=="OnMouseEnter","Enter ABI");fake::enterHook=reinterpret_cast<fake::EventFn>(replace);*original=reinterpret_cast<void*>(&fake::OriginalEnter);}
+ else if(rva==0x16D3110){fake::Check(v.name=="OnMouseLeave","Leave ABI");fake::leaveHook=reinterpret_cast<fake::EventFn>(replace);*original=reinterpret_cast<void*>(&fake::OriginalLeave);}
+ else if(rva==0x16D2D00){fake::Check(v.name=="OnDetachedFromPanel","Detach ABI");fake::detachHook=reinterpret_cast<fake::EventFn>(replace);*original=reinterpret_cast<void*>(&fake::OriginalDetach);}
+ else {fake::Check(rva==0x16D2750&&v.name=="OnClick","Click ABI");fake::clickHook=reinterpret_cast<fake::EventFn>(replace);*original=reinterpret_cast<void*>(&fake::OriginalClick);}
 }
 namespace fake {
 struct Fixture {
  Module owner{std::filesystem::path{}};Obj parent=nullptr,item=nullptr;
  Fixture(){soul::ReleaseSpellView();soul::ReleaseItemView();Check(handles.empty(),"Previous view leaked refs");module=&owner;owner.servicesReady=true;owner.compositor.reset(Make("Compositor"));
-  services={{"fqy",Make("gej")},{"fsp",Make("fsp")},{"fmu",Make("fmu")}};logs.clear();failing.clear();failures=0;
+  services={{"fow",Make("gbt")},{"fqo",Make("fqo")},{"fks",Make("fks")}};logs.clear();failing.clear();failures=0;
   binds=shows=hides=updates=clicks=enters=leaves=detaches=refreshes=0;
-  soul::InstallItemView();parent=Make("Root");soul::CreateItemView(parent);item=Make("me");Check(soul::UpdateItemView(item),"Initial bind failed");
+  soul::InstallItemView();parent=Make("Root");soul::CreateItemView(parent);item=Make("mc");Check(soul::UpdateItemView(item),"Initial bind failed");
  }
  ~Fixture(){soul::ReleaseSpellView();soul::ReleaseItemView();owner.compositor.reset();module=nullptr;}
  void Enter(){enterHook(latestSlot,nullptr,nullptr);}
@@ -153,35 +153,35 @@ void IconAndTooltip(){Fixture f;Check(Get(latestSlot).fields["dragDisabled"]==la
  refreshHook(latestSlot,nullptr);soul::UpdateItemView(f.item);Check(updates==1&&shows==1,"Native item refresh should update existing tooltip without flicker");
  auto other=Make("Slot");clickHook(latestSlot,nullptr,nullptr);clickHook(other,nullptr,nullptr);Check(clicks==1,"Only preview clicks must be suppressed");
  enterHook(other,nullptr,nullptr);leaveHook(other,nullptr,nullptr);Check(shows==1&&hides==0,"Foreign slot hover must remain original");
- auto service=services["fqy"];Get(service).tips.clear();soul::UpdateItemView(f.item);Check(shows==2,"External native tooltip removal must recover on next visible poll");
+ auto service=services["fow"];Get(service).tips.clear();soul::UpdateItemView(f.item);Check(shows==2,"External native tooltip removal must recover on next visible poll");
  leaveHook(latestSlot,nullptr,nullptr);Check(hides==1,"Leave must remove owned tooltip");
 }
-void ReplacementAndDetach(){Fixture f;f.Enter();auto previous=latestBuilder;auto second=Make("me");soul::UpdateItemView(second);Check(hides==1&&shows==2&&latestBuilder!=previous&&Get(latestBuilder).fields["item"]==second,"Replacement must rebuild for actual new item");
+void ReplacementAndDetach(){Fixture f;f.Enter();auto previous=latestBuilder;auto second=Make("mc");soul::UpdateItemView(second);Check(hides==1&&shows==2&&latestBuilder!=previous&&Get(latestBuilder).fields["item"]==second,"Replacement must rebuild for actual new item");
  soul::UpdateItemView(nullptr);Check(hides==2&&!Get(latestSlot).fields["data"],"Unequip must unbind and hide tooltip");
  soul::UpdateItemView(f.item);f.Enter();auto slot=latestSlot;detachHook(slot,nullptr,nullptr);Check(hides==3&&!Get(slot).attached,"Detach must hide own tooltip");
  soul::UpdateItemView(f.item);Check(shows==3,"Detached slot must never show tooltip");
 }
-void OwnershipAndServiceChange(){Fixture f;f.Enter();auto oldService=services["fqy"];auto name=Get(latestBuilder).text;auto foreign=Make("ItemTooltipBuilder");Get(oldService).tips[name]=foreign;
+void OwnershipAndServiceChange(){Fixture f;f.Enter();auto oldService=services["fow"];auto name=Get(latestBuilder).text;auto foreign=Make("ItemTooltipBuilder");Get(oldService).tips[name]=foreign;
  leaveHook(latestSlot,nullptr,nullptr);Check(hides==0&&Get(oldService).tips[name]==foreign,"Cleanup must preserve foreign replacement");
  f.Enter();Check(shows==1&&Get(oldService).tips[name]==foreign,"Tooltip name collision must not replace foreign builder");
  Get(oldService).tips.clear();f.Enter();Check(shows==2,"Name released: normal hover should recover");
- services["fqy"]=Make("gej");soul::UpdateItemView(f.item);Check(hides==1&&shows==3&&Get(oldService).tips.empty(),"Tooltip service replacement must remove old and use current");
- services["fsp"]=Make("fsp");soul::UpdateItemView(f.item);Check(hides==2&&shows==4,"Dependency replacement must rebuild tooltip");
+ services["fow"]=Make("gbt");soul::UpdateItemView(f.item);Check(hides==1&&shows==3&&Get(oldService).tips.empty(),"Tooltip service replacement must remove old and use current");
+ services["fqo"]=Make("fqo");soul::UpdateItemView(f.item);Check(hides==2&&shows==4,"Dependency replacement must rebuild tooltip");
  f.owner.compositor.reset(Make("NewCompositor"));soul::UpdateItemView(f.item);Check(hides==3&&shows==5,"Session change must rebuild tooltip");
 }
-void FailuresAndRetry(){Fixture f;auto second=Make("me");failing="set_data";failures=1;Check(!soul::UpdateItemView(second),"Failed binding must hide stale icon");Check(Get(latestSlot).fields["data"]==f.item,"Injected setter failure fixture");
+void FailuresAndRetry(){Fixture f;auto second=Make("mc");failing="set_data";failures=1;Check(!soul::UpdateItemView(second),"Failed binding must hide stale icon");Check(Get(latestSlot).fields["data"]==f.item,"Injected setter failure fixture");
  failing="partial_set_data";failures=1;Check(!soul::UpdateItemView(second)&&Get(latestSlot).fields["data"]==second,"Partial native bind failure must still hide until confirmed");
  failing.clear();Check(soul::UpdateItemView(f.item)&&Get(latestSlot).fields["data"]==f.item,"Snapshot reverting after partial B bind must explicitly restore A");
  Check(soul::UpdateItemView(second)&&Get(latestSlot).fields["data"]==second,"Same requested item must retry after setter failure");
- services["fsp"]=nullptr;f.Enter();auto logCount=logs.size();soul::UpdateItemView(second);Check(shows==0&&logs.size()==logCount,"Missing tooltip service must degrade and log once");
- services["fsp"]=Make("fsp");soul::UpdateItemView(second);Check(shows==1,"Missing service recovery should restore tooltip");
- failing="bggj";failures=1;leaveHook(latestSlot,nullptr,nullptr);Check(hides==0,"Injected hide failure");
+ services["fqo"]=nullptr;f.Enter();auto logCount=logs.size();soul::UpdateItemView(second);Check(shows==0&&logs.size()==logCount,"Missing tooltip service must degrade and log once");
+ services["fqo"]=Make("fqo");soul::UpdateItemView(second);Check(shows==1,"Missing service recovery should restore tooltip");
+ failing="baip";failures=1;leaveHook(latestSlot,nullptr,nullptr);Check(hides==0,"Injected hide failure");
  failing.clear();soul::ReleaseItemView();Check(hides==1,"Cleanup must retry retained ownership after transient hide error");
 }
 int spellClicks=0; Obj clickedSpell=nullptr;
 void SpellClicked(Obj spell) { ++spellClicks; clickedSpell=spell; }
 void SpellSlotAndTooltip() {
- Fixture f;auto itemSlot=latestSlot;services["ftg"]=Make("ftg");soul::SetSpellClick(SpellClicked);
+ Fixture f;auto itemSlot=latestSlot;services["fre"]=Make("fre");soul::SetSpellClick(SpellClicked);
  auto slot=soul::CreateSpellView(f.parent),spell=Make("ht");spellClicks=0;clickedSpell=nullptr;
  Check(Get(slot).slotSize==2&&Get(slot).slotType==4&&Get(itemSlot).slotSize==2&&Get(itemSlot).slotType==-1,
        "Capture uses the medium80 native spell tile without changing the separate inventory tile");

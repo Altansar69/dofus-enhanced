@@ -171,11 +171,11 @@ void TickAt(ULONGLONG now) {
     nextTick = now + 16;
     if (module->InCombat()) { ReleaseAssets(); observed = -1; return; }
     if (faulted) { ReleaseAssets(); return; }
-    Ref input(module->FindService("fqa"));
+    Ref input(module->FindService("fnx"));
     if (!Exact(input.get(), inputClass)) { ReleaseAssets(); observed = -1; return; }
     // bcpw sets dsvp before walking. bcpx cancels it; the native async map
     // request resets it to -1 once sent. Never send or alter that request.
-    const auto destination = api.Value<int64_t>(api.Field(input.get(), "durt"));
+    const auto destination = api.Value<int64_t>(api.Field(input.get(), "cama"));
     if (destination != observed) {
         observed = destination;
         if (destination > 0 && destination <= INT_MAX && destination != target) {
@@ -201,20 +201,20 @@ void TickAt(ULONGLONG now) {
 }
 void InstallMapPreload() {
     addressesClass = api.Class("Unity.Addressables.dll", "UnityEngine.AddressableAssets", "Addressables");
-    inputClass = api.Class("Core.dll", "", "fek");
+    inputClass = api.Class("Core.dll", "", "fch");
     mapClass = api.Class("AleCore.dll", "AleCore.Data.UnityClient", "ClientMapData");
     spriteClass = api.Class("UnityEngine.CoreModule.dll", "UnityEngine", "Sprite");
     handleClass = api.Class("Unity.ResourceManager.dll", "UnityEngine.ResourceManagement.AsyncOperations", "AsyncOperationHandle");
     auto implementation = api.Class("Unity.Addressables.dll", "UnityEngine.AddressableAssets", "AddressablesImpl");
     auto resourceManager = api.Class("Unity.ResourceManager.dll", "UnityEngine.ResourceManagement", "ResourceManager");
-    locate = api.FindVerified(implementation, "GetResourceLocations", 3, 0x4877F70);
-    provide = api.FindVerified(resourceManager, "ProvideResource", 3, 0x4D7B160);
-    release = api.FindVerified(resourceManager, "Release", 1, 0x4D7C120);
-    getManager = api.FindVerified(addressesClass, "get_ResourceManager", 0, 0x4882920);
-    isValid = api.FindVerified(handleClass, "IsValid", 0, 0x4D6BDC0);
-    isDone = api.FindVerified(handleClass, "get_IsDone", 0, 0x4D6C470);
-    status = api.FindVerified(handleClass, "get_Status", 0, 0x4D6C710);
-    result = api.FindVerified(handleClass, "get_Result", 0, 0x4D6BFC0);
+    locate = api.FindVerified(implementation, "GetResourceLocations", 3, 0x489B370);
+    provide = api.FindVerified(resourceManager, "ProvideResource", 3, 0x4D9E540);
+    release = api.FindVerified(resourceManager, "Release", 1, 0x4D9F500);
+    getManager = api.FindVerified(addressesClass, "get_ResourceManager", 0, 0x48A5D20);
+    isValid = api.FindVerified(handleClass, "IsValid", 0, 0x4D8F1A0);
+    isDone = api.FindVerified(handleClass, "get_IsDone", 0, 0x4D8F850);
+    status = api.FindVerified(handleClass, "get_Status", 0, 0x4D8FAF0);
+    result = api.FindVerified(handleClass, "get_Result", 0, 0x4D8F3A0);
     installed = true;
 }
 void TickMapPreload() {

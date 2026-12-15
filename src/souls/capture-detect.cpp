@@ -9,8 +9,8 @@
 #include <vector>
 
 // Captures come from the game's own fight-end report, polled on the game
-// thread: fzv.biqs builds a NEW report (gbs) for every FightEndEvent and
-// gby.bjie, its only writer, stores it in gby.dyov. A report object never seen
+// thread: fxo.bcrn builds a NEW report (fzb) for every FightEndEvent and
+// fzh.bdgh, its only writer, stores it in fzh.cegv. A report object never seen
 // before is a fight that has just ended. Read-only: no hook, no inventory scan,
 // no network; the sink only queues.
 namespace capture_detect {
@@ -19,7 +19,7 @@ using namespace managed;
 constexpr const char* DataCenter = "Ankama.Dofus.Core.DataCenter.dll";
 constexpr uint32_t BossSoul = 327, ArchSoul = 328; // item types "Âme de gardien de donjon", "Âme d'archimonstre"
 constexpr uint16_t SoulMonster = 4058;             // ActionId.CharacterSoulMonster: its value is the monster id
-constexpr int16_t Victory = 3;                     // gbx.dynz (emw) of a winner, as UIFightResult reads it
+constexpr int16_t Victory = 3;                     // fzg.cegd (emw) of a winner, as UIFightResult reads it
 constexpr int MaxFighters = 128, MaxLoot = 512, MaxEffects = 128;
 constexpr size_t MaxSeen = 16, MaxMonsterName = 256, MaxCharacterName = 128, MaxMonsters = 512;
 struct Contract {
@@ -91,29 +91,29 @@ void Remember(Ref report) {
 // False while the game has no fight or character service (loading, character
 // selection): nothing is decided until a complete read.
 bool Read(Snapshot& now) {
-    Ref service(module->FindService("fup"));
+    Ref service(module->FindService("fsn"));
     if (!Is(service.get(), contract.service)) return false;
     // Resolved on every tick: module->fight is bound once, at discovery.
-    now.fight.reset(api.Field(service.get(), "dtdp"));
+    now.fight.reset(api.Field(service.get(), "byys"));
     if (!Is(now.fight.get(), contract.fight)) return false;
-    now.history.reset(api.Field(now.fight.get(), "<dxxl>k__BackingField"));
+    now.history.reset(api.Field(now.fight.get(), "<cdqy>k__BackingField"));
     if (!Is(now.history.get(), contract.history)) return false;
-    now.report.reset(api.Field(now.history.get(), "dyov"));
+    now.report.reset(api.Field(now.history.get(), "cegv"));
     if (now.report.get() && !Is(now.report.get(), contract.report)) throw std::runtime_error("Unexpected fight report");
-    now.character.reset(module->FindService("fpk"));
+    now.character.reset(module->FindService("fni"));
     if (!Is(now.character.get(), contract.character)) return false;
-    // zcx dereferences eue.drvh (pinned at 0x128): no character while it is null.
-    now.info.reset(api.Field(now.character.get(), "drvh"));
+    // zcx dereferences esj.bxps (pinned at 0x128): no character while it is null.
+    now.info.reset(api.Field(now.character.get(), "bxps"));
     if (!now.info.get()) return false;
     now.localId = api.Value<int64_t>(api.Invoke(contract.localId, now.character.get()));
     return now.localId > 0;
 }
-// eue.drvh.dbrm, the name the z(Int64, String, ...) constructor receives. It
+// esj.bxps.dbrm, the name the z(Int64, String, ...) constructor receives. It
 // only picks the right Metamob quest when there are several: empty if unreadable.
 std::string CharacterName(Obj info) {
     try {
         if (!Is(info, contract.characterInfo)) return {};
-        Ref text(api.Field(info, "ddgk"));
+        Ref text(api.Field(info, "bjiy"));
         auto name = api.String(text.get());
         return Printable(name, MaxCharacterName) ? name : std::string{};
     } catch (...) { Error("name"); return {}; }
@@ -153,7 +153,7 @@ void Add(std::vector<Soul>& souls, Obj item, uint32_t type) {
     const int gid = api.Value<int>(api.Invoke(contract.genericId, item));
     const int quantity = api.Value<int>(api.Invoke(contract.quantity, item));
     const bool valid = quantity >= 1 && quantity <= metamob::MaxQuantity;
-    // The game already merges equal items of one fighter (gcd.bjjo); merge again
+    // The game already merges equal items of one fighter (fzm.bdhr); merge again
     // so a soul is queued once, with its whole quantity.
     for (auto& soul : souls) {
         if (soul.gid != gid) continue;
@@ -228,7 +228,7 @@ void Process(Obj report, Obj info, int64_t localId) {
     int entries = 0, local = 0, loot = 0, soulItems = 0;
     bool winner = false;
     try {
-        Ref fighters(api.Field(report, "dymv"));
+        Ref fighters(api.Field(report, "ceez"));
         entries = fighters.get() ? Count(fighters.get(), MaxFighters) : 0;
         Ref mine;
         for (int i = 0; i < entries; ++i) {
@@ -237,15 +237,15 @@ void Process(Obj report, Obj info, int64_t localId) {
             if (!Is(entry.get(), contract.fighter)) throw std::runtime_error("Unexpected fighter result");
             // Every client receives the whole party's loot: each one counts only
             // its own character, so a party capture is counted once.
-            if (Field<int64_t>(entry.get(), "dynx") != localId) continue;
+            if (Field<int64_t>(entry.get(), "cegb") != localId) continue;
             if (!local++) mine = std::move(entry);
         }
         if (mine.get()) {
             // Logged, not required: some fight kinds decide victory otherwise.
-            winner = Field<int16_t>(mine.get(), "dynz") == Victory;
-            Ref gains(api.Field(mine.get(), "dyoc"));
+            winner = Field<int16_t>(mine.get(), "cegd") == Victory;
+            Ref gains(api.Field(mine.get(), "cegg"));
             if (gains.get() && !Is(gains.get(), contract.loot)) throw std::runtime_error("Unexpected fighter loot");
-            Ref items(gains.get() ? api.Field(gains.get(), "dypa") : nullptr);
+            Ref items(gains.get() ? api.Field(gains.get(), "ceha") : nullptr);
             loot = items.get() ? Count(items.get(), MaxLoot) : 0;
             for (int i = 0; i < loot; ++i) {
                 Ref item(api.Call(items.get(), "get_Item", {&i}));
@@ -304,24 +304,24 @@ void InstallCaptureDetect(std::function<void(metamob::Capture)> sink) {
         // client's layout, so a port that reshuffles them stops here.
         stage = "fight";
         Contract next;
-        next.service = api.Class("Core.dll", "", "eze"); Layout(next.service, "dtdp", 0x18);
-        next.fight = api.Class("Core.dll", "", "fzl"); Layout(next.fight, "<dxxl>k__BackingField", 0xC8);
-        next.history = api.Class("Core.dll", "", "gby"); Layout(next.history, "dyov", 0x18);
-        next.report = api.Class("Core.dll", "", "gbs"); Layout(next.report, "dymv", 0x30);
-        next.fighter = api.Class("Core.dll", "", "gbx");
-        Layout(next.fighter, "dynx", 0x10); Layout(next.fighter, "dynz", 0x20); Layout(next.fighter, "dyoc", 0x28);
-        next.loot = api.Class("Core.dll", "", "gbz"); Layout(next.loot, "dypa", 0x10);
+        next.service = api.Class("Core.dll", "", "exi"); Layout(next.service, "byys", 0x18);
+        next.fight = api.Class("Core.dll", "", "fxe"); Layout(next.fight, "<cdqy>k__BackingField", 0xC8);
+        next.history = api.Class("Core.dll", "", "fzh"); Layout(next.history, "cegv", 0x18);
+        next.report = api.Class("Core.dll", "", "fzb"); Layout(next.report, "ceez", 0x30);
+        next.fighter = api.Class("Core.dll", "", "fzg");
+        Layout(next.fighter, "cegb", 0x10); Layout(next.fighter, "cegd", 0x20); Layout(next.fighter, "cegg", 0x28);
+        next.loot = api.Class("Core.dll", "", "fzi"); Layout(next.loot, "ceha", 0x10);
         stage = "character";
-        next.character = api.Class("Core.dll", "", "eue"); Layout(next.character, "drvh", 0x130);
-        next.characterInfo = api.Class("Core.dll", "", "z"); Layout(next.characterInfo, "ddgk", 0x18);
-        next.localId = api.FindVerified(next.character, "zta", 0, 0x1929C10);
+        next.character = api.Class("Core.dll", "", "esj"); Layout(next.character, "bxps", 0x130);
+        next.characterInfo = api.Class("Core.dll", "", "z"); Layout(next.characterInfo, "bjiy", 0x18);
+        next.localId = api.FindVerified(next.character, "twj", 0, 0x192F940);
         stage = "item";
         // The item accessors and RVAs of soul-inventory.cpp.
-        next.item = api.Class("Core.dll", "", "me");
-        next.genericId = api.FindVerified(next.item, "nfg", 0, 0xF29740);
-        next.quantity = api.FindVerified(next.item, "nfh", 0, 0x89A680);
-        next.itemType = api.FindVerified(next.item, "nfu", 0, 0x29A4AF0);
-        next.data = api.FindVerified(next.item, "nfq", 0, 0x29A4A80);
+        next.item = api.Class("Core.dll", "", "mc");
+        next.genericId = api.FindVerified(next.item, "hth", 0, 0xF30640);
+        next.quantity = api.FindVerified(next.item, "hti", 0, 0x8A1C30);
+        next.itemType = api.FindVerified(next.item, "htv", 0, 0x2B0BE90);
+        next.data = api.FindVerified(next.item, "htr", 0, 0x2B0BE20);
         next.itemData = api.Class(DataCenter, "Core.DataCenter.Metadata.Item", "ItemData");
         Layout(next.itemData, "possibleEffects", 0x68);
         Layout(api.Class(DataCenter, "Core.DataCenter.Metadata.Effect", "EffectInstanceData"), "actionId", 0x1A);
@@ -329,10 +329,10 @@ void InstallCaptureDetect(std::function<void(metamob::Capture)> sink) {
         Layout(next.integerEffect, "value", 0x78);
         stage = "monster";
         next.monster = api.Class(DataCenter, "Core.DataCenter.Metadata.Monster", "MonsterData");
-        next.byId = api.FindVerified(next.monster, "GetById", 1, 0x7C88D0);
-        next.isBoss = api.FindVerified(next.monster, "get_isBoss", 0, 0x7A5C00);
-        next.isArch = api.FindVerified(next.monster, "get_isMiniBoss", 0, 0x7A5BF0);
-        next.name = api.FindVerified(next.monster, "get_name", 0, 0x7C8C50);
+        next.byId = api.FindVerified(next.monster, "GetById", 1, 0x7CFD70);
+        next.isBoss = api.FindVerified(next.monster, "get_isBoss", 0, 0x7ACF60);
+        next.isArch = api.FindVerified(next.monster, "get_isMiniBoss", 0, 0x7ACF50);
+        next.name = api.FindVerified(next.monster, "get_name", 0, 0x7D00F0);
         next.installed = true;
         contract = next;
     } catch (...) {

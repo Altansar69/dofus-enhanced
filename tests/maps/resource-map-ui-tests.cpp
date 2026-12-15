@@ -51,7 +51,7 @@ Obj cursorEnterMap{},cursorLeaveMap{};
 std::map<Obj,std::set<Obj>> cursorCacheKeys;
 int nativeEnable=0,nativeDisable=0,changes=0,nativeStyleWrites=0,moveFailureCountdown=-1,removeFailures=0;
 int centerRequests=0,tooltipHides=0,manipulatorRemoveFailures=0;
-std::vector<int> modeCalls; // fjo.bfau calls made by the mod
+std::vector<int> modeCalls; // fhk.zcs calls made by the mod
 bool rejectChange=false;
 using LifeFn=void(*)(Obj,Method);
 LifeFn enableHook{},disableHook{};
@@ -75,9 +75,9 @@ Obj Panel(Obj value){while(value){if(Get(value).fields["panel"])return Get(value
 void OriginalEnable(Obj owner,Method){++nativeEnable;Get(owner).enabled=true;}
 // fhi.OnDisable: the game's mode back to its world map (bejb(0)).
 void OriginalDisable(Obj owner,Method){++nativeDisable;Get(owner).enabled=false;Get(owner).mode=0;}
-// The game's own mode switch (fjo.bfau): the asked mode, or back to the world
+// The game's own mode switch (fhk.zcs): the asked mode, or back to the world
 // map when it is already the current one; only its window shown.
-// The game's mode windows shown for its mode (fjo.bfal, also on a world change).
+// The game's mode windows shown for its mode (fhk.zcj, also on a world change).
 void GameWindows(Obj owner){
     Get(anomalyFrame).styles["display"]=Get(owner).mode==1?0.0f:1.0f;Get(conquestFrame).styles["display"]=Get(owner).mode==2?0.0f:1.0f;
 }
@@ -93,8 +93,8 @@ void NativeToggle(Obj tab,bool value){
     Get(tab).value=value;Get(Get(tab).fields.at("m_checkbox")).styles["display"]=0;
 }
 void Init(){
-    api.class_get_field_from_name=[](Klass,const char* name)->void*{static std::map<std::string,size_t> offsets{{"m_rightLabel",0x318},{"m_farRightLabel",0x320},{"dgjg",0x60},{"devy",0x660},{"m_checkbox",0x360},{"iconContainer",0x310},{"s_mouseEnterCursorMap",0x40},{"s_mouseLeaveCursorMap",0x48},
-        {"dvwc",0x408},{"dvwd",0x410},{"dvwe",0x418},{"dvxt",0x52C}};return &offsets.at(name);};
+    api.class_get_field_from_name=[](Klass,const char* name)->void*{static std::map<std::string,size_t> offsets{{"m_rightLabel",0x318},{"m_farRightLabel",0x320},{"bmlk",0x60},{"devy",0x660},{"m_checkbox",0x360},{"iconContainer",0x310},{"s_mouseEnterCursorMap",0x40},{"s_mouseLeaveCursorMap",0x48},
+        {"cbqg",0x408},{"cbqh",0x410},{"cbqi",0x418},{"cbrx",0x52C}};return &offsets.at(name);};
     api.field_get_offset=[](void* field)->size_t{return *static_cast<size_t*>(field);};
     api.field_get_value_object=[](void* field,Obj self)->Obj{Check(!self,"Static catalog type");return Box(int(*static_cast<size_t*>(field)),"AddressableEntryType");};
     api.class_get_name=[](Klass type)->const char*{return static_cast<Type*>(type)->name.c_str();};
@@ -111,12 +111,12 @@ void Init(){
 Obj Invoke(Method method,Obj self,std::initializer_list<void*> arguments){
     const auto& m=*static_cast<const MethodData*>(method);const std::vector<void*> args(arguments);
     Check(static_cast<int>(args.size())==m.argc,"Managed argument count mismatch");
-    if(m.name=="qjn"){Check(!self,"Static catalog initializer");return Make("AddressableCatalogName");}
+    if(m.name=="kvn"){Check(!self,"Static catalog initializer");return Make("AddressableCatalogName");}
     if(m.type->name=="AddressableEntry"&&m.name==".ctor"){
         Check(args.size()==2&&*static_cast<int*>(args[1])>0,"Native entry receives icon ID");
         *static_cast<int*>(self)=*static_cast<int*>(args[1]);static_cast<int*>(self)[1]=*static_cast<int*>(args[0]);return nullptr;
     }
-    if(m.name=="phz"){
+    if(m.name=="jvp"){
         Check(!self&&args.size()==7&&args[0]&&*static_cast<int*>(args[1])>0,"Native item/job sprite loader ABI");
         Check(!args[2]&&!args[3]&&!args[4]&&!(*static_cast<bool*>(args[5]))&&*static_cast<bool*>(args[6]),"Same cache/lifetime flags as native CheckboxCustom");
         Get(args[0]).size=*static_cast<int*>(args[1]);Get(args[0]).fields["catalog"]=Box(static_cast<int*>(args[1])[1]);return nullptr;
@@ -158,7 +158,7 @@ Obj Invoke(Method method,Obj self,std::initializer_list<void*> arguments){
     // CartographyMapUIBinding is a value type: its getters receive the unboxed struct.
     if(m.type->name=="CartographyMapUIBinding"){Obj data=*static_cast<Obj*>(self);return Get(data).fields.at(m.name);}
     auto& object=Get(self);
-    if(m.type->name=="fjo"&&m.name=="bfau"){modeCalls.push_back(*static_cast<int*>(args[0]));GameMode(self,*static_cast<int*>(args[0]));return nullptr;}
+    if(m.type->name=="fhk"&&m.name=="zcs"){modeCalls.push_back(*static_cast<int*>(args[0]));GameMode(self,*static_cast<int*>(args[0]));return nullptr;}
     if(m.name=="get_ctr_filters")return object.fields["filters"];
     if(m.name==".ctor"){
         if(m.type->name=="CheckboxCustom"||m.type->name=="DofusLabel"){
@@ -281,8 +281,8 @@ Obj Api::StaticField(Klass,const char* name)const{
 }
 Obj Api::Field(Obj self,const char* name)const{return fake::Get(self).fields[name];}
 void* Api::FieldAddress(Obj self,const char* name)const{
-    if(std::string(name)=="dvwc")return &fake::Get(self).enabled;
-    if(std::string(name)=="dvxt")return &fake::Get(self).mode;
+    if(std::string(name)=="cbqg")return &fake::Get(self).enabled;
+    if(std::string(name)=="cbrx")return &fake::Get(self).mode;
     throw std::runtime_error("Unexpected field address");
 }
 Obj Api::New(Klass type,std::initializer_list<void*> args)const{
@@ -313,22 +313,22 @@ bool CenterMiniMap(const MiniMapSurface& surface){
 Module* module=nullptr;
 Module::Module(std::filesystem::path):features(nullptr),ui(nullptr){}
 managed::Obj Module::FindService(const char* name)const{
-    if(std::string(name)=="fpk")return fake::character;if(std::string(name)=="fmh")return fake::cartography;
-    if(std::string(name)=="fqy")return fake::tooltipService;
+    if(std::string(name)=="fni")return fake::character;if(std::string(name)=="fke")return fake::cartography;
+    if(std::string(name)=="fow")return fake::tooltipService;
     throw std::runtime_error("Unexpected resource service");
 }
 void Module::Change(Settings value,bool){++fake::changes;if(fake::rejectChange)throw std::runtime_error("injected preference failure");settings=std::move(value);}
 void Log(const std::string& text){fake::logs.push_back(text);}
 void AddHook(managed::Method method,uintptr_t rva,void* replacement,void** original){
     const auto& info=*static_cast<const fake::MethodData*>(method);fake::guards["fhi."+info.name]=rva;
-    if(info.name=="OnEnable"){fake::Check(rva==0x1C26920,"Enable RVA");fake::enableHook=reinterpret_cast<fake::LifeFn>(replacement);*original=reinterpret_cast<void*>(fake::OriginalEnable);}
-    else if(info.name=="OnDisable"){fake::Check(rva==0x1C26460,"Disable RVA");fake::disableHook=reinterpret_cast<fake::LifeFn>(replacement);*original=reinterpret_cast<void*>(fake::OriginalDisable);}
+    if(info.name=="OnEnable"){fake::Check(rva==0x1C29240,"Enable RVA");fake::enableHook=reinterpret_cast<fake::LifeFn>(replacement);*original=reinterpret_cast<void*>(fake::OriginalEnable);}
+    else if(info.name=="OnDisable"){fake::Check(rva==0x1C28D80,"Disable RVA");fake::disableHook=reinterpret_cast<fake::LifeFn>(replacement);*original=reinterpret_cast<void*>(fake::OriginalDisable);}
     else throw std::runtime_error("Unexpected hook");
 }
 namespace fake {
 struct Fixture {
     Module state{std::filesystem::path{}};
-    // The map window (fjo) and its CartographyMapUI tree: the transport
+    // The map window (fhk) and its CartographyMapUI tree: the transport
     // filters, the game's conquest and anomaly windows, then its mode menu
     // with the worlds square, a divider and the Anomalies and Conquête squares.
     Obj owner{},root{},panel{},filters{},menu{},buttons{},worldButton{},divider{},anomaly{},conquest{};
@@ -336,7 +336,7 @@ struct Fixture {
     Fixture(){
         miniRoot=miniMapRoot=nullptr;module=&state;state.ready=true;state.servicesReady=true;state.compositor.reset(Make("Compositor"));
         character=Make("Character");cartography=Make("Cartography");tooltipService=Make("TooltipService");
-        owner=Make("fjo");root=Make("VisualElement");panel=Make("Panel");filters=Make("VisualElement");
+        owner=Make("fhk");root=Make("VisualElement");panel=Make("Panel");filters=Make("VisualElement");
         Get(root).fields["panel"]=panel;Get(filters).bound={0,272,140,468};Add(root,filters);
         conquestFrame=Make("WindowFigma");anomalyFrame=Make("WindowFigma");Add(root,conquestFrame);Add(root,anomalyFrame);
         Get(conquestFrame).styles["display"]=Get(anomalyFrame).styles["display"]=1;
@@ -344,10 +344,10 @@ struct Fixture {
         worldButton=Make("DofusButtonCustom");divider=Make("Divider");anomaly=Make("DofusButtonCustom");conquest=Make("DofusButtonCustom");
         for(auto square:{worldButton,divider,anomaly,conquest})Add(buttons,square);
         squares=Get(buttons).children;rootChildren=Get(root).children;
-        Get(owner).fields["dvwd"]=character;Get(owner).fields["dvwe"]=cartography;Get(owner).fields["ebxn"]=root;
+        Get(owner).fields["cbqh"]=character;Get(owner).fields["cbqi"]=cartography;Get(owner).fields["chou"]=root;
         const auto data=Make("BindingData");
         Get(data).fields={{"get_ctr_worldmapButtons",buttons},{"get_btn_anomaly",anomaly},{"get_btn_conquest",conquest},{"get_ctr_locTreeAnomaly",anomalyFrame}};
-        const auto binding=Make("CartographyMapUIBinding");std::memcpy(Get(binding).data.data(),&data,sizeof(Obj));Get(owner).fields["ebxm"]=binding;
+        const auto binding=Make("CartographyMapUIBinding");std::memcpy(Get(binding).data.data(),&data,sizeof(Obj));Get(owner).fields["chot"]=binding;
         for(int i=0;i<14;++i){auto child=Make("NativeRow");Get(child).notifications=i+10;originals.push_back(child);Add(filters,child);}
         nativeEnable=nativeDisable=changes=nativeStyleWrites=removeFailures=centerRequests=tooltipHides=manipulatorRemoveFailures=0;moveFailureCountdown=cursorEnableFailureCountdown=-1;rejectChange=false;logs.clear();modeCalls.clear();
         resourceMap::InstallUi();
@@ -369,7 +369,7 @@ struct Fixture {
     Obj Row(const char* text){for(const auto& object:objects)if(object->owned&&object->type->name=="CheckboxCustom"&&object->text==text&&Panel(object.get())==panel)return object.get();throw std::runtime_error("Missing resource checkbox");}
     // A click on one of the game's own squares: its ExtendedClickable reports
     // it through the shared native button hook (never ours to claim), then its
-    // ClickEvent switches the game's mode (fjo.bfau).
+    // ClickEvent switches the game's mode (fhk.zcs).
     void GameClick(Obj square,int mode){Check(!nativeClick::handler(square),"The game's squares are never claimed");GameMode(owner,mode);}
     void Click(Obj ours){Check(nativeClick::handler(ours),"Our square and close button are ours");}
     // The transport filters and every element of the game's are never restyled.
@@ -401,14 +401,14 @@ void NativeTreeAndDuplicateOpen(){
     f.Open();Check(f.Scroll()==scroll&&f.Tab()==tab&&nativeEnable==2,"Duplicate native OnEnable must not duplicate controls");
     Check(Get(f.buttons).children.size()==5&&Get(f.root).children.size()==5,"One square and one window per map window");
     Check(resourceMap::CartographyWindow()==f.owner,"The open big map window is shared with the Ocre mode");
-    Check(guards.at("SectionHeader..ctor")==0x17CB980&&guards.at("ScrollView..ctor")==0x523A600&&guards.at("CheckboxCustom.SetValueWithoutNotify")==0x1781E70,"Verified exact constructor/value contracts");
-    Check(guards.at("CartographyMapUIBinding.get_btn_anomaly")==0x2F3BCD0&&guards.at("CartographyMapUIBinding.get_ctr_locTreeAnomaly")==0x2F3D8C0&&
-        guards.at("CartographyMapUIBinding.get_btn_conquest")==0x2F3BD90&&guards.at("CartographyMapUIBinding.get_ctr_worldmapButtons")==0x2F3DBC0&&
-        guards.at("fjo.bfau")==0x1C2C640&&guards.at("WindowFigma..ctor")==0x180EB10&&guards.at("WindowFigma.get_closeButton")==0x180F050&&
-        guards.at("TooltipManipulator..ctor")==0x1646260&&guards.at("BaseTooltipManipulator.HideTooltip")==0x1637DA0&&
-        guards.at("VisualElementExtensions.AddManipulator")==0x516DF60&&guards.at("VisualElementExtensions.RemoveManipulator")==0x516F400&&
-        guards.at("DofusButtonCustom.set_mainStyle")==0x179AC00&&guards.at("DofusButtonCustom.set_enableRichText")==0x179A820&&
-        guards.at("VisualElement.IndexOf")==0x50DDF80&&guards.at("VisualElement.AddToClassList")==0x50D81F0&&guards.at("VisualElement.RemoveFromHierarchy")==0x50E05A0,
+    Check(guards.at("SectionHeader..ctor")==0x17C7160&&guards.at("ScrollView..ctor")==0x525DBC0&&guards.at("CheckboxCustom.SetValueWithoutNotify")==0x177D650,"Verified exact constructor/value contracts");
+    Check(guards.at("CartographyMapUIBinding.get_btn_anomaly")==0x2F5E680&&guards.at("CartographyMapUIBinding.get_ctr_locTreeAnomaly")==0x2F60270&&
+        guards.at("CartographyMapUIBinding.get_btn_conquest")==0x2F5E740&&guards.at("CartographyMapUIBinding.get_ctr_worldmapButtons")==0x2F60570&&
+        guards.at("fhk.zcs")==0x1C53AD0&&guards.at("WindowFigma..ctor")==0x180A2F0&&guards.at("WindowFigma.get_closeButton")==0x180A830&&
+        guards.at("TooltipManipulator..ctor")==0x164D840&&guards.at("BaseTooltipManipulator.HideTooltip")==0x163F380&&
+        guards.at("VisualElementExtensions.AddManipulator")==0x5191520&&guards.at("VisualElementExtensions.RemoveManipulator")==0x51929C0&&
+        guards.at("DofusButtonCustom.set_mainStyle")==0x17963E0&&guards.at("DofusButtonCustom.set_enableRichText")==0x1796000&&
+        guards.at("VisualElement.IndexOf")==0x5101540&&guards.at("VisualElement.AddToClassList")==0x50FB7B0&&guards.at("VisualElement.RemoveFromHierarchy")==0x5103B60,
         "Verified exact mode tab contracts");
     for(const auto& [key,rva]:guards)
         Check(std::any_of(std::begin(Signatures),std::end(Signatures),[&](const NativeSignature& guard){return guard.rva==rva;}),
@@ -496,7 +496,7 @@ void TabWithTheOcreMode(){
     resourceMap::CloseResourceTab();Check(!resourceMap::ResourceTabOpen(),"Ocre entered: ours left");
     resourceMap::TickUi();Check(!f.Shown()&&modeCalls.empty()&&Get(f.owner).mode==0,"Our window hides in that module tick, the game's mode untouched");
     // From the game's Anomalies: our square, then Ocre's, before a tick. Ocre
-    // closes ours, then leaves the game's mode itself (its own fjo.bfau(0)).
+    // closes ours, then leaves the game's mode itself (its own fhk.zcs(0)).
     f.GameClick(f.anomaly,1);f.Click(tab);Check(resourceMap::ResourceTabOpen(),"Our selection waits for its tick");
     resourceMap::CloseResourceTab();GameMode(f.owner,0);
     resourceMap::TickUi();
@@ -531,14 +531,14 @@ void TabRestore(){
     f.Restored();
     f.Open();Check(f.Tab()&&f.Tab()!=tab&&!f.Shown()&&!resourceMap::ResourceTabOpen()&&Get(f.owner).mode==0,"Reopened: the game's own mode, our square unselected");
     // A world change: the game shows its mode windows again for its mode
-    // (fjo.bfal from SetUpWorldMap); ours stays as it is.
+    // (fhk.zcj from SetUpWorldMap); ours stays as it is.
     f.Click(f.Tab());resourceMap::TickUi();GameWindows(f.owner);resourceMap::TickUi();
     Check(f.Shown()&&Get(f.owner).mode==0&&Get(f.buttons).children.size()==5&&Get(f.root).children.size()==5,"World change: still one square and one open window");
     // The game replacing its mode column while the map is open: nothing of
     // ours stays in the old one, the new one is left as the game made it.
     auto replacement=Make("VisualElement");auto old=f.buttons;
     for(auto square:f.squares)Add(replacement,square);Add(f.menu,replacement);Detach(old);
-    auto data=*reinterpret_cast<Obj*>(Get(Get(f.owner).fields["ebxm"]).data.data());Get(data).fields["get_ctr_worldmapButtons"]=replacement;
+    auto data=*reinterpret_cast<Obj*>(Get(Get(f.owner).fields["chot"]).data.data());Get(data).fields["get_ctr_worldmapButtons"]=replacement;
     resourceMap::TickUi();f.buttons=replacement;
     Check(Get(old).children.empty()&&!f.Tab()&&!f.Resources()&&tooltipHides==2&&!resourceMap::UiCleanupPending(),"A stale column: our square, its tooltip and its window leave");
     f.Restored();
@@ -604,7 +604,7 @@ void LayoutIsTheGames(){
     const auto styles=Get(f.Resources()).styles;
     Get(f.root).bound.height=700;resourceMap::TickUi();Get(f.root).bound={0,0,500,400};resourceMap::TickUi();
     Check(Get(f.Resources()).styles==styles,"Resizing the map rewrites nothing of the window");
-    Get(f.owner).fields["dvwe"]=Make("StaleService");resourceMap::TickUi();f.Restored();
+    Get(f.owner).fields["cbqi"]=Make("StaleService");resourceMap::TickUi();f.Restored();
 }
 Obj FindUnder(Obj root,const char* type,const char* text=nullptr){
     if(Get(root).type->name==type&&(!text||Get(root).text==text))return root;
@@ -830,7 +830,7 @@ int main(){
         resourceMap::InstallIcons();
         auto icon=fake::Make("VisualElement",true);resourceMap::LoadItemIcon(icon,39401);
         fake::Check(fake::Get(icon).size==39401,"New ores use the native item catalog");
-        fake::Check(fake::guards.at("AddressableEntry..ctor")==0x6705B0&&fake::guards.at("pv.phz")==0x2D8E5B0,"Native image methods pinned");
+        fake::Check(fake::guards.at("AddressableEntry..ctor")==0x6705B0&&fake::guards.at("pq.jvp")==0x2EF6390,"Native image methods pinned");
         fake::NativeTreeAndDuplicateOpen();std::cout<<"native lifecycle passed\n";
         fake::TabLikeTheGame();std::cout<<"mode tab made as the game's passed\n";
         fake::TabExclusiveWithGameModes();std::cout<<"mode tab exclusive with the game's modes passed\n";

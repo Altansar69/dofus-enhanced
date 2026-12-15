@@ -44,7 +44,7 @@ Context Current(bool allowMissingPreset = false) {
     Context result;
     if (!Ready()) return result;
     result.compositor.reset(module->compositor.get());
-    result.cached.reset(module->FindService("fmd"));
+    result.cached.reset(module->FindService("fka"));
     if (!result.cached.get() || result.cached.get() != module->cached.get()) return {};
     if (api.Value<bool>(api.Call(result.cached.get(), "get_noOptionSave"))) return {};
     result.container.reset(api.Call(result.cached.get(), "get_uiPresetOptionsContainer"));
@@ -197,20 +197,20 @@ void InstallLayout() {
     using namespace layout_detail;
     if (state.installed) return;
     auto cached = api.Class("Core.dll", "Core.Services.Player.OptionsService", "CachedDataService");
-    api.Native(api.Find(cached, "get_uiPresetOptionsContainer", 0), 0x7D4160);
-    api.Native(api.Find(cached, "get_noOptionSave", 0), 0x72E1B0);
-    api.Native(api.Find(cached, "RequestSaveUi", 1), 0x192E9C0);
+    api.Native(api.Find(cached, "get_uiPresetOptionsContainer", 0), 0x7DB600);
+    api.Native(api.Find(cached, "get_noOptionSave", 0), 0x72E3D0);
+    api.Native(api.Find(cached, "RequestSaveUi", 1), 0x1934320);
     auto container = api.Class("Core.dll", "Core.Engine.Options.OptionsContainers", "UiPresetOptionsContainer");
-    api.Native(api.Find(container, "get_currentContextualPreset", 0), 0x2139CF0);
-    api.Native(api.Find(container, "get_currentContextualPresetData", 0), 0x2139C10);
-    api.Native(api.Find(container, "LoadUiPositionById", 1), 0x2137FB0);
-    api.Native(api.Find(container, "SaveUiPositionById", 4), 0x2139230);
-    api.Native(api.Find(container, "SetResetUiPosition", 0), 0x21392A0);
-    api.Native(api.Find(api.Class("Core.dll", "Core.UI", "UICoordinates"), ".ctor", 2), 0x2ED7BC0);
-    AddHook(api.Find(container, "ClearAllSavedUi", 0), 0x21374B0,
+    api.Native(api.Find(container, "get_currentContextualPreset", 0), 0x2137120);
+    api.Native(api.Find(container, "get_currentContextualPresetData", 0), 0x2137040);
+    api.Native(api.Find(container, "LoadUiPositionById", 1), 0x21353E0);
+    api.Native(api.Find(container, "SaveUiPositionById", 4), 0x2136660);
+    api.Native(api.Find(container, "SetResetUiPosition", 0), 0x21366D0);
+    api.Native(api.Find(api.Class("Core.dll", "Core.UI", "UICoordinates"), ".ctor", 2), 0x150A310);
+    AddHook(api.Find(container, "ClearAllSavedUi", 0), 0x21348E0,
         reinterpret_cast<void*>(&ClearHook), reinterpret_cast<void**>(&originalClear));
     auto preset = api.Class("Core.dll", "Core.Engine.Options", "PresetData");
-    AddHook(api.Find(preset, "bmxk", 1), 0x21206E0,
+    AddHook(api.Find(preset, "bgug", 1), 0x211DA90,
         reinterpret_cast<void*>(&CloneHook), reinterpret_cast<void**>(&originalClone));
     state.installed = true;
 }

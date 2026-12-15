@@ -5,13 +5,13 @@
 namespace reloginGuard {
 namespace {
 using namespace managed;
-// qb.pph(cwp): the login screen's handler of the launcher's account-details reply.
-constexpr uintptr_t HandlerRva = 0x18AA080;
+// pw.kcr(cvj): the login screen's handler of the launcher's account-details reply.
+constexpr uintptr_t HandlerRva = 0x19E0700;
 // cvf..ctor: the shared empty constructor (no field initializer).
 constexpr uintptr_t DetailsCtorRva = 0x63DDA0;
-// cwp: dhzm the launcher's error code, dhzn the account details parsed from its answer.
-size_t ErrorCodeOffset() { return FieldAt("cwp", "djrk", 0x18); }
-size_t DetailsOffset() { return FieldAt("cwp", "djrl", 0x20); }
+// cvj: dhzm the launcher's error code, dhzn the account details parsed from its answer.
+size_t ErrorCodeOffset() { return FieldAt("cvj", "bppl", 0x18); }
+size_t DetailsOffset() { return FieldAt("cvj", "bppm", 0x20); }
 using HandlerFn = void (*)(Obj, Obj, Method);
 HandlerFn originalHandler = nullptr;
 Klass detailsClass = nullptr;
@@ -52,14 +52,14 @@ bool Repair(Obj reply) {
 void InstallReloginGuard() {
     using namespace reloginGuard;
     try {
-        auto handlerClass = api.Class("Core.dll", "", "qb");
-        auto replyClass = api.Class("Core.dll", "", "cwp");
-        detailsClass = api.Class("Core.dll", "", "cwo");
-        RequireField(replyClass, "djrk", ErrorCodeOffset());
-        RequireField(replyClass, "djrl", DetailsOffset());
+        auto handlerClass = api.Class("Core.dll", "", "pw");
+        auto replyClass = api.Class("Core.dll", "", "cvj");
+        detailsClass = api.Class("Core.dll", "", "cvi");
+        RequireField(replyClass, "bppl", ErrorCodeOffset());
+        RequireField(replyClass, "bppm", DetailsOffset());
         detailsCtor = api.FindVerified(detailsClass, ".ctor", 0, DetailsCtorRva);
         api.NativeAt(DetailsCtorRva);
-        AddHook(api.FindVerified(handlerClass, "pph", 1, HandlerRva), HandlerRva,
+        AddHook(api.FindVerified(handlerClass, "kcr", 1, HandlerRva), HandlerRva,
             reinterpret_cast<void*>(&Handler), reinterpret_cast<void**>(&originalHandler));
         installed = true;
         Log("RELOGIN_GUARD_READY");

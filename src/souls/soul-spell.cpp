@@ -23,7 +23,7 @@ Selection Select() {
     Selection result;
     if (!Available() || ReadCombat(module->fight.get(), module->cached.get()).state != CombatState::Fighting) return result;
     result.localId = CaptureParticipant(module->fight.get(), module->cached.get());
-    Ref spells(module->FindService("fya"));
+    Ref spells(module->FindService("fvs"));
     if (!result.localId || !spells.get()) return result;
     int mode = 2;
     Ref known(api.Invoke(list, spells.get(), {&result.localId, &mode}));
@@ -45,8 +45,8 @@ Selection Select() {
 }
 bool CanCast(Selection& result) {
     if (!result.spell.get()) return false;
-    result.fighter.reset(module->FindService("ftw"));
-    result.casting.reset(module->FindService("fuj"));
+    result.fighter.reset(module->FindService("fru"));
+    result.casting.reset(module->FindService("fsh"));
     if (!result.fighter.get() || !result.casting.get() ||
         api.Value<int64_t>(api.Invoke(controlled, result.fighter.get())) != result.localId) return false;
     Ref wrapper(api.Invoke(level, result.spell.get()));
@@ -58,15 +58,15 @@ bool CanCast(Selection& result) {
 }
 }
 void InstallSpell() {
-    controlled = Verify("fxt", "bgkq", 0, 0x6702A0);
-    list = Verify("fye", "bidk", 2, 0x1E5A960);
-    id = Verify("hv", "nog", 0, 0x2755860);
-    owner = Verify("hv", "noj", 0, 0x6654A0);
-    level = Verify("hv", "nod", 0, 0x6702B0);
-    grade = Verify("ht", "nnc", 0, 0xF45E60);
-    range = Verify("hv", "npg", 0, 0x2756220);
-    allowed = Verify("fxt", "bgks", 5, 0x1E28580);
-    cast = Verify("gar", "bgrd", 2, 0x1EDB870);
+    controlled = Verify("fvl", "bamt", 0, 0x6702A0);
+    list = Verify("fvw", "bceh", 2, 0x1E5A260);
+    id = Verify("ht", "ich", 0, 0x276D730);
+    owner = Verify("ht", "ick", 0, 0x6654A0);
+    level = Verify("ht", "ice", 0, 0x6702B0);
+    grade = Verify("hr", "ibd", 0, 0xF4CD60);
+    range = Verify("ht", "ide", 0, 0x276E140);
+    allowed = Verify("fvl", "bamv", 5, 0x1E41B10);
+    cast = Verify("fye", "batb", 2, 0x1EDA4F0);
     SetSpellClick(CastCaptureSpell);
     installed = true;
 }

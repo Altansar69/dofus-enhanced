@@ -366,34 +366,34 @@ void HandleEvent(const Pending& event, Obj container) {
 void InstallPresetWindows() {
     try {
         auto cached = api.Class(CoreImage, "Core.Services.Player.OptionsService", "CachedDataService");
-        n.presetContainer = api.FindVerified(cached, "get_uiPresetOptionsContainer", 0, 0x7D4160);
+        n.presetContainer = api.FindVerified(cached, "get_uiPresetOptionsContainer", 0, 0x7DB600);
         auto presets = api.Class(CoreImage, "Core.Engine.Options.OptionsContainers", "UiPresetOptionsContainer");
         n.fightPresetId = RequireField(presets, "fightPresetId", 0x30);
         n.savedPresets = RequireField(presets, "savedPresets", 0x48);
         auto data = api.Class(CoreImage, "Core.Engine.Options", "PresetData");
         n.name = RequireField(data, "presetName", 0x18);
         n.uid = RequireField(data, "uid", 0xA8);
-        n.usingFight = api.FindVerified(presets, "get_isUsingFightPreset", 0, 0x2139E20);
+        n.usingFight = api.FindVerified(presets, "get_isUsingFightPreset", 0, 0x2137250);
         auto element = api.Class(UiImage, UiSpace, "VisualElement");
-        n.parent = api.FindVerified(element, "get_parent", 0, 0x50EFB50);
-        n.layout = api.FindVerified(element, "get_layout", 0, 0x50EF300);
-        n.getStyle = api.FindVerified(element, "get_style", 0, 0x50EFE70);
+        n.parent = api.FindVerified(element, "get_parent", 0, 0x5113110);
+        n.layout = api.FindVerified(element, "get_layout", 0, 0x51128C0);
+        n.getStyle = api.FindVerified(element, "get_style", 0, 0x5113430);
         auto style = api.Class(UiImage, UiSpace, "InlineStyleAccess");
         const struct { const char* name; uintptr_t get, set; } accessors[PropertyCount] = {
-            {"left", 0x50C9FE0, 0x50CC880}, {"top", 0x50CA6A0, 0x50CD940}, {"width", 0x50CB110, 0x50CEDC0}, {"height", 0x50C9F10, 0x50CC730}};
+            {"left", 0x50ED5A0, 0x50EFE40}, {"top", 0x50EDC60, 0x50F0F00}, {"width", 0x50EE6D0, 0x50F2380}, {"height", 0x50ED4D0, 0x50EFCF0}};
         for (size_t i = 0; i < PropertyCount; ++i) {
             n.get[i] = api.FindVerified(style, (std::string("UnityEngine.UIElements.IStyle.get_") + accessors[i].name).c_str(), 0, accessors[i].get);
             n.set[i] = api.FindVerified(style, (std::string("UnityEngine.UIElements.IStyle.set_") + accessors[i].name).c_str(), 1, accessors[i].set);
         }
         n.length = api.Class(UiImage, UiSpace, "Length");
-        api.FindVerified(n.length, ".ctor", 2, 0x5115DA0);
-        n.setLength = api.FindVerified(api.Class(UiImage, UiSpace, "StyleLength"), "set_value", 1, 0x511C310);
+        api.FindVerified(n.length, ".ctor", 2, 0x5139360);
+        n.setLength = api.FindVerified(api.Class(UiImage, UiSpace, "StyleLength"), "set_value", 1, 0x513F8D0);
         // Last: the detours, each running the game's own first.
-        ::AddHook(api.FindVerified(presets, "SavePreset", 1, 0x2138B30), 0x2138B30, reinterpret_cast<void*>(&SaveHook), reinterpret_cast<void**>(&originalSave));
-        ::AddHook(api.FindVerified(presets, "AddPreset", 1, 0x2137190), 0x2137190, reinterpret_cast<void*>(&AddPresetHook), reinterpret_cast<void**>(&originalAdd));
-        ::AddHook(api.FindVerified(presets, "RemovePreset", 1, 0x21383B0), 0x21383B0, reinterpret_cast<void*>(&RemoveHook), reinterpret_cast<void**>(&originalRemove));
-        ::AddHook(api.FindVerified(presets, "ApplyPreset", 1, 0x2137290), 0x2137290, reinterpret_cast<void*>(&ApplyHook), reinterpret_cast<void**>(&originalApply));
-        ::AddHook(api.FindVerified(presets, "EditPreset", 3, 0x2137AF0), 0x2137AF0, reinterpret_cast<void*>(&EditHook), reinterpret_cast<void**>(&originalEdit));
+        ::AddHook(api.FindVerified(presets, "SavePreset", 1, 0x2135F60), 0x2135F60, reinterpret_cast<void*>(&SaveHook), reinterpret_cast<void**>(&originalSave));
+        ::AddHook(api.FindVerified(presets, "AddPreset", 1, 0x21345C0), 0x21345C0, reinterpret_cast<void*>(&AddPresetHook), reinterpret_cast<void**>(&originalAdd));
+        ::AddHook(api.FindVerified(presets, "RemovePreset", 1, 0x21357E0), 0x21357E0, reinterpret_cast<void*>(&RemoveHook), reinterpret_cast<void**>(&originalRemove));
+        ::AddHook(api.FindVerified(presets, "ApplyPreset", 1, 0x21346C0), 0x21346C0, reinterpret_cast<void*>(&ApplyHook), reinterpret_cast<void**>(&originalApply));
+        ::AddHook(api.FindVerified(presets, "EditPreset", 3, 0x2134F20), 0x2134F20, reinterpret_cast<void*>(&EditHook), reinterpret_cast<void**>(&originalEdit));
         state.installed = true;
         Log("PRESET_WINDOWS_READY hooks=5");
     } catch (const std::exception& error) {

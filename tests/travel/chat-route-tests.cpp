@@ -63,9 +63,9 @@ void Layout() {
     }
     for (const char* list : {"List`1<Edge>", "List`1<Transition>"}) Define(list, 0x28, {{"_items", 0x10}, {"_size", 0x18}, {"_version", 0x1C}, {"_syncRoot", 0x20}});
     Define("String", 0x14, {{"_stringLength", 0x10}, {"_firstChar", 0x14}});
-    Define("eps", 0x60, {{"dpxw", 0x50}});
-    Define("fbd", 0x30, {});
-    Define("fbb", 0x48, {});
+    Define("env", 0x60, {{"bvso", 0x50}});
+    Define("ezf", 0x30, {});
+    Define("ezd", 0x48, {});
 }
 size_t Offset(Type* type, const std::string& name) {
     for (auto* owner = type; owner; owner = owner->parent) {
@@ -309,7 +309,7 @@ Obj Commit() {
 chat_travel::Destination Choice(int64_t map, int x = 0, int y = 0) { return {map, x, y, 1, 0, true, 0}; }
 
 // ---------------------------------------------------------------------------
-// The natives: the loader, eps.xla/xle/xlf, and the collections called by name.
+// The natives: the loader, env.rot/xle/xlf, and the collections called by name.
 // ---------------------------------------------------------------------------
 struct MethodInfo { std::string type, name; };
 std::vector<std::unique_ptr<MethodInfo>> methods;
@@ -319,26 +319,26 @@ void ResetScratch() { scratch.Clear(); sequences.clear(); cursors.clear(); }
 Obj Invoke(const MethodInfo& method, Obj self, std::initializer_list<void*> args) {
     const auto& name = method.name;
     const std::vector<void*> a(args);
-    if (name == "bcdd") return loaded ? Commit() : nullptr;
-    if (name == "bcdc") { Check(self && TypeOf(self)->name == "fbd", "Loader must be privately allocated"); ++loads; return nullptr; }
-    if (name == "xla") {
-        Check(self && TypeOf(self)->name == "eps", "Private route filter");
+    if (name == "wgs") return loaded ? Commit() : nullptr;
+    if (name == "wgr") { Check(self && TypeOf(self)->name == "ezf", "Loader must be privately allocated"); ++loads; return nullptr; }
+    if (name == "rot") {
+        Check(self && TypeOf(self)->name == "env", "Private route filter");
         if (!Get<Obj>(self, 0x50)) Set<Obj>(self, 0x50, New("List`1<Int32>"));
         ++filterInits;
         return nullptr;
     }
-    if (name == "xle") {
+    if (name == "rox") {
         ++criteria;
         const auto edge = static_cast<Obj>(a.at(0));
-        Check(edge && TypeOf(edge)->name == "Edge", "eps.xle takes an edge");
+        Check(edge && TypeOf(edge)->name == "Edge", "env.rox takes an edge");
         const auto transitions = Get<Obj>(edge, 0x20);
-        Check(transitions != nullptr, "eps.xle reads the first transition: never asked without one");
+        Check(transitions != nullptr, "env.rox reads the first transition: never asked without one");
         Obj first = nullptr;
         if (const auto found = odd.find(transitions); found != odd.end()) {
-            Check(!found->second.items.empty(), "eps.xle reads the first transition: never asked without one");
+            Check(!found->second.items.empty(), "env.rox reads the first transition: never asked without one");
             first = found->second.items[0];
         } else {
-            Check(Get<int32_t>(transitions, 0x18) > 0, "eps.xle reads the first transition: never asked without one");
+            Check(Get<int32_t>(transitions, 0x18) > 0, "env.rox reads the first transition: never asked without one");
             const auto array = Get<Obj>(transitions, 0x10);
             if (!array || !Get<uint64_t>(array, 0x18)) throw std::runtime_error("IndexOutOfRangeException");  // as the game's get_Item(0)
             first = Get<Obj>(array, 0x20);
@@ -350,8 +350,8 @@ Obj Invoke(const MethodInfo& method, Obj self, std::initializer_list<void*> args
         const auto& info = edgeInfo.at(edge);
         return Box(info.world ? route_fixture::CriteriaAllowed(*info.world, info.index, caseSalt) : info.allowed);
     }
-    if (name == "xlf") {
-        Check(self && TypeOf(self)->name == "eps" && Get<Obj>(self, 0x50), "eps.xlf needs a private eps after eps.xla");
+    if (name == "roy") {
+        Check(self && TypeOf(self)->name == "env" && Get<Obj>(self, 0x50), "env.roy needs a private eps after env.rot");
         ++areaChecks;
         const auto& info = edgeInfo.at(static_cast<Obj>(a.at(0)));
         return Box(info.world ? route_fixture::AreaAllowed(*info.world, info.index, info.salt) : info.area);
@@ -421,7 +421,7 @@ struct Fixture {
         module = nullptr; chat_route::Clear(); legacy_route::Clear();
         module = &owner; owner.servicesReady = true; loaded = true;
         loads = criteria = areaChecks = filterInits = 0; logs.clear();
-        services = {{"fpj", New("fbb")}, {"fmu", New("Criteria")}};
+        services = {{"fnh", New("ezd")}, {"fks", New("Criteria")}};
         world = World{};
     }
     ~Fixture() {
@@ -503,7 +503,7 @@ void Scenarios() {
         Check(r.status==Status::Found&&r.steps==3,"A zaap map split into zones starts from every zone, one step behind an unambiguous arrival");}
     {Fixture f;auto a=Vertex(1),dest=Vertex(2);Edge(a,dest);auto bad=Choice(1);bad.known=false;Begin({bad},2,99);Check(f.Finish().status==Status::Unreachable,"Unknown zaap cannot enter search");}
     {Fixture f;auto a=Vertex(1),dest=Vertex(2);Edge(a,dest);loaded=false;Begin({Choice(1)},2,99);Check(Tick().status==Status::Pending&&loads==1,"Lazy graph loading is read-only and deferred");Tick();Check(loads==1,"Graph load is requested only once");loaded=true;Check(f.Finish().status==Status::Found,"Loaded graph resumes pending planning");}
-    {Fixture f;auto a=Vertex(1),dest=Vertex(2);Edge(a,dest);Begin({Choice(1)},2,99);services["fmu"]=New("Replacement");Check(Tick().status==Status::Unreachable,"Changed character criteria invalidates planning");}
+    {Fixture f;auto a=Vertex(1),dest=Vertex(2);Edge(a,dest);Begin({Choice(1)},2,99);services["fks"]=New("Replacement");Check(Tick().status==Status::Unreachable,"Changed character criteria invalidates planning");}
     // r110. The current map split into zones: every zone starts at 0 while the
     // player's zone is unknown, and walking beats a zaap for an adjacent target.
     {Fixture f;auto hereA=Vertex(1,1),hereB=Vertex(1,2),zaap=Vertex(2),dest=Vertex(3);(void)hereA;Edge(hereB,dest);Edge(zaap,dest);
@@ -602,7 +602,7 @@ void Snapshots() {
               "The first search copies the graph and ends in its first tick");
         logs.clear();Begin({Choice(1)},3,1);r=Tick();
         Check(r.status==Status::Found&&r.steps==2&&!logged("CHAT_ROUTE_SNAPSHOT")&&logged("graph=reused"),"The next search reuses the copy and ends in its first tick");
-        Check(criteria==0&&areaChecks==2&&filterInits==1,"Without a criterion, eps.xle is never asked; eps.xlf once per edge for the graph's lifetime");
+        Check(criteria==0&&areaChecks==2&&filterInits==1,"Without a criterion, env.rox is never asked; env.roy once per edge for the graph's lifetime");
         chat_route::Clear();Check(handles.size()==2,"Clear keeps the copy: the graph and the private ens");
         f.owner.stopped=true;chat_route::Clear();Check(handles.empty(),"The module's stop releases every root");}
     // A replaced graph object is read again; a replacement during a search ends it.
@@ -614,12 +614,12 @@ void Snapshots() {
         chat_route::SetTickBudget(0);world=World{};auto a3=Vertex(1),dest3=Vertex(2);for(int i=0;i<200;++i)Edge(a3,Vertex(1000+i));Edge(a3,dest3);
         Begin({Choice(1)},2,1);Check(Tick().status==Status::Pending,"Sliced: the copy takes several ticks");
         world=World{};Vertex(1);Check(Tick().status==Status::Unreachable,"A graph replaced during the search ends it, as in r111");}
-    // eps.xle is asked again by every search (the character changes); eps.xlf is not.
+    // env.rox is asked again by every search (the character changes); env.roy is not.
     {Fixture f;auto a=Vertex(1),b=Vertex(2),c=Vertex(3),dest=Vertex(4);auto locked=Edge(a,dest,true,true,32,"Qf=7");Edge(a,b);Edge(b,c);Edge(c,dest);
         Begin({Choice(1)},4,1);auto r=f.Finish();
-        Check(r.steps==1&&criteria==1&&areaChecks==3,"Only the edge with a criterion asks eps.xle");
+        Check(r.steps==1&&criteria==1&&areaChecks==3,"Only the edge with a criterion asks env.rox");
         Begin({Choice(1)},4,1);r=f.Finish();
-        Check(r.steps==1&&criteria==2&&areaChecks==3,"The next search asks eps.xle again, eps.xlf no more");
+        Check(r.steps==1&&criteria==2&&areaChecks==3,"The next search asks env.rox again, env.roy no more");
         edgeInfo[locked].allowed=false;
         Begin({Choice(1)},4,1);r=f.Finish();
         Check(r.steps==3&&criteria==3,"A character who no longer meets the criterion walks around");}
@@ -870,7 +870,7 @@ void WorldSuites(const route_fixture::World& source, const Sizes& sizes, uint64_
         do { actual = Tick(); ++tickCount; } while (actual.status == Status::Pending);
         newTimes.Add(Ms(std::chrono::steady_clock::now() - start));
         newCriteria += static_cast<size_t>(criteria); newAreas += static_cast<size_t>(areaChecks);
-        Check(criteriaFree == 0, "eps.xle is only asked about an edge whose first transition has a criterion" + where);
+        Check(criteriaFree == 0, "env.rox is only asked about an edge whose first transition has a criterion" + where);
         const auto snapshotLine = LogLine("CHAT_ROUTE_SNAPSHOT");
         if (!snapshotLine.empty()) readTimes.Add(std::stod(Value(snapshotLine, "buildMs")));
         else ++ticks[std::min(tickCount, 9)];
@@ -932,8 +932,8 @@ void WorldSuites(const route_fixture::World& source, const Sizes& sizes, uint64_
     std::cout << name << source.Vertices() << " vertices, " << source.edges.size() << " edges laid out in the fake runtime in " << Ms(loadTime) << " ms\n";
     std::cout << name << "r111 equivalence through the fake runtime: " << cases << " cases (" << found << " found), " << slicedTicks << " ticks for "
               << sizes.slicedCases << " cases sliced to the minimum; " << sizes.shortcutCases << " shortcut cases (" << taken << " take one) match the brute force\n";
-    std::cout << name << "native filter calls, r111: eps.xle " << legacyCriteria << ", eps.xlf " << legacyAreas << "; r112: eps.xle " << newCriteria
-              << ", eps.xlf " << newAreas << " (kept per graph)\n";
+    std::cout << name << "native filter calls, r111: env.rox " << legacyCriteria << ", env.roy " << legacyAreas << "; r112: env.rox " << newCriteria
+              << ", env.roy " << newAreas << " (kept per graph)\n";
     std::cout << name << "graph copy: " << readTimes.Text() << "; planning r111 (2 ms slices): " << legacyTimes.Text()
               << "; planning r112: " << newTimes.Text() << "; ticks per search once copied:";
     for (const auto& [count, n] : ticks) std::cout << ' ' << count << ':' << n;

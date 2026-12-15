@@ -30,7 +30,7 @@ struct Object {
 };
 struct MethodInfo { std::string name; uintptr_t rva; };
 struct NativeFailure {};
-MethodInfo start{"rtk", 0x267D820}, advance{"rum", 0x267E9F0}, next{"ruh", 0x267DFD0},
+MethodInfo start{"mct", 0x26BA040}, advance{"mdu", 0x26BAFB0}, next{"mdp", 0x26BA7F0},
     lookup{"TryGetValue", 0};
 std::map<std::string, Type> classes;
 std::vector<std::unique_ptr<Object>> objects;
@@ -67,7 +67,7 @@ template<class T> void Put(Obj object, size_t offset, T value) {
 }
 Obj Box(bool value) { auto result = Make("Boolean"); Get(result).boolean = value; return result; }
 Obj Route(int destination) {
-    auto route = Make("epw"), list = Make("List"); Get(route).destination = destination;
+    auto route = Make("enz"), list = Make("List"); Get(route).destination = destination;
     Put(route, 0x20, list); Put(list, 0x18, 3); return route;
 }
 Obj Dictionary() { return Read<Obj>(activeBehavior, 0x18); }
@@ -75,7 +75,7 @@ void Dispatch(Obj route) {
     hook(activeBehavior, activeEntity, speedArg, route, activeCallback, firstArg, secondArg, thirdArg, activeSpeed, callerMethod);
 }
 Obj NewState(Obj entity, Obj route, Obj callback) {
-    auto state = Make("yb"); Put(state, 0x28, entity); Put(state, 0x40, route); Put(state, 0x38, callback);
+    auto state = Make("xv"); Put(state, 0x28, entity); Put(state, 0x40, route); Put(state, 0x38, callback);
     Put(state, 0x20, stateRate); Put(state, 0x30, 0.0f); Put(state, 0x34, Get(route).destination);
     Put(state, 0x48, clockValue + (futureStart ? 1ULL : 0ULL)); return state;
 }
@@ -149,7 +149,7 @@ void Reset() {
     reenterOnStart = reenterOnCell = reenterOnEnd = sameRouteReentry = stall = false;
     allowDefer = true; holdDeferred = futureStart = false;
     clockValue = 10000; stateRate = 0.0025f;
-    activeBehavior = Make("yc"); activeEntity = Make("AnimatedEntity"); activeCallback = Make("Action"); activeSpeed = Make("EntitySpeed");
+    activeBehavior = Make("xw"); activeEntity = Make("AnimatedEntity"); activeCallback = Make("Action"); activeSpeed = Make("EntitySpeed");
     Put(activeBehavior, 0x18, Make("Dictionary"));
     Put(activeEntity, 0x210, entityId); Put(activeEntity, 0x330, 10); Put(activeEntity, 0xB4, 5); Put(activeEntity, 0xB8, 1.0f);
     activeRoute = Route(13); nestedRoute = Route(15); module->stopRequested = false;
@@ -162,9 +162,9 @@ uintptr_t gameBase = 0;
 Klass Api::Class(const char*, const char*, const char* name) const { return fake::Class(name); }
 Method Api::Find(Klass, const char* name, int argc) const {
     using namespace fake;
-    if (std::string(name) == "rtk" && argc == 8) return &start;
-    if (std::string(name) == "rum" && argc == 1) return &advance;
-    if (std::string(name) == "ruh" && argc == 1) return &next;
+    if (std::string(name) == "mct" && argc == 8) return &start;
+    if (std::string(name) == "mdu" && argc == 1) return &advance;
+    if (std::string(name) == "mdp" && argc == 1) return &next;
     Check(std::string(name) == "TryGetValue" && argc == 2, "Unexpected reflection lookup"); return &lookup;
 }
 void* Api::Native(Method method, uintptr_t rva) const {
@@ -174,7 +174,7 @@ void* Api::Native(Method method, uintptr_t rva) const {
     Check(rva == next.rva, "Unexpected native target"); return reinterpret_cast<void*>(Next);
 }
 void* Api::NativeAt(uintptr_t rva) const {
-    fake::Check(rva == 0x26783C0, "Unexpected native clock RVA");
+    fake::Check(rva == 0x26B4430, "Unexpected native clock RVA");
     return reinterpret_cast<void*>(fake::Clock);
 }
 Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) const {
@@ -197,10 +197,10 @@ bool DeferInstantMovement(std::function<void()> finish) {
     return true;
 }
 void AddNativeHook(uintptr_t rva, void* replacement, void** original) {
-    if (rva == 0x267D820) {
+    if (rva == 0x26BA040) {
         fake::hook = reinterpret_cast<fake::StartFn>(replacement); *original = reinterpret_cast<void*>(fake::Original);
     } else {
-        fake::Check(rva == 0x267DFD0, "Unexpected jump hook target");
+        fake::Check(rva == 0x26BA7F0, "Unexpected jump hook target");
         fake::nextHook = reinterpret_cast<fake::NextFn>(replacement); *original = reinterpret_cast<void*>(fake::Next);
     }
 }

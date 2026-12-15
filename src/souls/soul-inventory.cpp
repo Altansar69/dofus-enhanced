@@ -15,7 +15,7 @@ constexpr short SoulStonePosition = 31;
 constexpr short BagPosition = 63;
 constexpr int MaxInventoryEntries = 32768;
 constexpr std::array<const char*, 9> DependencyNames{
-    "fpd", "fos", "for", "fpq", "fpk", "fqy", "ftj", "fmb", "fmu"
+    "fnb", "fmq", "fmp", "fno", "fni", "fow", "frh", "fjy", "fks"
 };
 struct Bridge {
     Module* owner = nullptr;
@@ -38,7 +38,7 @@ void Guard(Klass klass, const char* name, int argc, uintptr_t rva) {
 }
 bool Available(Obj service) {
     return service && module && !module->stopped && module->servicesReady &&
-           module->compositor.get() && module->FindService("fos") == service;
+           module->compositor.get() && module->FindService("fmq") == service;
 }
 Bridge& Bind(Obj service) {
     if (!Available(service)) throw std::runtime_error("Soul inventory session unavailable");
@@ -56,47 +56,47 @@ Bridge& Bind(Obj service) {
     next->owner = module;
     next->compositor.reset(module->compositor.get());
     next->dependencies = std::move(dependencies);
-    const auto serviceClass = api.Class("Core.dll", "", "fgn");
+    const auto serviceClass = api.Class("Core.dll", "", "fek");
     if (!Instance(service, serviceClass)) throw std::runtime_error("Unsupported inventory implementation");
-    Guard(serviceClass, "befn", 0, 0x138DC60);
+    Guard(serviceClass, "yhu", 0, 0x1394B60);
     const auto inventory = api.Class("Core.dll", "Core.UILogic.Inventory", "Inventory");
     Guard(inventory, "get_content", 0, 0x6702A0);
-    Guard(inventory, "GetItem", 1, 0x2B49C10);
-    next->itemClass = api.Class("Core.dll", "", "me");
+    Guard(inventory, "GetItem", 1, 0x2B7E880);
+    next->itemClass = api.Class("Core.dll", "", "mc");
     next->maskClass = api.Class("Core.dll", "Core.UILogic.Inventory", "ItemMasks");
-    Guard(next->itemClass, "nff", 0, 0x29A4510);
-    Guard(next->itemClass, "nfg", 0, 0xF29740);
-    Guard(next->itemClass, "nfh", 0, 0x89A680);
-    Guard(next->itemClass, "ngz", 0, 0x29A5330);
-    Guard(next->itemClass, "nfu", 0, 0x29A4AF0);
-    Guard(next->itemClass, "nhg", 1, 0x29A5B40);
-    Guard(next->itemClass, "ngv", 0, 0x29A5230);
-    Guard(api.Class("Core.dll", "", "ms"), "oty", 0, 0x2C2F020);
+    Guard(next->itemClass, "htg", 0, 0x2B0B8B0);
+    Guard(next->itemClass, "hth", 0, 0xF30640);
+    Guard(next->itemClass, "hti", 0, 0x8A1C30);
+    Guard(next->itemClass, "hva", 0, 0x2B0C6F0);
+    Guard(next->itemClass, "htv", 0, 0x2B0BE90);
+    Guard(next->itemClass, "hvh", 1, 0x2B0CF00);
+    Guard(next->itemClass, "huw", 0, 0x2B0C5F0);
+    Guard(api.Class("Core.dll", "", "mq"), "jhv", 0, 0x2C6B570);
     next->equipmentClass = api.Class("Core.dll", "Core.UILogic.Inventory.Behaviours", "EquipmentBehavior");
-    Guard(next->equipmentClass, ".ctor", 8, 0x2BECA70);
-    Guard(next->equipmentClass, "EquipItem", 1, 0x2BEAFB0);
+    Guard(next->equipmentClass, ".ctor", 8, 0x2C216E0);
+    Guard(next->equipmentClass, "EquipItem", 1, 0x2C1FC20);
     bridge = std::move(next);
     return *bridge;
 }
 uint64_t ItemUid(Obj item) {
-    return static_cast<uint32_t>(api.Value<int32_t>(api.Call(item, "nff")));
+    return static_cast<uint32_t>(api.Value<int32_t>(api.Call(item, "htg")));
 }
 bool Stone(Bridge& state, Obj item, int* id = nullptr) {
     if (!Instance(item, state.itemClass)) return false;
-    const auto genericId = api.Value<int>(api.Call(item, "nfg"));
-    if (!RegularStone(genericId) || api.Value<uint32_t>(api.Call(item, "nfu")) != 83) return false;
+    const auto genericId = api.Value<int>(api.Call(item, "hth"));
+    if (!RegularStone(genericId) || api.Value<uint32_t>(api.Call(item, "htv")) != 83) return false;
     if (id) *id = genericId;
     return true;
 }
 bool Criteria(Bridge& state, Obj item) {
-    Ref criteria(api.Call(item, "nhg", {state.dependencies[8].get()}));
+    Ref criteria(api.Call(item, "hvh", {state.dependencies[8].get()}));
     // nan is the native equipment criterion (including instance overrides).
     // ohr checks visibility and is deliberately not used here.
-    return !criteria.get() || api.Value<bool>(api.Call(criteria.get(), "oty"));
+    return !criteria.get() || api.Value<bool>(api.Call(criteria.get(), "jhv"));
 }
 bool Pending(Bridge& state, int equippedGenericId = 0) {
-    // fgn.befj is a native equipment-chat notification flag, not a request
-    // lock: fgl.beed leaves it set for consumable31 and backpack63 updates.
+    // fek.yhq is a native equipment-chat notification flag, not a request
+    // lock: fei.ygf leaves it set for consumable31 and backpack63 updates.
     // Track only our own equipment request, and never modify that native flag.
     if (equippedGenericId == state.requestedGenericId || GetTickCount64() >= state.requestUntil) {
         state.requestedGenericId = 0;
@@ -113,7 +113,7 @@ InventorySnapshot ReadInventory(Obj service) {
     InventorySnapshot snapshot;
     try {
         auto& state = Bind(service);
-        Ref inventory(api.Call(service, "befn"));
+        Ref inventory(api.Call(service, "yhu"));
         Ref contents(api.Call(inventory.get(), "get_content"));
         const auto expectedCount = api.Value<int>(api.Call(contents.get(), "get_Count"));
         if (expectedCount < 0 || expectedCount > MaxInventoryEntries)
@@ -130,10 +130,10 @@ InventorySnapshot ReadInventory(Obj service) {
             if (!Instance(mask.get(), state.maskClass)) throw std::runtime_error("Invalid inventory entry");
             Ref item(api.Field(mask.get(), "item"));
             if (!Instance(item.get(), state.itemClass)) continue;
-            const auto position = api.Value<short>(api.Call(item.get(), "ngz"));
+            const auto position = api.Value<short>(api.Call(item.get(), "hva"));
             if (position != SoulStonePosition && position != BagPosition) continue;
             const auto uid = ItemUid(item.get());
-            const auto quantity = api.Value<int>(api.Call(item.get(), "nfh"));
+            const auto quantity = api.Value<int>(api.Call(item.get(), "hti"));
             if (position == SoulStonePosition) {
                 if (!uid || quantity <= 0 || snapshot.equippedItem)
                     throw std::runtime_error("Invalid or ambiguous equipped consumable");
@@ -142,9 +142,9 @@ InventorySnapshot ReadInventory(Obj service) {
                 // Read the primary object's position rather than bdrm's view slot.
                 snapshot.equippedItem = std::make_shared<Ref>(item.get());
                 equippedUid = uid;
-                equippedId = api.Value<int>(api.Call(item.get(), "nfg"));
+                equippedId = api.Value<int>(api.Call(item.get(), "hth"));
                 if (Stone(state, item.get())) snapshot.equippedGenericId = equippedId;
-                Ref name(api.Call(item.get(), "ngv"));
+                Ref name(api.Call(item.get(), "huw"));
                 snapshot.equippedName = api.String(name.get());
                 continue;
             }
@@ -157,15 +157,15 @@ InventorySnapshot ReadInventory(Obj service) {
         api.Call(iterator.get(), "Dispose");
         if (count != expectedCount || api.Value<int>(api.Call(contents.get(), "get_Count")) != expectedCount ||
             !Available(service) || module != state.owner || module->compositor.get() != state.compositor.get() ||
-            api.Call(service, "befn") != inventory.get() || api.Call(inventory.get(), "get_content") != contents.get())
+            api.Call(service, "yhu") != inventory.get() || api.Call(inventory.get(), "get_content") != contents.get())
             throw std::runtime_error("Inventory changed during read");
         if (snapshot.equippedItem) {
             auto nativeUid = std::bit_cast<int32_t>(static_cast<uint32_t>(equippedUid));
             const auto equipped = snapshot.equippedItem->get();
             if (api.Call(inventory.get(), "GetItem", {&nativeUid}) != equipped ||
-                ItemUid(equipped) != equippedUid || api.Value<int>(api.Call(equipped, "nfg")) != equippedId ||
-                api.Value<short>(api.Call(equipped, "ngz")) != SoulStonePosition ||
-                api.Value<int>(api.Call(equipped, "nfh")) <= 0)
+                ItemUid(equipped) != equippedUid || api.Value<int>(api.Call(equipped, "hth")) != equippedId ||
+                api.Value<short>(api.Call(equipped, "hva")) != SoulStonePosition ||
+                api.Value<int>(api.Call(equipped, "hti")) <= 0)
                 throw std::runtime_error("Equipped consumable changed during read");
         }
         snapshot.equipmentPending = Pending(state, snapshot.equippedGenericId);
@@ -188,13 +188,13 @@ bool EquipExactStone(Obj service, uint64_t uid, int genericId) {
         if (!current.complete || current.equipmentPending || current.equippedGenericId == genericId) return false;
         auto& state = Bind(service);
         if (Pending(state)) return false;
-        Ref inventory(api.Call(service, "befn"));
+        Ref inventory(api.Call(service, "yhu"));
         auto nativeUid = std::bit_cast<int32_t>(static_cast<uint32_t>(uid));
         Ref item(api.Call(inventory.get(), "GetItem", {&nativeUid}));
         int foundId = 0;
         if (!Stone(state, item.get(), &foundId) || foundId != genericId || ItemUid(item.get()) != uid ||
-            api.Value<short>(api.Call(item.get(), "ngz")) != BagPosition ||
-            api.Value<int>(api.Call(item.get(), "nfh")) <= 0 || !Criteria(state, item.get())) return false;
+            api.Value<short>(api.Call(item.get(), "hva")) != BagPosition ||
+            api.Value<int>(api.Call(item.get(), "hti")) <= 0 || !Criteria(state, item.get())) return false;
         if (!state.equipment.get()) {
             const auto& d = state.dependencies;
             state.equipment.reset(api.New(state.equipmentClass, {
@@ -203,7 +203,7 @@ bool EquipExactStone(Obj service, uint64_t uid, int genericId) {
         }
         if (!Available(service) || module != state.owner ||
             module->compositor.get() != state.compositor.get() || Pending(state) ||
-            api.Call(service, "befn") != inventory.get() ||
+            api.Call(service, "yhu") != inventory.get() ||
             api.Call(inventory.get(), "GetItem", {&nativeUid}) != item.get()) return false;
         // Gate before dispatch, which may synchronously reenter the panel/menu.
         // Confirmation may have a different UID when the server splits a stack.

@@ -9,18 +9,18 @@ void* itemTypeField{};
 }
 void InstallIcons() {
     if (load) return;
-    addresses = api.Class("Core.dll", "", "sf");
+    addresses = api.Class("Core.dll", "", "rz");
     constexpr const char* assembly = "Ankama.AddressableUtility.Runtime.dll";
     constexpr const char* space = "Ankama.AddressableUtilities.Runtime";
     entry = api.Class(assembly, space, "AddressableEntry");
     entryType = api.Class(assembly, space, "AddressableEntryType");
-    itemTypeField = api.class_get_field_from_name(addresses, "dgjg");
-    // me.mrz constructs the normal item image using rz's entry type at 0x60.
+    itemTypeField = api.class_get_field_from_name(addresses, "bmlk");
+    // mc.hgq constructs the normal item image using rz's entry type at 0x60.
     if (!itemTypeField || api.field_get_offset(itemTypeField) != 0x60)
         throw std::runtime_error("Resource item icon catalog layout mismatch");
-    initialize = api.FindVerified(addresses, "qjn", 0, 0x1B44080);
+    initialize = api.FindVerified(addresses, "kvn", 0, 0x1CC3960);
     construct = api.FindVerified(entry, ".ctor", 2, 0x6705B0);
-    load = api.FindVerified(api.Class("Core.dll", "", "pv"), "phz", 7, 0x2D8E5B0);
+    load = api.FindVerified(api.Class("Core.dll", "", "pq"), "jvp", 7, 0x2EF6390);
 }
 managed::Obj IconAddress(void* typeField,int iconId) {
     if (!load || iconId <= 0) throw std::runtime_error("Invalid resource icon");

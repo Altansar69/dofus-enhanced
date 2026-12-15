@@ -64,8 +64,8 @@ Api api{};
 Klass Api::Class(const char*, const char*, const char* name) const { return fake::Type(name); }
 Method Api::Find(Klass klass, const char* name, int argc) const {
     static const std::map<std::string, uintptr_t> rvas = {
-        {"bbcp", 0x19D05F0}, {"bbcq", 0x19D0680}, {"bazl", 0x19CB650},
-        {"bazw", 0x19CBB00}, {"vxf", 0x27A66E0}, {"rry", 0x2655F50}
+        {"vgc", 0x19C2550}, {"vgd", 0x19C25E0}, {"vcy", 0x19B2DA0},
+        {"vdj", 0x19B3250}, {"qdr", 0x27E6980}, {"mbe", 0x26A7540}
     };
     auto item = std::make_unique<fake::MethodInfo>(fake::MethodInfo{
         static_cast<fake::Class*>(klass), name, argc, rvas.at(name)});
@@ -90,20 +90,20 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) cons
     const auto& m = *static_cast<const fake::MethodInfo*>(method);
     fake::Check(static_cast<int>(args.size()) == m.argc, "Incorrect appearance managed arity");
     auto& object = fake::Get(self); const std::vector<void*> values(args);
-    if (m.name == "bbcp") {
+    if (m.name == "vgc") {
         if (fake::throwOnList) throw std::runtime_error("Synthetic roster failure");
         auto list = fake::Make("List"); fake::Get(list).items = object.items;
         fake::Get(list).countOverride = object.countOverride; return list;
     }
-    if (m.name == "bazl") return fake::Box(object.number);
-    if (m.name == "bazw") return fake::Box((object.flags & *static_cast<int*>(values[0])) != 0);
-    if (m.name == "bbcq" || m.name == "vxf") {
+    if (m.name == "vcy") return fake::Box(object.number);
+    if (m.name == "vdj") return fake::Box((object.flags & *static_cast<int*>(values[0])) != 0);
+    if (m.name == "vgd" || m.name == "qdr") {
         auto id = *static_cast<int64_t*>(values[0]); auto found = object.byId.find(id);
         Obj result = found == object.byId.end() ? nullptr : found->second;
-        if (m.name == "vxf") return result;
+        if (m.name == "qdr") return result;
         *static_cast<Obj*>(values[1]) = result; return fake::Box(result != nullptr);
     }
-    if (m.name == "rry") {
+    if (m.name == "mbe") {
         fake::refreshes.push_back(self);
         if (fake::onRefresh) fake::onRefresh(self);
         return nullptr;
@@ -124,8 +124,8 @@ struct Fixture {
     Fixture() {
         refreshes.clear(); logs.clear(); onRefresh = {}; onItem = {}; throwOnList = false;
         module = &state; state.servicesReady = true;
-        fight = Make("fzl"); context = Make("gal"); fighters = Make("exu");
-        rendered = Make("gaf"); registry = Make("edh"); creature = Make("eze"); services = Make("fsm");
+        fight = Make("fxe"); context = Make("fyd"); fighters = Make("evy");
+        rendered = Make("fxy"); registry = Make("ebo"); creature = Make("exi"); services = Make("fql");
         Put(fight, 0x18, context); Put(fight, 0xB0, true);
         Put(context, 0x58, fighters); Put(context, 0x68, rendered);
         Put(rendered, 0x150, registry); Put(rendered, 0x20, services); Put(creature, 0x10, services);
@@ -180,7 +180,7 @@ void SnapshotAndRevalidation() {
     };
     RefreshCombatAppearance(); Check(refreshes == std::vector<Obj>{first}, "Snapshot/reentrancy protection failed");
     onRefresh = {}; refreshes.clear();
-    onItem = [&] { Put(f.fight, 0x18, Make("gal")); };
+    onItem = [&] { Put(f.fight, 0x18, Make("fyd")); };
     RefreshCombatAppearance(); Check(refreshes.empty(), "Changed fight context refreshed old roots");
 }
 void BoundsAndErrors() {

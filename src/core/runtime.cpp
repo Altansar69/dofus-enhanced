@@ -195,11 +195,11 @@ void Api::WaitForInitialization() const {
     // saved binary. domain_get is a lazy allocator and cannot serve as a probe.
     // On another client: the same two, derived from the il2cpp_init export.
     if (!translation) {
-        NativeAt(0x580330);
-        NativeAt(0x58142E);
+        NativeAt(0x57FD70);
+        NativeAt(0x580E6E);
     } else if (!translation->initCount || !translation->initLock) throw std::runtime_error("Runtime initialization probe unavailable");
-    const auto count = reinterpret_cast<volatile const LONG*>(gameBase + (translation ? translation->initCount : 0x6AB2630));
-    const auto lock = reinterpret_cast<volatile const LONG*>(gameBase + (translation ? translation->initLock : 0x6AB25E0));
+    const auto count = reinterpret_cast<volatile const LONG*>(gameBase + (translation ? translation->initCount : 0x6AD7410));
+    const auto lock = reinterpret_cast<volatile const LONG*>(gameBase + (translation ? translation->initLock : 0x6AD73C0));
     const auto deadline = GetTickCount64() + 180000;
     while (*count <= 0 || *lock != 0) {
         if (GetTickCount64() >= deadline) throw std::runtime_error("IL2CPP initialization did not complete within three minutes");
@@ -209,7 +209,7 @@ void Api::WaitForInitialization() const {
 void Api::SelfTest() const {
     // A class every client declares under its own name when the pinned one is not there.
     const char* const space = translation ? "Core.Engine.Compositor" : "";
-    const char* const expected = translation ? "Compositor" : "eze";
+    const char* const expected = translation ? "Compositor" : "exi";
     auto klass = Class("Core.dll", space, expected);
     auto reflected = type_get_object(class_get_type(klass));
     if (!reflected) throw std::runtime_error("Reflection type is unavailable");

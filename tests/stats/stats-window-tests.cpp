@@ -215,7 +215,7 @@ Obj Invoke(Method method, Obj self, std::initializer_list<void*> arguments) {
     if (m.name == "get_contentContainer") return obj.fields.at("content");
     if (m.name == "Init") {
         Check(args[0] == dependencies && !Panel(self), "Init with the native dependencies, before the window is attached");
-        for (const auto* key : {"yta", "ytc", "yte", "ytg"}) {
+        for (const auto* key : {"swo", "swq", "sws", "swu"}) {
             const auto event = Get(input).fields.at(key);
             for (const auto* field : {"m_elementDraggers", "m_resizerList"})
                 for (const auto target : Get(obj.fields.at(field)).children) {
@@ -262,13 +262,13 @@ Obj Invoke(Method method, Obj self, std::initializer_list<void*> arguments) {
     if (m.name == "get_isOn") return Box(obj.enums["isOn"] != 0);
     if (m.name == "SetValueWithoutNotify") { obj.enums["isOn"] = *static_cast<bool*>(args[0]) ? 1 : 0; return nullptr; }
     if (m.name == "set_canBeOpened") { obj.enums[m.name] = *static_cast<bool*>(args[0]) ? 1 : 0; return nullptr; }
-    // SectionHeader.set_isOpen (0x17CBD70) keeps the previous state unless canBeOpened is on; both are off after the constructor.
+    // SectionHeader.set_isOpen (0x17C7550) keeps the previous state unless canBeOpened is on; both are off after the constructor.
     if (m.name == "set_isOpen") { if (obj.enums["set_canBeOpened"] == 1) obj.enums[m.name] = *static_cast<bool*>(args[0]) ? 1 : 0; return nullptr; }
     if (m.name == "AddSubContent") { Add(obj.fields.at("content"), args[0]); return nullptr; }
     // The session's native dependencies and input events.
-    if (m.name == "bghz") return obj.fields.at("cached");
-    if (m.name == "bghv") return input;
-    if (m.name == "yta" || m.name == "ytc" || m.name == "yte" || m.name == "ytg") return obj.fields.at(m.name);
+    if (m.name == "bakd") return obj.fields.at("cached");
+    if (m.name == "bajz") return input;
+    if (m.name == "swo" || m.name == "swq" || m.name == "sws" || m.name == "swu") return obj.fields.at(m.name);
     if (m.name == "get_Target") return obj.fields.at("target");
     if (m.name == "UnSubscribe") {
         auto& callbacks = Get(obj.fields.at("m_input")).children;
@@ -284,50 +284,50 @@ Obj Invoke(Method method, Obj self, std::initializer_list<void*> arguments) {
 // The exact contracts the window, the tool menus and the native clicks check.
 struct Contract { const char* owner; const char* name; int count; };
 const std::map<uintptr_t, Contract> Contracts = {
-    {0x179F8C0, {"DofusTab", ".ctor", 0}}, {0x17A0200, {"DofusTab", "set_text", 1}}, {0x17A0060, {"DofusTab", "set_size", 1}},
-    {0x179FAD0, {"DofusTab", "set_fontCase", 1}}, {0x179FA50, {"DofusTab", "get_isOn", 0}}, {0x179E470, {"DofusTab", "SetValueWithoutNotify", 1}},
-    {0x179A030, {"DofusButtonCustom", ".ctor", 0}}, {0x179A9D0, {"DofusButtonCustom", "set_icon", 1}}, {0x179AFE0, {"DofusButtonCustom", "set_text", 1}},
-    {0x179AC00, {"DofusButtonCustom", "set_mainStyle", 1}}, {0x179AD20, {"DofusButtonCustom", "set_size", 1}}, {0x179ADF0, {"DofusButtonCustom", "set_status", 1}},
-    {0x17CB980, {"SectionHeader", ".ctor", 5}}, {0x17B9000, {"SectionHeader", "set_title", 1}}, {0x17CBC80, {"SectionHeader", "set_icon", 1}},
-    {0x17CBD70, {"SectionHeader", "set_isOpen", 1}}, {0x17CBB10, {"SectionHeader", "set_canBeOpened", 1}}, {0x17C9DB0, {"SectionHeader", "AddSubContent", 1}},
-    {0x17984D0, {"Divider", ".ctor", 0}}, {0x1798680, {"Divider", "set_componentStyle", 1}}, {0x1798A20, {"Divider", "set_orientation", 1}},
-    {0x163F0A0, {"ResizableWindow", "set_headerShowCloseButton", 1}},
-    {0x50EDA80, {"VisualElement", ".ctor", 0}}, {0x50D84A0, {"VisualElement", "Add", 1}}, {0x50E05A0, {"VisualElement", "RemoveFromHierarchy", 0}},
-    {0x50D92B0, {"VisualElement", "BringToFront", 0}}, {0x50EFB50, {"VisualElement", "get_parent", 0}}, {0x50EFB40, {"VisualElement", "get_panel", 0}},
-    {0x50EFE70, {"VisualElement", "get_style", 0}}, {0x50EFCB0, {"VisualElement", "get_resolvedStyle", 0}}, {0x50F2040, {"VisualElement", "set_name", 1}},
-    {0x50F2480, {"VisualElement", "set_tooltip", 1}}, {0x50EE8C0, {"VisualElement", "get_enabledInHierarchy", 0}},
-    {0x52220F0, {"Label", ".ctor", 0}}, {0x51442F0, {"TextElement", "set_text", 1}}, {0x5143D50, {"TextElement", "set_enableRichText", 1}},
-    {0x50D2E30, {"ResolvedStyleAccess", "get_width", 0}}, {0x218E790, {"InputCustomEvent", "UnSubscribe", 1}},
-    {0x50C9C40, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_display", 0}}, {0x50CC1C0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_display", 1}},
-    {0x50C9D90, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_flexDirection", 0}}, {0x50CC450, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_flexDirection", 1}},
-    {0x50C9630, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_alignItems", 0}}, {0x50CB240, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_alignItems", 1}},
-    {0x50C9F50, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_justifyContent", 0}}, {0x50CC7D0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_justifyContent", 1}},
-    {0x50C9E40, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_flexWrap", 0}}, {0x50CC620, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_flexWrap", 1}},
-    {0x50CB080, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_whiteSpace", 0}}, {0x50CED40, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_whiteSpace", 1}},
-    {0x50CAD80, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_unityTextAlign", 0}}, {0x50CE8A0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_unityTextAlign", 1}},
-    {0x50CA400, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_position", 0}}, {0x50CD280, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_position", 1}},
-    {0x50C9E20, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_flexGrow", 0}}, {0x50CC500, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_flexGrow", 1}},
-    {0x50C9E30, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_flexShrink", 0}}, {0x50CC590, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_flexShrink", 1}},
-    {0x50C9ED0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_fontSize", 0}}, {0x50CC6D0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_fontSize", 1}},
-    {0x50C9BA0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_color", 0}}, {0x50CBFA0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_color", 1}},
-    {0x50CB110, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_width", 0}}, {0x50CEDC0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_width", 1}},
-    {0x50CA220, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_minWidth", 0}}, {0x50CCDE0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_minWidth", 1}},
-    {0x50CA1E0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_minHeight", 0}}, {0x50CCD40, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_minHeight", 1}},
-    {0x50CA340, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_paddingLeft", 0}}, {0x50CD0A0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_paddingLeft", 1}},
-    {0x50CA380, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_paddingRight", 0}}, {0x50CD140, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_paddingRight", 1}},
-    {0x50CA3C0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_paddingTop", 0}}, {0x50CD1E0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_paddingTop", 1}},
-    {0x50CA300, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_paddingBottom", 0}}, {0x50CD000, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_paddingBottom", 1}},
+    {0x179B0A0, {"DofusTab", ".ctor", 0}}, {0x179B9E0, {"DofusTab", "set_text", 1}}, {0x179B840, {"DofusTab", "set_size", 1}},
+    {0x179B2B0, {"DofusTab", "set_fontCase", 1}}, {0x179B230, {"DofusTab", "get_isOn", 0}}, {0x1799C50, {"DofusTab", "SetValueWithoutNotify", 1}},
+    {0x1795810, {"DofusButtonCustom", ".ctor", 0}}, {0x17961B0, {"DofusButtonCustom", "set_icon", 1}}, {0x17967C0, {"DofusButtonCustom", "set_text", 1}},
+    {0x17963E0, {"DofusButtonCustom", "set_mainStyle", 1}}, {0x1796500, {"DofusButtonCustom", "set_size", 1}}, {0x17965D0, {"DofusButtonCustom", "set_status", 1}},
+    {0x17C7160, {"SectionHeader", ".ctor", 5}}, {0x17B47E0, {"SectionHeader", "set_title", 1}}, {0x17C7460, {"SectionHeader", "set_icon", 1}},
+    {0x17C7550, {"SectionHeader", "set_isOpen", 1}}, {0x17C72F0, {"SectionHeader", "set_canBeOpened", 1}}, {0x17C5590, {"SectionHeader", "AddSubContent", 1}},
+    {0x1793CB0, {"Divider", ".ctor", 0}}, {0x1793E60, {"Divider", "set_componentStyle", 1}}, {0x1794200, {"Divider", "set_orientation", 1}},
+    {0x1646680, {"ResizableWindow", "set_headerShowCloseButton", 1}},
+    {0x5111040, {"VisualElement", ".ctor", 0}}, {0x50FBA60, {"VisualElement", "Add", 1}}, {0x5103B60, {"VisualElement", "RemoveFromHierarchy", 0}},
+    {0x50FC870, {"VisualElement", "BringToFront", 0}}, {0x5113110, {"VisualElement", "get_parent", 0}}, {0x5113100, {"VisualElement", "get_panel", 0}},
+    {0x5113430, {"VisualElement", "get_style", 0}}, {0x5113270, {"VisualElement", "get_resolvedStyle", 0}}, {0x5115600, {"VisualElement", "set_name", 1}},
+    {0x5115A40, {"VisualElement", "set_tooltip", 1}}, {0x5111E80, {"VisualElement", "get_enabledInHierarchy", 0}},
+    {0x52456B0, {"Label", ".ctor", 0}}, {0x51678B0, {"TextElement", "set_text", 1}}, {0x5167310, {"TextElement", "set_enableRichText", 1}},
+    {0x50F63F0, {"ResolvedStyleAccess", "get_width", 0}}, {0x218A810, {"InputCustomEvent", "UnSubscribe", 1}},
+    {0x50ED200, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_display", 0}}, {0x50EF780, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_display", 1}},
+    {0x50ED350, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_flexDirection", 0}}, {0x50EFA10, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_flexDirection", 1}},
+    {0x50ECBF0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_alignItems", 0}}, {0x50EE800, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_alignItems", 1}},
+    {0x50ED510, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_justifyContent", 0}}, {0x50EFD90, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_justifyContent", 1}},
+    {0x50ED400, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_flexWrap", 0}}, {0x50EFBE0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_flexWrap", 1}},
+    {0x50EE640, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_whiteSpace", 0}}, {0x50F2300, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_whiteSpace", 1}},
+    {0x50EE340, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_unityTextAlign", 0}}, {0x50F1E60, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_unityTextAlign", 1}},
+    {0x50ED9C0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_position", 0}}, {0x50F0840, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_position", 1}},
+    {0x50ED3E0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_flexGrow", 0}}, {0x50EFAC0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_flexGrow", 1}},
+    {0x50ED3F0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_flexShrink", 0}}, {0x50EFB50, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_flexShrink", 1}},
+    {0x50ED490, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_fontSize", 0}}, {0x50EFC90, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_fontSize", 1}},
+    {0x50ED160, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_color", 0}}, {0x50EF560, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_color", 1}},
+    {0x50EE6D0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_width", 0}}, {0x50F2380, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_width", 1}},
+    {0x50ED7E0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_minWidth", 0}}, {0x50F03A0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_minWidth", 1}},
+    {0x50ED7A0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_minHeight", 0}}, {0x50F0300, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_minHeight", 1}},
+    {0x50ED900, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_paddingLeft", 0}}, {0x50F0660, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_paddingLeft", 1}},
+    {0x50ED940, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_paddingRight", 0}}, {0x50F0700, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_paddingRight", 1}},
+    {0x50ED980, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_paddingTop", 0}}, {0x50F07A0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_paddingTop", 1}},
+    {0x50ED8C0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.get_paddingBottom", 0}}, {0x50F05C0, {"InlineStyleAccess", "UnityEngine.UIElements.IStyle.set_paddingBottom", 1}},
     // tools-ui.cpp and native-click.cpp.
-    {0x523B560, {"ScrollView", ".ctor", 0}}, {0x523B570, {"ScrollView", "get_contentContainer", 0}},
-    {0x173FEC0, {"DofusContextualMenu", "AppendTitle", 1}}, {0x173F600, {"DofusContextualMenu", "AppendSeparator", 0}},
-    {0x173EBC0, {"DofusContextualMenu", "AppendDefaultItem", 13}}, {0x173E330, {"DofusContextualMenu", "AppendCheckboxItem", 9}},
-    {0x173F1F0, {"DofusContextualMenu", "AppendRadioButtonItem", 12}},
-    {0x17407B0, {"DofusContextualMenu", "InsertItem", 2}}, {0x1740B50, {"DofusContextualMenu", "RemoveItemAt", 1}},
-    {0x516DF60, {"VisualElementExtensions", "AddManipulator", 2}}, {0x516F400, {"VisualElementExtensions", "RemoveManipulator", 2}},
-    {0x1610050, {"MagneticDragWindow", "SetHeaderSize", 1}}, {0x1850750, {"WidgetManager", "CreateHeaderSubMenu", 0}},
-    {0x1854A20, {"WidgetManager", "SetAllHeaderState", 1}},
-    {0x72DC90, {"Clickable", "get_active", 0}}, {0x5088FC0, {"Clickable", "ContainsPointer", 1}}, {0x3371DE0, {"Manipulator", "get_target", 0}},
-    {0x17B7C80, {"ExtendedClickable", "ProcessUpEvent", 3}}};
+    {0x525EB20, {"ScrollView", ".ctor", 0}}, {0x525EB30, {"ScrollView", "get_contentContainer", 0}},
+    {0x17474A0, {"DofusContextualMenu", "AppendTitle", 1}}, {0x1746BE0, {"DofusContextualMenu", "AppendSeparator", 0}},
+    {0x17461A0, {"DofusContextualMenu", "AppendDefaultItem", 13}}, {0x1745910, {"DofusContextualMenu", "AppendCheckboxItem", 9}},
+    {0x17467D0, {"DofusContextualMenu", "AppendRadioButtonItem", 12}},
+    {0x1747D90, {"DofusContextualMenu", "InsertItem", 2}}, {0x1748130, {"DofusContextualMenu", "RemoveItemAt", 1}},
+    {0x5191520, {"VisualElementExtensions", "AddManipulator", 2}}, {0x51929C0, {"VisualElementExtensions", "RemoveManipulator", 2}},
+    {0x1616DF0, {"MagneticDragWindow", "SetHeaderSize", 1}}, {0x184BF30, {"WidgetManager", "CreateHeaderSubMenu", 0}},
+    {0x1850200, {"WidgetManager", "SetAllHeaderState", 1}},
+    {0x72DEB0, {"Clickable", "get_active", 0}}, {0x50AC580, {"Clickable", "ContainsPointer", 1}}, {0x33947C0, {"Manipulator", "get_target", 0}},
+    {0x17B3460, {"ExtendedClickable", "ProcessUpEvent", 3}}};
 }
 
 namespace managed {
@@ -352,7 +352,7 @@ Method Api::FindVerified(Klass klass, const char* name, int count, uintptr_t rva
     return method;
 }
 void* Api::NativeAt(uintptr_t rva) const {
-    fake::Check(rva == 0x16BF1F0, "Only the drag flag's native helper");
+    fake::Check(rva == 0x16C67D0, "Only the drag flag's native helper");
     return reinterpret_cast<void*>(&fake::DragFlag);
 }
 Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) const { return fake::Invoke(method, self, args); }
@@ -416,20 +416,20 @@ void* Api::FieldAddress(Obj self, const char* name) const {
 Module* module = nullptr;
 Module::Module(std::filesystem::path) : features(nullptr), ui(nullptr) {}
 managed::Obj Module::FindService(const char* name) const {
-    if (std::string(name) == "fsc") return fake::contextService;
-    fake::Check(std::string(name) == "frw", std::string("Unexpected service ") + name);
+    if (std::string(name) == "fqb") return fake::contextService;
+    fake::Check(std::string(name) == "fpv", std::string("Unexpected service ") + name);
     return fake::dependencies;
 }
 void Module::Change(Settings value, bool) { settings = std::move(value); }
 void Log(const std::string& message) { fake::logs.push_back(message); }
 void AddHook(managed::Method method, uintptr_t rva, void* replacement, void** original) {
     const auto& m = *static_cast<const fake::MethodInfo*>(method);
-    if (rva == 0x17B7C80) {
+    if (rva == 0x17B3460) {
         fake::Check(m.name == "ProcessUpEvent" && m.count == 3, "The native button click hook");
         fake::clickHook = reinterpret_cast<fake::UpFn>(replacement); *original = reinterpret_cast<void*>(&fake::OriginalButtonUp); return;
     }
-    if (rva == 0x1850750) { fake::subMenuHook = reinterpret_cast<fake::SubMenuFn>(replacement); *original = reinterpret_cast<void*>(&fake::OriginalSubMenu); return; }
-    if (rva == 0x1854A20) { fake::allHeadersHook = reinterpret_cast<fake::AllFn>(replacement); *original = reinterpret_cast<void*>(&fake::OriginalAllHeaders); return; }
+    if (rva == 0x184BF30) { fake::subMenuHook = reinterpret_cast<fake::SubMenuFn>(replacement); *original = reinterpret_cast<void*>(&fake::OriginalSubMenu); return; }
+    if (rva == 0x1850200) { fake::allHeadersHook = reinterpret_cast<fake::AllFn>(replacement); *original = reinterpret_cast<void*>(&fake::OriginalAllHeaders); return; }
     throw std::runtime_error("Unexpected hook");
 }
 namespace soul {
@@ -566,7 +566,7 @@ bool Pick(const Menu& m, size_t row) {
     return menuCallback(Get(m.rows.at(row)).fields.at("m_callback"), view);
 }
 bool InputsReleased() {
-    for (const auto* key : {"yta", "ytc", "yte", "ytg"})
+    for (const auto* key : {"swo", "swq", "sws", "swu"})
         if (Get(Get(Get(input).fields.at(key)).fields.at("m_input")).children.size() != 1) return false;
     return true;
 }
@@ -582,7 +582,7 @@ void InstallAndTopBar() {
     for (const auto& [rva, contract] : Contracts) {
         const std::string owner = contract.owner;
         if (owner == "ScrollView" || owner == "DofusContextualMenu" || owner == "VisualElementExtensions" || owner == "WidgetManager" ||
-            owner == "Clickable" || owner == "Manipulator" || owner == "ExtendedClickable" || rva == 0x1610050 || rva == 0x50EE8C0) continue;
+            owner == "Clickable" || owner == "Manipulator" || owner == "ExtendedClickable" || rva == 0x1616DF0 || rva == 0x5111E80) continue;
         Check(verified.count(rva) && verified.at(rva) == owner + "." + contract.name, "The window checks " + owner + "." + contract.name);
     }
     Check(Shortcut() && !toolsUi::Visible("stats"), "The top-bar button « Statistiques » with the chart icon, the window closed");
@@ -890,9 +890,9 @@ int main() {
         module = &owner;
         owner.ready = owner.servicesReady = true;
         owner.cached.reset(Make("Cache")); owner.compositor.reset(Make("Compositor"));
-        contextService = Make("ContextService"); dependencies = Make("gqy"); input = Make("esm");
+        contextService = Make("ContextService"); dependencies = Make("gog"); input = Make("eqr");
         Get(dependencies).fields["cached"] = owner.cached.get();
-        for (const auto* key : {"yta", "ytc", "yte", "ytg"}) {
+        for (const auto* key : {"swo", "swq", "sws", "swu"}) {
             const auto event = Make("InputCustomEvent"), list = Make("List"), foreign = Make("Action");
             Get(foreign).fields["target"] = Make("ForeignDragger"); Get(list).children = {foreign};
             Get(event).fields["m_input"] = list; Get(input).fields[key] = event;

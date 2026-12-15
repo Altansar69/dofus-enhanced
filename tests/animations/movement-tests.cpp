@@ -27,9 +27,9 @@ struct Object {
     size_t next = 0;
 };
 struct MethodInfo { std::string name; uintptr_t rva; };
-MethodInfo start{"rtk", 0x2678420}, position{"rpp", 0x2651DD0}, next{"rto", 0x26789D0}, lookup{"TryGetValue", 0};
-MethodInfo appearance{"dcjr", 0x73D5B0}, landing{"dcqk", 0x7763A0};
-MethodInfo finish{"rtu", 0x2679A00};
+MethodInfo start{"mct", 0x26B4490}, position{"lyl", 0x26A3680}, next{"mcx", 0x26B4A40}, lookup{"TryGetValue", 0};
+MethodInfo appearance{"bipd", 0x75B9F0}, landing{"biux", 0x779C00};
+MethodInfo finish{"mdc", 0x26B57D0};
 std::map<std::string, Type> classes;
 std::vector<std::unique_ptr<Object>> objects;
 std::map<GCHandle, Obj> handles;
@@ -72,7 +72,7 @@ template<class T> void Put(Obj object, size_t offset, T value) {
 }
 Obj Box(bool value) { auto result = Make("Boolean"); Get(result).boolean = value; return result; }
 Obj Route(std::vector<int> cells) {
-    auto route = Make("epw"), list = Make("List"); Get(route).cells = std::move(cells);
+    auto route = Make("enz"), list = Make("List"); Get(route).cells = std::move(cells);
     Put(route, 0x20, list); Put(list, 0x18, static_cast<int>(Get(route).cells.size())); return route;
 }
 void ChooseNext(Obj state) {
@@ -82,7 +82,7 @@ void ChooseNext(Obj state) {
     Put(Read<Obj>(route, 0x20), 0x18, static_cast<int>(path.cells.size() - path.next));
 }
 Obj NewState(Obj entity, Obj route, Obj callback) {
-    auto state = Make("xv"); Put(state, 0x28, entity); Put(state, 0x40, route); Put(state, 0x38, callback);
+    auto state = Make("xo"); Put(state, 0x28, entity); Put(state, 0x40, route); Put(state, 0x38, callback);
     ChooseNext(state); return state;
 }
 void Dispatch(Obj route) {
@@ -118,28 +118,28 @@ bool Landing(int bone, Method method) {
 }
 void Finish(Obj behavior, Obj state, Method method) {
     Check(method == nullptr, "Native finish ABI changed");
-    if (state == probeState) { probeResult = ProbeLanding(0x2679B23); return; }
+    if (state == probeState) { probeResult = ProbeLanding(0x26B58F3); return; }
     ++finishCalls;
     if (insideFinish) { auto run = std::move(insideFinish); insideFinish = {}; run(); }
-    if (Read<int>(behavior, 0x48) != 5 || !ProbeLanding(0x2679B23)) Put(activeEntity, 0xB4, 6);
+    if (Read<int>(behavior, 0x48) != 5 || !ProbeLanding(0x26B58F3)) Put(activeEntity, 0xB4, 6);
     Get(Read<Obj>(behavior, 0x38)).entries.erase(entityId);
     ++completions;
     if (reenterOnEnd) { reenterOnEnd = false; Dispatch(nestedRoute); }
 }
 void Next(Obj behavior, Obj state, bool restart, Method method) {
     Check(restart && method == nullptr, "Native next ABI changed");
-    if (state == probeState) { probeResult = ProbeLanding(0x2678C7B); return; }
+    if (state == probeState) { probeResult = ProbeLanding(0x26B4CC9); return; }
     if (initialNext) {
         ++initialNextCalls;
         if (insideInitialNext) { auto run = std::move(insideInitialNext); insideInitialNext = {}; run(); }
-        if (engageLandingAtStart && Read<int>(behavior, 0x48) == 5 && ProbeLanding(0x2678C7B)) {
+        if (engageLandingAtStart && Read<int>(behavior, 0x48) == 5 && ProbeLanding(0x26B4CC9)) {
             ++landingStarts; Put(activeEntity, 0xB8, true);
         }
         return;
     }
     if (insideNext) { auto run = std::move(insideNext); insideNext = {}; run(); }
     if (Read<int>(behavior, 0x48) == 5) {
-        const bool nativeLanding = ProbeLanding(0x2678C7B);
+        const bool nativeLanding = ProbeLanding(0x26B4CC9);
         if (afterLandingPredicate) { auto run = std::move(afterLandingPredicate); afterLandingPredicate = {}; run(); }
         if (nativeLanding) { ++landingStarts; Put(activeEntity, 0xB8, true); return; }
     }
@@ -162,7 +162,7 @@ void Reset() {
     insideNext = insideFinish = insideInitialNext = afterLandingPredicate = {};
     probeState = probeBehavior = nullptr; probeResult = false;
     initialNextCalls = finishCalls = landingStarts = predicateCalls = 0;
-    activeBehavior = Make("xy"); activeEntity = Make("AnimatedEntity"); activeCallback = Make("Action"); activeSpeed = Make("EntitySpeed");
+    activeBehavior = Make("xs"); activeEntity = Make("AnimatedEntity"); activeCallback = Make("Action"); activeSpeed = Make("EntitySpeed");
     Put(activeBehavior, 0x38, Make("Dictionary")); Put(activeBehavior, 0x48, 3);
     Put(activeEntity, 0x210, entityId); Put(activeEntity, 0x3B8, 10); Put(activeEntity, 0x330, 10);
     activeRoute = Route({11, 12, 13}); nestedRoute = Route({14, 15}); module->stopRequested = false;
@@ -174,22 +174,22 @@ namespace managed {
 Api api{};
 uintptr_t gameBase = 0;
 Klass Api::Class(const char*, const char*, const char* name) const {
-    fake::Check(std::string(name) != "xv", "xm must be resolved as a nested type of xq");
+    fake::Check(std::string(name) != "xo", "xm must be resolved as a nested type of xq");
     return fake::Class(name);
 }
 Klass Api::NestedClass(Klass declaringClass, const char* name) const {
-    fake::Check(declaringClass == fake::Class("xy") && std::string(name) == "xv",
+    fake::Check(declaringClass == fake::Class("xs") && std::string(name) == "xo",
                 "Movement state must be resolved from its exact declaring type");
-    return fake::Class("xv");
+    return fake::Class("xo");
 }
 Method Api::Find(Klass, const char* name, int argc) const {
     using namespace fake;
-    if (std::string(name) == "rtk" && argc == 8) return &start;
-    if (std::string(name) == "rpp" && argc == 3) return &position;
-    if (std::string(name) == "rto" && argc == 2) return &next;
-    if (std::string(name) == "rtu" && argc == 1) return &finish;
-    if (std::string(name) == "dcjr" && argc == 0) return &appearance;
-    if (std::string(name) == "dcqk" && argc == 1) return &landing;
+    if (std::string(name) == "mct" && argc == 8) return &start;
+    if (std::string(name) == "lyl" && argc == 3) return &position;
+    if (std::string(name) == "mcx" && argc == 2) return &next;
+    if (std::string(name) == "mdc" && argc == 1) return &finish;
+    if (std::string(name) == "bipd" && argc == 0) return &appearance;
+    if (std::string(name) == "biux" && argc == 1) return &landing;
     Check(std::string(name) == "TryGetValue" && argc == 2, "Unexpected reflection lookup"); return &lookup;
 }
 void* Api::Native(Method method, uintptr_t rva) const {
@@ -202,7 +202,7 @@ void* Api::Native(Method method, uintptr_t rva) const {
     Check(rva == next.rva, "Unexpected native target"); return reinterpret_cast<void*>(Next);
 }
 void* Api::NativeAt(uintptr_t rva) const {
-    fake::Check(rva == 0x2678C76 || rva == 0x2679B1E, "Unexpected landing call-site guard");
+    fake::Check(rva == 0x26B4CC4 || rva == 0x26B58EE, "Unexpected landing call-site guard");
     return reinterpret_cast<void*>(rva);
 }
 Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> args) const {
@@ -232,26 +232,26 @@ bool DeferInstantMovement(std::function<void()> action) {
     return true;
 }
 void AddNativeHook(uintptr_t rva, void* replacement, void** original) {
-    if (rva == 0x26789D0) {
+    if (rva == 0x26B4A40) {
         fake::nextHook = reinterpret_cast<fake::NextFn>(replacement); *original = reinterpret_cast<void*>(fake::Next); return;
     }
-    if (rva == 0x2679A00) {
+    if (rva == 0x26B57D0) {
         fake::finishHook = reinterpret_cast<fake::FinishFn>(replacement); *original = reinterpret_cast<void*>(fake::Finish); return;
     }
-    if (rva == 0x7763A0) {
+    if (rva == 0x779C00) {
         fake::landingHook = reinterpret_cast<fake::LandingFn>(replacement); *original = reinterpret_cast<void*>(fake::Landing); return;
     }
-    fake::Check(rva == 0x2678420, "Unexpected hook target");
+    fake::Check(rva == 0x26B4490, "Unexpected hook target");
     fake::hook = reinterpret_cast<fake::StartFn>(replacement); *original = reinterpret_cast<void*>(fake::Original);
 }
 
 namespace fake {
 void PrepareScopeProbe(bool otherEntity, bool otherBehavior, bool unknownClass = false) {
-    probeState = Make(unknownClass ? "DerivedXm" : "xv");
+    probeState = Make(unknownClass ? "DerivedXm" : "xo");
     const auto target = otherEntity ? Make("AnimatedEntity") : activeEntity;
     Put(target, 0x210, otherEntity ? entityId + 1 : entityId);
     Put(probeState, 0x28, target); Put(probeState, 0x40, activeRoute); Put(probeState, 0x38, activeCallback);
-    probeBehavior = otherBehavior ? Make("xy") : activeBehavior;
+    probeBehavior = otherBehavior ? Make("xs") : activeBehavior;
     if (otherBehavior) {
         Put(probeBehavior, 0x38, Make("Dictionary")); Put(probeBehavior, 0x48, 5);
         Get(Read<Obj>(probeBehavior, 0x38)).entries[Read<int64_t>(target, 0x210)] = probeState;
@@ -259,7 +259,7 @@ void PrepareScopeProbe(bool otherEntity, bool otherBehavior, bool unknownClass =
 }
 void LandingIsolation() {
     Reset(); landingBody = true;
-    Check(ProbeLanding(0x2678C7B) && ProbeLanding(0x2679B23) && landingHook(42, nullptr),
+    Check(ProbeLanding(0x26B4CC9) && ProbeLanding(0x26B58F3) && landingHook(42, nullptr),
         "Recognized callers without a movement scope and all other callers must retain native landing");
     for (int config : {0, 1, 2, 3}) {
         // The former modes 0-2, then every other toggle on but Déplacements instantanés.
@@ -282,25 +282,25 @@ void LandingIsolation() {
     for (int nestedKind : {0, 1, 2, 3}) {
         Reset(); landingBody = true; Put(activeBehavior, 0x48, 5);
         insideInitialNext = [] {
-            Check(ProbeLanding(0x2678C7B), "Original rjn landing setup must be entirely preserved");
+            Check(ProbeLanding(0x26B4CC9), "Original rjn landing setup must be entirely preserved");
         };
         PrepareScopeProbe(nestedKind == 0, nestedKind == 1, nestedKind == 3);
         insideNext = [] {
             nextHook(probeBehavior, probeState, true, nullptr);
             Check(probeResult, "Nested unrelated or stale state with the same bone inherited landing suppression");
-            Check(!ProbeLanding(0x2678C7B), "Nested rjr failed to restore the enclosing landing scope");
-            Check(ProbeLanding(0x2678C7C) && ProbeLanding(0x2679B1E) && landingHook(42, nullptr),
+            Check(!ProbeLanding(0x26B4CC9), "Nested rjr failed to restore the enclosing landing scope");
+            Check(ProbeLanding(0x26B4CCA) && ProbeLanding(0x26B58EE) && landingHook(42, nullptr),
                 "Only the two exact native return addresses may change the landing predicate");
         };
         insideFinish = [] {
             finishHook(probeBehavior, probeState, nullptr);
             Check(probeResult, "Nested native finish inherited another state's landing suppression");
-            Check(!ProbeLanding(0x2679B23), "Nested rjw failed to restore the enclosing landing scope");
+            Check(!ProbeLanding(0x26B58F3), "Nested rjw failed to restore the enclosing landing scope");
         };
         Dispatch(activeRoute);
         Check(starts == 1 && positions == 3 && completions == 1 && landingStarts == 0 && Read<int>(activeEntity, 0xB4) == 6,
             "Scoped landing suppression must preserve the primary movement's cells and idle restoration");
-        Check(ProbeLanding(0x2678C7B) && ProbeLanding(0x2679B23), "Landing scope leaked after the native calls returned");
+        Check(ProbeLanding(0x26B4CC9) && ProbeLanding(0x26B58F3), "Landing scope leaked after the native calls returned");
     }
     Reset(); landingBody = true; Put(activeBehavior, 0x48, 5); retainJobs = true; Dispatch(activeRoute);
     Check(starts == 1 && initialNextCalls == 1 && landingStarts == 0 && positions == 0 && jobs.size() == 1,
@@ -330,14 +330,14 @@ void LandingIsolation() {
     for (auto& job : pending) job();
     pending.clear();
     Check(starts == 1 && positions == 0 && completions == 0 && !Read<bool>(activeEntity, 0xB8) &&
-        ProbeLanding(0x2678C7B) && ProbeLanding(0x2679B23),
+        ProbeLanding(0x26B4CC9) && ProbeLanding(0x26B58F3),
         "Before commitment, a mode change must leave all native landing behavior available");
     Reset(); landingBody = true; Put(activeBehavior, 0x48, 5);
     insideFinish = [] { throw 7; };
     bool propagated = false;
     try { Dispatch(activeRoute); } catch (int value) { propagated = value == 7; }
     Check(propagated && starts == 1 && finishCalls == 1 && completions == 0 && module->stopRequested &&
-        ProbeLanding(0x2678C7B) && ProbeLanding(0x2679B23),
+        ProbeLanding(0x26B4CC9) && ProbeLanding(0x26B58F3),
         "Native finish exception must propagate once and unwind all landing scopes");
 }
 }

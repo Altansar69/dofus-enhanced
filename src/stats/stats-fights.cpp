@@ -11,13 +11,13 @@
 
 // « Statistiques » of fights, from two sources, the local character's only:
 // - the game's own fight-end report, polled on the game thread as
-//   capture-detect does (no hook): fzv.biqs builds a NEW report (gbs) for every
-//   FightEndEvent and gby.bjie, its only writer, stores it in gby.dyov. Right
+//   capture-detect does (no hook): fxo.bcrn builds a NEW report (fzb) for every
+//   FightEndEvent and fzh.bdgh, its only writer, stores it in fzh.cegv. Right
 //   after, fzf.wd attaches the server's statistics of that fight to it (dt, the
 //   result window's « Statistiques » tab). Finished fights by kind, victories,
 //   time, turns, monsters defeated, damage dealt and taken, heals, souls
 //   obtained and dungeons completed;
-// - one hook on gdm.bjre, the game's listener of the fight actions the server
+// - one hook on gaw.bdpj, the game's listener of the fight actions the server
 //   sends (one call per action, read before the game plays it): spells cast
 //   (counted at the next tick, the character's own class's spells only, as
 //   the game's fight log announces them), deaths, damage dealt by element and
@@ -35,27 +35,27 @@ constexpr const char* DataCenter = "Ankama.Dofus.Core.DataCenter.dll";
 constexpr const char* WorldSpace = "Core.DataCenter.Metadata.World";
 constexpr const char* Protocol = "Ankama.Dofus.Protocol.Game.dll";
 constexpr uint32_t BossSoul = 327, ArchSoul = 328; // item types "Âme de gardien de donjon", "Âme d'archimonstre"
-constexpr int16_t Victory = 3;                     // gbx.dynz (emw) of a winner, as UIFightResult and fzv.biqs read it
-constexpr uint8_t Spectator = 4;                   // fyy flag of a report built for a spectator (gcb.bjjg)
-constexpr int32_t MonsterFighter = 2;              // gbx.dyoe (fzc): 1 character, 2 monster or companion, 3 tax collector
-constexpr int32_t CastAction = 19, DeathAction = 6, LossAction = 1; // jwy oneof cases, as gdm.bjre dispatches them
-constexpr int32_t SpellCast = 5;                   // jvw oneof case of a spell (the other one: a weapon, never counted)
+constexpr int16_t Victory = 3;                     // fzg.cegd (emw) of a winner, as UIFightResult and fxo.bcrn read it
+constexpr uint8_t Spectator = 4;                   // fyy flag of a report built for a spectator (fzk.bdhj)
+constexpr int32_t MonsterFighter = 2;              // fzg.cegi (fzc): 1 character, 2 monster or companion, 3 tax collector
+constexpr int32_t CastAction = 19, DeathAction = 6, LossAction = 1; // csfg oneof cases, as gaw.bdpj dispatches them
+constexpr int32_t SpellCast = 5;                   // csee oneof case of a spell (the other one: a weapon, never counted)
 constexpr int MaxFighters = 128, MaxLoot = 512, MaxBosses = 64, MaxSoulQuantity = 100;
 constexpr int64_t MaxFightMs = 86400000, MaxTurns = 100000, MaxHit = 100000000;
 constexpr size_t MaxSeen = 8, MaxCharacters = 64, MaxCasts = 256;
 constexpr uint64_t PendingMs = 120000;
 
-// Pinned 3.8.4.8 offsets, each tied to its field name at installation.
+// Pinned 3.8.4.9 offsets, each tied to its field name at installation.
 struct Offsets {
-    size_t info = 0, characterId = 0, position = 0, mapId = 0;           // eue.drvh, z.ddgj, eue.drwc, WorldPoint.m_mapId
-    size_t fight = 0, fighting = 0, history = 0, report = 0;             // eze.dtdp, fzl.dxxi, fxc.<dwaq>, gby.dyov
-    size_t flags = 0, type = 0, duration = 0, turns = 0, fighters = 0, statistics = 0; // gbs
-    size_t id = 0, outcome = 0, loot = 0, kind = 0, items = 0;           // gbx, gbz.dypa
+    size_t info = 0, characterId = 0, position = 0, mapId = 0;           // esj.bxps, z.bjix, esj.bxqk, WorldPoint.m_mapId
+    size_t fight = 0, fighting = 0, history = 0, report = 0;             // exi.byys, fxe.cdqv, fxc.<dwaq>, fzh.cegv
+    size_t flags = 0, type = 0, duration = 0, turns = 0, fighters = 0, statistics = 0; // fzb
+    size_t id = 0, outcome = 0, loot = 0, kind = 0, items = 0;           // fzg, fzi.ceha
     size_t dealt = 0, taken = 0, healed = 0;                             // dt
     size_t dungeonId = 0, bosses = 0;                                     // DungeonData
-    size_t source = 0, body = 0, which = 0;                              // jwy
-    size_t announced = 0, castKind = 0, castSpell = 0, spellId = 0, dead = 0; // jvw, jvq, jwb
-    size_t present = 0, shield = 0, element = 0, target = 0, life = 0;   // jwd
+    size_t source = 0, body = 0, which = 0;                              // csfg
+    size_t announced = 0, castKind = 0, castSpell = 0, spellId = 0, dead = 0; // csee, csdy, csej
+    size_t present = 0, shield = 0, element = 0, target = 0, life = 0;   // csel
 };
 struct Contract {
     Klass character{}, info{};
@@ -151,7 +151,7 @@ void Roamed(int64_t character) {
     if (state.outside.size() >= MaxCharacters) state.outside.erase(state.outside.begin());
     state.outside.push_back(character);
 }
-// The character's current map (eue.drwc, the position eue.zux returns). 0: unknown.
+// The character's current map (esj.bxqk, the position esj.tyb returns). 0: unknown.
 int64_t Map(Obj character) {
     const Obj position = Read<Obj>(character, contract.at.position);
     if (!position || !api.class_is_assignable_from(contract.point, api.object_get_class(position))) return 0;
@@ -321,14 +321,14 @@ void Process(Obj report, Obj character, int64_t localId) {
     Settle(report); // often already there: the statistics arrive with the fight's end
 }
 void Observe() {
-    Ref character(module->FindService("fpk"));
-    // eue.drvh (z) is null while no character is played: nothing decided then.
+    Ref character(module->FindService("fni"));
+    // esj.bxps (z) is null while no character is played: nothing decided then.
     const Obj info = Is(character.get(), contract.character) ? Read<Obj>(character.get(), contract.at.info) : nullptr;
     const int64_t localId = Is(info, contract.info) ? Read<int64_t>(info, contract.at.characterId) : 0;
     acting.store(localId > 0 ? localId : 0);
     if (localId <= 0 || !contract.reports) return;
     // Resolved on every tick, as capture-detect does: module->fight is bound once.
-    Ref service(module->FindService("fup"));
+    Ref service(module->FindService("fsn"));
     if (!Is(service.get(), contract.service)) return;
     const Obj fight = Read<Obj>(service.get(), contract.at.fight);
     if (!Is(fight, contract.fight)) return;
@@ -359,7 +359,7 @@ void Observe() {
     if (!fighting) Roamed(localId);
 }
 
-// One fight action the server sent (jwy), read before the game plays it: raw
+// One fight action the server sent (csfg), read before the game plays it: raw
 // reads of pinned fields only, no managed call.
 void Act(Obj message) {
     const int64_t local = acting.load(std::memory_order_relaxed);
@@ -375,40 +375,40 @@ void Act(Obj message) {
     if (which != CastAction && which != DeathAction && which != LossAction) return;
     const Obj body = Read<Obj>(message, contract.at.body);
     if (!body) return;
-    // The action's author (gdm.bjso passes it as a death's killer).
+    // The action's author (gaw.bdqs passes it as a death's killer).
     const auto source = Read<int64_t>(message, contract.at.source);
     if (which == CastAction) {
-        // A spell cast in the character's name (gdm.bjqw); a weapon hit is not a spell.
+        // A spell cast in the character's name (gaw.bdpb); a weapon hit is not a spell.
         if (source != local || !Is(body, contract.cast) || Read<int32_t>(body, contract.at.castKind) != SpellCast) return;
         const Obj spell = Read<Obj>(body, contract.at.castSpell);
         if (!Is(spell, contract.spell)) return;
-        // Cast by the character, as the game's fight log announces it: jvw.etct
-        // is the server's flag that gdm.bjqw hands the log's « X lance Y » (dvw,
+        // Cast by the character, as the game's fight log announces it: csee.ezlh
+        // is the server's flag that gaw.bdpb hands the log's « X lance Y » (dvw,
         // which writes it only with SpellData.verboseCast too) and its weapon
         // line (dus, written only with it). A cast the server does not announce
         // is another spell's or an effect's doing, never the character's own.
         if (Read<uint8_t>(body, contract.at.announced) == 0) { ++state.others; return; }
-        // The spell's id (jvq.etay), the one gdm.bjqw gives SpellData.GetById,
-        // SpellCastInFightManager.uya and the fight log's « X lance Y » (dvw,
-        // then eei); jvq.etaq is its level's id.
+        // The spell's id (csdy.ezjm), the one gaw.bdpb gives SpellData.GetById,
+        // SpellCastInFightManager.pft and the fight log's « X lance Y » (dvw,
+        // then eei); csdy.ezje is its level's id.
         const auto id = Read<int32_t>(spell, contract.at.spellId);
         if (id <= 0) return;
         // Counted at the next tick, once the game's data tells whose spell it is.
         if (state.spells.size() < MaxCasts) state.spells.push_back({local, id});
     } else if (which == DeathAction) {
-        // The character dies (gdm.bjso), resurrected later or not.
+        // The character dies (gaw.bdqs), resurrected later or not.
         if (!Is(body, contract.death) || Read<int64_t>(body, contract.at.dead) != local) return;
         stats::Add(local, Counter::Deaths);
         ++state.deaths;
     } else {
         // Life and shield the character's own action takes from another fighter
-        // (gdm.bjrk builds its life and shield steps from them).
+        // (gaw.bdpp builds its life and shield steps from them).
         if (source != local || !Is(body, contract.loss) || Read<int64_t>(body, contract.at.target) == local) return;
         const int64_t life = Read<int32_t>(body, contract.at.life);
         const int64_t shield = (Read<int32_t>(body, contract.at.present) & 1) != 0 ? Read<int32_t>(body, contract.at.shield) : 0;
         const int64_t hit = std::max<int64_t>(life, 0) + std::max<int64_t>(shield, 0);
         if (hit <= 0 || hit > MaxHit) return;
-        // dzv: 0 neutral, 1 earth, 2 fire, 3 water, 4 air (eds.wdj maps them to
+        // dzv: 0 neutral, 1 earth, 2 fire, 3 water, 4 air (eby.qjn maps them to
         // their resistances); the others (best or worst element, unknown) are none.
         const auto element = Read<int32_t>(body, contract.at.element);
         if (element >= 0 && element <= 4) stats::AddTo(local, Table::Elements, element, hit);
@@ -455,10 +455,10 @@ void InstallStatsFights() {
     if (!contract.base) {
         try {
             Contract next;
-            next.character = api.Class("Core.dll", "", "eue");
-            next.at.info = RequireField(next.character, "drvh", 0x130);
+            next.character = api.Class("Core.dll", "", "esj");
+            next.at.info = RequireField(next.character, "bxps", 0x130);
             next.info = api.Class("Core.dll", "", "z");
-            next.at.characterId = RequireField(next.info, "ddgj", 0x10);
+            next.at.characterId = RequireField(next.info, "bjix", 0x10);
             next.base = true;
             contract = next;
         } catch (...) {
@@ -469,35 +469,35 @@ void InstallStatsFights() {
     if (!contract.reports) {
         try {
             Contract next = contract;
-            next.service = api.Class("Core.dll", "", "eze");
-            next.at.fight = RequireField(next.service, "dtdp", 0x18);
-            next.fight = api.Class("Core.dll", "", "fzl");
-            next.at.fighting = RequireField(next.fight, "dxxi", 0xB0);
-            next.at.history = RequireField(next.fight, "<dxxl>k__BackingField", 0xC8);
-            next.history = api.Class("Core.dll", "", "gby");
-            next.at.report = RequireField(next.history, "dyov", 0x18);
-            next.report = api.Class("Core.dll", "", "gbs");
-            next.at.flags = RequireField(next.report, "<dymo>k__BackingField", 0x10);
-            next.at.type = RequireField(next.report, "dymp", 0x14);
-            next.at.duration = RequireField(next.report, "dymq", 0x18);
-            next.at.turns = RequireField(next.report, "dymr", 0x1C);
-            next.at.fighters = RequireField(next.report, "dymv", 0x30);
-            next.at.statistics = RequireField(next.report, "dynb", 0x60);
-            next.fighter = api.Class("Core.dll", "", "gbx");
-            next.at.id = RequireField(next.fighter, "dynx", 0x10);
-            next.at.outcome = RequireField(next.fighter, "dynz", 0x20);
-            next.at.loot = RequireField(next.fighter, "dyoc", 0x28);
-            next.at.kind = RequireField(next.fighter, "dyoe", 0x34);
-            next.loot = api.Class("Core.dll", "", "gbz");
-            next.at.items = RequireField(next.loot, "dypa", 0x10);
+            next.service = api.Class("Core.dll", "", "exi");
+            next.at.fight = RequireField(next.service, "byys", 0x18);
+            next.fight = api.Class("Core.dll", "", "fxe");
+            next.at.fighting = RequireField(next.fight, "cdqv", 0xB0);
+            next.at.history = RequireField(next.fight, "<cdqy>k__BackingField", 0xC8);
+            next.history = api.Class("Core.dll", "", "fzh");
+            next.at.report = RequireField(next.history, "cegv", 0x18);
+            next.report = api.Class("Core.dll", "", "fzb");
+            next.at.flags = RequireField(next.report, "<cees>k__BackingField", 0x10);
+            next.at.type = RequireField(next.report, "ceet", 0x14);
+            next.at.duration = RequireField(next.report, "ceeu", 0x18);
+            next.at.turns = RequireField(next.report, "ceev", 0x1C);
+            next.at.fighters = RequireField(next.report, "ceez", 0x30);
+            next.at.statistics = RequireField(next.report, "ceff", 0x60);
+            next.fighter = api.Class("Core.dll", "", "fzg");
+            next.at.id = RequireField(next.fighter, "cegb", 0x10);
+            next.at.outcome = RequireField(next.fighter, "cegd", 0x20);
+            next.at.loot = RequireField(next.fighter, "cegg", 0x28);
+            next.at.kind = RequireField(next.fighter, "cegi", 0x34);
+            next.loot = api.Class("Core.dll", "", "fzi");
+            next.at.items = RequireField(next.loot, "ceha", 0x10);
             next.statistics = api.Class("Core.dll", "", "dt");
-            next.at.dealt = RequireField(next.statistics, "ddqd", 0x10);
-            next.at.taken = RequireField(next.statistics, "ddqe", 0x14);
-            next.at.healed = RequireField(next.statistics, "ddqh", 0x20);
+            next.at.dealt = RequireField(next.statistics, "bjso", 0x10);
+            next.at.taken = RequireField(next.statistics, "bjsp", 0x14);
+            next.at.healed = RequireField(next.statistics, "bjss", 0x20);
             // The item accessors capture-detect reads souls with (soul-inventory.cpp's RVAs).
-            next.item = api.Class("Core.dll", "", "me");
-            next.itemType = api.FindVerified(next.item, "nfu", 0, 0x29A4AF0);
-            next.quantity = api.FindVerified(next.item, "nfh", 0, 0x89A680);
+            next.item = api.Class("Core.dll", "", "mc");
+            next.itemType = api.FindVerified(next.item, "htv", 0, 0x2B0BE90);
+            next.quantity = api.FindVerified(next.item, "hti", 0, 0x8A1C30);
             next.reports = true;
             contract = next;
         } catch (...) {
@@ -508,13 +508,13 @@ void InstallStatsFights() {
         try {
             // The dungeons as archi-zones.cpp reads them (its verified data root and map lookup).
             Contract next = contract;
-            next.at.position = RequireField(next.character, "drwc", 0x1B8);
+            next.at.position = RequireField(next.character, "bxqk", 0x1B8);
             next.point = api.Class(DataCenter, WorldSpace, "WorldPoint");
             next.at.mapId = RequireField(next.point, "m_mapId", 0x10);
             next.dataCenter = api.Class(DataCenter, "Core.DataCenter", "DataCenterModule");
-            next.dungeons = api.FindVerified(next.dataCenter, "get_dungeonsDataRoot", 0, 0x79DDE0);
+            next.dungeons = api.FindVerified(next.dataCenter, "get_dungeonsDataRoot", 0, 0x7A5140);
             next.dungeonRoot = api.Class(DataCenter, WorldSpace, "DungeonsDataRoot");
-            next.dungeonByMap = api.FindVerified(next.dungeonRoot, "GetDungeonByMapId", 1, 0x7A3EB0);
+            next.dungeonByMap = api.FindVerified(next.dungeonRoot, "GetDungeonByMapId", 1, 0x7AB210);
             next.dungeon = api.Class(DataCenter, WorldSpace, "DungeonData");
             next.at.dungeonId = RequireField(next.dungeon, "id", 0x10);
             next.at.bosses = RequireField(next.dungeon, "bosses", 0x50);
@@ -526,31 +526,31 @@ void InstallStatsFights() {
     }
     if (!contract.actions) {
         try {
-            // The fight actions: gdm.bjre, the game's registered listener of jwy
+            // The fight actions: gaw.bdpj, the game's registered listener of csfg
             // messages (FightSequenceService.cs), and the messages it dispatches.
             Contract next = contract;
-            next.action = api.Class(Protocol, "", "jwy");
-            next.at.source = RequireField(next.action, "etjl", 0x18);
-            next.at.body = RequireField(next.action, "etkz", 0x28);
-            next.at.which = RequireField(next.action, "etla", 0x30);
-            const auto types = api.NestedClass(next.action, "jwx");
-            next.cast = api.NestedClass(types, "jvw");
-            next.at.announced = RequireField(next.cast, "etct", 0x38);
-            next.at.castSpell = RequireField(next.cast, "etcy", 0x48);
-            next.at.castKind = RequireField(next.cast, "etcz", 0x50);
-            next.spell = api.NestedClass(api.NestedClass(next.cast, "jvv"), "jvq");
-            next.at.spellId = RequireField(next.spell, "etay", 0x30);
-            next.death = api.NestedClass(types, "jwb");
-            next.at.dead = RequireField(next.death, "etdq", 0x18);
-            next.loss = api.NestedClass(types, "jwd");
-            next.at.present = RequireField(next.loss, "eteb", 0x18);
-            next.at.shield = RequireField(next.loss, "etee", 0x1C);
-            next.at.element = RequireField(next.loss, "eteo", 0x38);
-            next.at.target = RequireField(next.loss, "etem", 0x30);
-            next.at.life = RequireField(next.loss, "etek", 0x2C);
-            next.handler = api.Class("Core.dll", "", "gdm");
-            const auto listener = api.FindVerified(next.handler, "bjre", 1, 0x1F26A80);
-            AddHook(listener, 0x1F26A80, reinterpret_cast<void*>(&ActionHook), reinterpret_cast<void**>(&originalAction));
+            next.action = api.Class(Protocol, "", "csfg");
+            next.at.source = RequireField(next.action, "ezrz", 0x18);
+            next.at.body = RequireField(next.action, "eztn", 0x28);
+            next.at.which = RequireField(next.action, "ezto", 0x30);
+            const auto types = api.NestedClass(next.action, "csff");
+            next.cast = api.NestedClass(types, "csee");
+            next.at.announced = RequireField(next.cast, "ezlh", 0x38);
+            next.at.castSpell = RequireField(next.cast, "ezlm", 0x48);
+            next.at.castKind = RequireField(next.cast, "ezln", 0x50);
+            next.spell = api.NestedClass(api.NestedClass(next.cast, "csed"), "csdy");
+            next.at.spellId = RequireField(next.spell, "ezjm", 0x30);
+            next.death = api.NestedClass(types, "csej");
+            next.at.dead = RequireField(next.death, "ezme", 0x18);
+            next.loss = api.NestedClass(types, "csel");
+            next.at.present = RequireField(next.loss, "ezmp", 0x18);
+            next.at.shield = RequireField(next.loss, "ezms", 0x1C);
+            next.at.element = RequireField(next.loss, "eznc", 0x38);
+            next.at.target = RequireField(next.loss, "ezna", 0x30);
+            next.at.life = RequireField(next.loss, "ezmy", 0x2C);
+            next.handler = api.Class("Core.dll", "", "gaw");
+            const auto listener = api.FindVerified(next.handler, "bdpj", 1, 0x1F29110);
+            AddHook(listener, 0x1F29110, reinterpret_cast<void*>(&ActionHook), reinterpret_cast<void**>(&originalAction));
             next.actions = true;
             contract = next;
         } catch (...) {

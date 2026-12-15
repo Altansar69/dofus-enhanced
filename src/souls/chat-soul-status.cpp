@@ -59,22 +59,22 @@ void QuestReason(const std::string& reason) {
 }
 void Install() {
     if (state.installed) return;
-    auto inventoryService = api.Class("Core.dll","","fgn");
-    api.FindVerified(inventoryService,"befn",0,0x138DC60);
-    state.itemClass = api.Class("Core.dll","","me");
+    auto inventoryService = api.Class("Core.dll","","fek");
+    api.FindVerified(inventoryService,"yhu",0,0x1394B60);
+    state.itemClass = api.Class("Core.dll","","mc");
     state.maskClass = api.Class("Core.dll","Core.UILogic.Inventory","ItemMasks");
     state.integerClass = api.Class("Ankama.Dofus.Core.DataCenter.dll","Core.DataCenter.Metadata.Effect.Instance","EffectInstanceInteger");
-    api.FindVerified(state.itemClass,"nfg",0,0xF29740);
-    api.FindVerified(state.itemClass,"nfh",0,0x89A680);
-    api.FindVerified(state.itemClass,"ngz",0,0x29A5330);
-    api.FindVerified(state.itemClass,"nfu",0,0x29A4AF0);
-    api.FindVerified(state.itemClass,"nfm",0,0x29A4780);
-    api.FindVerified(state.itemClass,"nfq",0,0x29A4A80); // Its ItemData, as capture-detect reads it.
+    api.FindVerified(state.itemClass,"hth",0,0xF30640);
+    api.FindVerified(state.itemClass,"hti",0,0x8A1C30);
+    api.FindVerified(state.itemClass,"hva",0,0x2B0C6F0);
+    api.FindVerified(state.itemClass,"htv",0,0x2B0BE90);
+    api.FindVerified(state.itemClass,"htn",0,0x2B0BB20);
+    api.FindVerified(state.itemClass,"htr",0,0x2B0BE20); // Its ItemData, as capture-detect reads it.
     state.dataClass = api.Class("Ankama.Dofus.Core.DataCenter.dll","Core.DataCenter.Metadata.Item","ItemData");
-    state.questClass = api.Class("Core.dll","","ffo");
-    state.progressClass = api.Class("Core.dll","","fff");
-    api.FindVerified(state.questClass,"bdqk",0,0x937740); // Completed quest IDs, short.
-    api.FindVerified(state.questClass,"bdqg",0,0x7272F0); // Current per-quest progress.
+    state.questClass = api.Class("Core.dll","","fdl");
+    state.progressClass = api.Class("Core.dll","","fdc");
+    api.FindVerified(state.questClass,"xso",0,0x93ECF0); // Completed quest IDs, short.
+    api.FindVerified(state.questClass,"xsk",0,0x727510); // Current per-quest progress.
     state.installed = true;
 }
 // A boss soul (type 327) holds every monster its static effects 4058 list: a
@@ -84,7 +84,7 @@ void Install() {
 // Unreadable effects keep the table's own monster alone, as before.
 void ReadRoom(Obj item) {
     try {
-        Ref data(api.Call(item,"nfq"));
+        Ref data(api.Call(item,"htr"));
         if (!data.get()) return;
         if (!Instance(data.get(),state.dataClass)) throw std::runtime_error("Unsupported soul item data");
         Ref effects(api.Field(data.get(),"possibleEffects"));
@@ -104,18 +104,18 @@ void ReadItem(Obj mask) {
     if (!Instance(mask,state.maskClass)) throw std::runtime_error("Invalid chat inventory entry");
     Ref item(api.Field(mask,"item"));
     if (!Instance(item.get(),state.itemClass)) return;
-    const int position = api.Value<short>(api.Call(item.get(),"ngz"));
-    if ((position != 63 && position != 31) || api.Value<int>(api.Call(item.get(),"nfh")) <= 0) return;
-    const int id = api.Value<int>(api.Call(item.get(),"nfg"));
+    const int position = api.Value<short>(api.Call(item.get(),"hva"));
+    if ((position != 63 && position != 31) || api.Value<int>(api.Call(item.get(),"hti")) <= 0) return;
+    const int id = api.Value<int>(api.Call(item.get(),"hth"));
     const auto found = std::lower_bound(SoulItems.begin(),SoulItems.end(),id,
         [](const SoulItem& row,int wanted) { return row.item < wanted; });
     const bool known = found != SoulItems.end() && found->item == id;
     if (known) state.scanning.insert(found->monster);
-    const auto type = api.Value<uint32_t>(api.Call(item.get(),"nfu"));
+    const auto type = api.Value<uint32_t>(api.Call(item.get(),"htv"));
     if (type == 327) { ReadRoom(item.get()); return; }
     if (known) return;
     if (type != 85 && type != 220) return; // Legacy full soul stones, ordinary/heroic.
-    Ref effects(api.Call(item.get(),"nfm"));
+    Ref effects(api.Call(item.get(),"htn"));
     if (!effects.get()) throw std::runtime_error("Full soul stone effects unavailable");
     for (int i = 0, count = Count(effects.get(),128); i < count; ++i) {
         Ref effect(api.Call(effects.get(),"get_Item",{&i}));
@@ -131,16 +131,16 @@ void ReadItem(Obj mask) {
     }
 }
 void ScanInventory(uint64_t now) {
-    Ref service(module->FindService("fos"));
+    Ref service(module->FindService("fmq"));
     if (service.get() != state.service.get()) {
         CancelScan(); state.service = std::move(service); state.owned.clear(); state.inventoryKnown = false; state.nextScan = 0;
     }
     if (!state.service.get()) return;
     if (!state.iterator.get()) {
         if (now < state.nextScan) return;
-        if (api.object_get_class(state.service.get()) != api.Class("Core.dll","","fgn"))
+        if (api.object_get_class(state.service.get()) != api.Class("Core.dll","","fek"))
             throw std::runtime_error("Unsupported chat inventory service");
-        state.inventory.reset(api.Call(state.service.get(),"befn"));
+        state.inventory.reset(api.Call(state.service.get(),"yhu"));
         state.content.reset(api.Call(state.inventory.get(),"get_content"));
         state.count = Count(state.content.get(),32768);
         state.version = Field<int>(state.content.get(),"_version");
@@ -154,8 +154,8 @@ void ScanInventory(uint64_t now) {
             throw std::runtime_error("Inventory changed during chat scan");
         if (!api.Value<bool>(api.Call(state.iterator.get(),"MoveNext"))) {
             if (state.seen != state.count || Count(state.content.get(),32768) != state.count || !SameSession() ||
-                module->FindService("fos") != state.service.get() ||
-                api.Call(state.service.get(),"befn") != state.inventory.get() ||
+                module->FindService("fmq") != state.service.get() ||
+                api.Call(state.service.get(),"yhu") != state.inventory.get() ||
                 api.Call(state.inventory.get(),"get_content") != state.content.get())
                 throw std::runtime_error("Inventory owner changed during chat scan");
             if (!state.inventoryKnown || state.owned != state.scanning) ++revision;
@@ -169,13 +169,13 @@ void ScanInventory(uint64_t now) {
     }
 }
 void ReadQuest(uint64_t now) {
-    Ref service(module->FindService("fpu"));
+    Ref service(module->FindService("fnr"));
     if (service.get() != state.quests.get()) { state.quests = std::move(service); state.progress.clear(); state.nextQuest = 0; }
     if (!state.quests.get()) { QuestReason("service-unavailable"); return; }
     if (now < state.nextQuest) return;
     state.nextQuest = now + 1000;
     if (!Instance(state.quests.get(),state.questClass)) throw std::runtime_error("Unsupported quest service");
-    Ref finished(api.Call(state.quests.get(),"bdqk"));
+    Ref finished(api.Call(state.quests.get(),"xso"));
     short questId = 439;
     const bool complete = api.Value<bool>(api.Call(finished.get(),"Contains",{&questId}));
     std::map<int,Progress> progress;
@@ -184,10 +184,10 @@ void ReadQuest(uint64_t now) {
         for (const auto& goal : OcreGoals) progress[goal.monster] = Progress::Done;
         reason = "completed";
     } else {
-        Ref active(api.Call(state.quests.get(),"bdqg")); Obj raw = nullptr;
+        Ref active(api.Call(state.quests.get(),"xsk")); Obj raw = nullptr;
         const bool found = api.Value<bool>(api.Call(active.get(),"TryGetValue",{&questId,&raw}));
         Ref current(raw);
-        // On this pinned client, ffk.bdpw replaces the completed-quest list,
+        // On this pinned client, fdh.xsa replaces the completed-quest list,
         // then always AddRange's the server snapshot, including an empty one.
         // List.InsertRange increments _version even for zero entries. The
         // constructor leaves it at zero: absence alone is not enough evidence.
@@ -195,10 +195,10 @@ void ReadQuest(uint64_t now) {
             for (const auto& goal : OcreGoals) progress[goal.monster] = Progress::NotStarted;
             reason = "not-started snapshot=received";
         } else if (!found) reason = "snapshot-unavailable";
-        if (found && Instance(current.get(),state.progressClass) && Field<short>(current.get(),"duxz") == questId) {
-            const auto step = Field<short>(current.get(),"duya");
+        if (found && Instance(current.get(),state.progressClass) && Field<short>(current.get(),"case") == questId) {
+            const auto step = Field<short>(current.get(),"casf");
             const auto stepIndex = std::find(OcreSteps.begin(),OcreSteps.end(),step);
-            Ref objectives(api.Field(current.get(),"duyb"));
+            Ref objectives(api.Field(current.get(),"casg"));
             if (stepIndex != OcreSteps.end()) reason = "in-progress step=" + std::to_string(step);
             if (stepIndex != OcreSteps.end()) for (const auto& goal : OcreGoals) {
                 const auto goalIndex = std::find(OcreSteps.begin(),OcreSteps.end(),goal.step);
@@ -210,13 +210,13 @@ void ReadQuest(uint64_t now) {
                         progress[goal.monster] = done ? Progress::Done : Progress::Missing;
                 }
             }
-            if (Field<short>(current.get(),"duya") != step || api.Field(current.get(),"duyb") != objectives.get())
+            if (Field<short>(current.get(),"casf") != step || api.Field(current.get(),"casg") != objectives.get())
                 throw std::runtime_error("Quest changed during chat read");
         }
-        if (api.Call(state.quests.get(),"bdqg") != active.get()) throw std::runtime_error("Quest list replaced during chat read");
+        if (api.Call(state.quests.get(),"xsk") != active.get()) throw std::runtime_error("Quest list replaced during chat read");
     }
-    if (!SameSession() || module->FindService("fpu") != state.quests.get() ||
-        api.Call(state.quests.get(),"bdqk") != finished.get()) throw std::runtime_error("Quest owner changed");
+    if (!SameSession() || module->FindService("fnr") != state.quests.get() ||
+        api.Call(state.quests.get(),"xso") != finished.get()) throw std::runtime_error("Quest owner changed");
     if (state.progress != progress) ++revision;
     state.progress = std::move(progress);
     QuestReason(reason);

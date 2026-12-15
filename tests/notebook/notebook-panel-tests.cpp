@@ -119,16 +119,16 @@ int main(){
         std::filesystem::create_directory(directory);Initialize();treasureFixture=true;notebookFixture=true;
         Module owner{directory};module=&owner;owner.settingsPath=directory/"settings.ini";
         owner.ready=owner.servicesReady=true;owner.cached.reset(Make("Cache"));owner.compositor.reset(Make("Compositor"));
-        contextService=Make("ContextService");dependencies=Make("gqy");input=Make("esm");Get(dependencies).fields["cached"]=owner.cached.get();
-        for(const auto* key:{"yta","ytc","yte","ytg"}){
+        contextService=Make("ContextService");dependencies=Make("gog");input=Make("eqr");Get(dependencies).fields["cached"]=owner.cached.get();
+        for(const auto* key:{"swo","swq","sws","swu"}){
             auto event=Make("InputCustomEvent"),list=Make("List"),foreign=Make("Action");
             Get(foreign).fields["target"]=Make("ForeignDragger");Get(list).children={foreign};
             Get(event).fields["m_input"]=list;Get(input).fields[key]=event;
         }
         nativeRoot=Element("Document");Get(nativeRoot).fields["panel"]=Make("Panel");
-        auto layers=Element("VisualElement"),service=Make("gpm"),hud=Element("Root"),middle=Element("Root");
+        auto layers=Element("VisualElement"),service=Make("gms"),hud=Element("Root"),middle=Element("Root");
         Get(hud).name="RootLow";Get(middle).name="RootMedium";Add(nativeRoot,layers);Add(layers,hud);Add(layers,middle);
-        Get(nativeRoot).fields["layersService"]=service;Get(service).fields["ebrh"]=layers;
+        Get(nativeRoot).fields["layersService"]=service;Get(service).fields["conc"]=layers;
         soul::Panel{}.Install(Equip,Save,HideModule);nativeClick::Install();toolsUi::Install();InstallNotebookPanel();TickNotebookPanel();
         Check(Get(middle).children.empty(),"No panel until explicit open");
         // Its top-bar button, the notebook's only shortcut, follows notebookButton (1.16.1), read on the fly.
@@ -230,7 +230,7 @@ int main(){
         Click(CloseButton(window));TickNotebookPanel();Check(Panel(window)&&buttonUps==ups+1,"Unsaved close through the native close button does not lose the draft; the game's own handling still ran");
         Click(CloseButton(window));TickNotebookPanel();Check(!Panel(window),"Second close explicitly discards");
         owner.settings.notebookButton=true; // the notebook closed with its own header while its top-bar button was off
-        for(const auto* key:{"yta","ytc","yte","ytg"})
+        for(const auto* key:{"swo","swq","sws","swu"})
             Check(Get(Get(Get(input).fields[key]).fields["m_input"]).children.size()==1,"Owned input subscriptions removed");
         owner.settings.smallHeaderNotebook=true;
         OpenNotebookPanel();TickNotebookPanel();window=latestWindow;

@@ -83,12 +83,12 @@ struct Fixture {
     Obj fight, cached, info, context, character, entities, local, enemy, location, map;
     Fixture() {
         soul::ResetCombat(); monsters.clear(); maps.clear(); originalCalls = 0;
-        fight = Make("fzl"); cached = Make("CachedDataService"); info = Make("fzs");
-        context = Make("gal"); character = Make("eue"); entities = Make("exu");
+        fight = Make("fxe"); cached = Make("CachedDataService"); info = Make("fxl");
+        context = Make("fyd"); character = Make("esj"); entities = Make("evy");
         Set(fight, 0x18, context); Set(fight, 0xC0, info); Set(fight, 0xB0, true);
         Set(context, 0x58, entities); Set(context, 0xF0, character);
         Set(character, 0x130, Make("CharacterInformation")); Get(character).id = 1234567890123LL;
-        location = Make("tq"); Get(location).id = 9876543210LL;
+        location = Make("tk"); Get(location).id = 9876543210LL;
         map = Make("MapInformationData"); maps[Get(location).id] = map;
         Set(character, 0x1B8, location);
         Set(info, 0x64, 1); Set(info, 0x60, uint32_t{0}); Set(info, 0x68, 4);
@@ -142,34 +142,34 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> values) co
         return it == fake::maps.end() ? nullptr : it->second;
     }
     auto& object = fake::Get(self);
-    if (m.name == "bgqu") return fake::Box(Read<bool>(self, 0xB0));
-    if (m.name == "bgqx") return Read<Obj>(self, 0xC0);
-    if (m.name == "bipx") return fake::Box(Read<int>(self, 0x64));
-    if (m.name == "bipv") return fake::Box(Read<uint32_t>(self, 0x60));
-    if (m.name == "bipz") return fake::Box(Read<int>(self, 0x68));
-    if (m.name == "zta") return fake::Box(object.id);
-    if (m.name == "zux") return Read<Obj>(self, 0x1B8);
+    if (m.name == "bass") return fake::Box(Read<bool>(self, 0xB0));
+    if (m.name == "basv") return Read<Obj>(self, 0xC0);
+    if (m.name == "bcqs") return fake::Box(Read<int>(self, 0x64));
+    if (m.name == "bcqq") return fake::Box(Read<uint32_t>(self, 0x60));
+    if (m.name == "bcqu") return fake::Box(Read<int>(self, 0x68));
+    if (m.name == "twj") return fake::Box(object.id);
+    if (m.name == "tyb") return Read<Obj>(self, 0x1B8);
     if (m.name == "get_mapId") return fake::Box(object.id);
     if (m.name == "get_allowSoulCapture") return fake::Box(object.captureAllowed);
-    if (m.name == "bbcp") return self;
-    if (m.name == "bbcq") {
+    if (m.name == "vgc") return self;
+    if (m.name == "vgd") {
         auto it = object.byId.find(*static_cast<int64_t*>(args.at(0)));
         *static_cast<Obj*>(args.at(1)) = it == object.byId.end() ? nullptr : it->second;
         return fake::Box(it != object.byId.end());
     }
-    if (m.name == "bazw") {
+    if (m.name == "vdj") {
         int flag = *static_cast<int*>(args.at(0)); return fake::Box((object.flags & flag) == flag);
     }
-    if (m.name == "bbac") {
+    if (m.name == "vdp") {
         fake::Check(*static_cast<int*>(args.at(0)) == 6, "Wrong combat team key");
         *static_cast<int8_t*>(args.at(1)) = static_cast<int8_t>(object.team);
         return fake::Box(object.hasTeam);
     }
-    if (m.name == "bbai") {
+    if (m.name == "vdv") {
         fake::Check(*static_cast<int*>(args.at(0)) == 1, "Wrong combat summon key");
         return fake::Box(object.summon);
     }
-    if (m.name == "bbaw") {
+    if (m.name == "vej") {
         auto it = object.integers.find(*static_cast<int*>(args.at(0)));
         if (it != object.integers.end()) *static_cast<int*>(args.at(1)) = it->second;
         return fake::Box(it != object.integers.end());
@@ -181,7 +181,7 @@ Obj Api::Invoke(Method method, Obj self, std::initializer_list<void*> values) co
 }
 }
 void AddHook(managed::Method, uintptr_t rva, void* replacement, void** original) {
-    fake::Check(rva == 0x1EA2AA0, "Unexpected combat hook");
+    fake::Check(rva == 0x1EA1860, "Unexpected combat hook");
     fake::phaseHook = reinterpret_cast<fake::PhaseFn>(replacement);
     *original = reinterpret_cast<void*>(fake::NativePhase);
 }
@@ -299,12 +299,12 @@ void PvpIdentityAndUnknownKinds() {
     Get(f.enemy).flags = 1 | 0x80;
     Check(f.Read().state == CombatState::Hidden, "Initial PvP not hidden");
     Get(f.enemy).flags = 1 | 8;
-    f.info = Make("fzs"); Set(f.fight, 0xC0, f.info);
+    f.info = Make("fxl"); Set(f.fight, 0xC0, f.info);
     Set(f.info, 0x64, 1); Set(f.info, 0x68, 4);
     Check(f.Read().state == CombatState::Ready, "New information owner retained PvP latch");
     Get(f.enemy).flags = 1 | 0x80; Check(f.Read().state == CombatState::Hidden, "Changed roster not hidden");
     Get(f.enemy).flags = 1 | 8;
-    f.context = Make("gal"); Set(f.context, 0x58, f.entities); Set(f.context, 0xF0, f.character);
+    f.context = Make("fyd"); Set(f.context, 0x58, f.entities); Set(f.context, 0xF0, f.character);
     Set(f.fight, 0x18, f.context);
     Check(f.Read().state == CombatState::Ready, "New fight context retained PvP latch");
     Get(f.enemy).flags = 1 | 0x80; Check(f.Read().state == CombatState::Hidden, "Second PvP not hidden");

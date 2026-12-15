@@ -17,7 +17,7 @@ void Check(bool value, const char* message) { if (!value) throw std::runtime_err
 struct Type { const char* name; };
 struct MethodInfo { uintptr_t rva; };
 Type entityClass{"AnimatedEntity"};
-MethodInfo movement{0x2651EC0};
+MethodInfo movement{0x26A3770};
 MoveFn hook{};
 std::function<bool()> nativeBody;
 std::vector<std::string> events, logs;
@@ -71,12 +71,12 @@ Klass Api::Class(const char*, const char*, const char* name) const {
     return &fake::entityClass;
 }
 Method Api::Find(Klass klass, const char* name, int argc) const {
-    fake::Check(klass == &fake::entityClass && std::string(name) == "rpq" && argc == 5,
+    fake::Check(klass == &fake::entityClass && std::string(name) == "lym" && argc == 5,
         "Unexpected dispatch method or parameter count");
     return &fake::movement;
 }
 void* Api::Native(Method method, uintptr_t rva) const {
-    fake::Check(method == &fake::movement && rva == 0x2651EC0, "Unexpected rfw RVA");
+    fake::Check(method == &fake::movement && rva == 0x26A3770, "Unexpected rfw RVA");
     return reinterpret_cast<void*>(fake::Original);
 }
 }
@@ -85,7 +85,7 @@ Module* module = nullptr;
 Module::Module(std::filesystem::path path) : folder(std::move(path)) {}
 void Log(const std::string& message) { fake::logs.push_back(message); }
 void AddNativeHook(uintptr_t rva, void* replacement, void** original) {
-    fake::Check(rva == 0x2651EC0, "Unexpected dispatch hook target");
+    fake::Check(rva == 0x26A3770, "Unexpected dispatch hook target");
     fake::hook = reinterpret_cast<fake::MoveFn>(replacement);
     *original = reinterpret_cast<void*>(fake::Original);
 }
@@ -94,16 +94,16 @@ namespace fake {
 void NativeOrdering() {
     Reset();
     nativeBody = [] {
-        events.emplace_back("rtk");
+        events.emplace_back("mct");
         Check(Queue("end"), "Known wrapper must accept a deferred finish");
-        Check(events == std::vector<std::string>{"rtk"}, "Finish ran during native start");
+        Check(events == std::vector<std::string>{"mct"}, "Finish ran during native start");
         events.emplace_back("followers");
         events.emplace_back("start-event");
         return true;
     };
     Check(Move(), "Successful native start result changed");
     events.emplace_back("caller-return");
-    Check(originalCalls == 1 && events == std::vector<std::string>({"rtk", "followers", "start-event", "end", "caller-return"}),
+    Check(originalCalls == 1 && events == std::vector<std::string>({"mct", "followers", "start-event", "end", "caller-return"}),
         "Finalization must follow native follower/start notifications and precede wrapper return");
     Check(liveCaptures == 0, "Completed dispatch retained a captured movement");
 }

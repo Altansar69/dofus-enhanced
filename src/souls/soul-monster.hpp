@@ -14,10 +14,10 @@ public:
         const auto verify = [&](const char* name,int argc,uintptr_t rva) {
             auto method = api.Find(type,name,argc); api.Native(method,rva); return method;
         };
-        find = verify("GetById",1,0x7C88D0);
-        forbidden = verify("get_soulCaptureForbidden",0,0x7A5B50);
-        boss = verify("get_isBoss",0,0x7A5C00);
-        arch = verify("get_isMiniBoss",0,0x7A5BF0);
+        find = verify("GetById",1,0x7CFD70);
+        forbidden = verify("get_soulCaptureForbidden",0,0x7ACEB0);
+        boss = verify("get_isBoss",0,0x7ACF60);
+        arch = verify("get_isMiniBoss",0,0x7ACF50);
     }
     managed::Obj Find(int64_t id) const {
         return id > 0 ? managed::api.Invoke(find,nullptr,{&id}) : nullptr;

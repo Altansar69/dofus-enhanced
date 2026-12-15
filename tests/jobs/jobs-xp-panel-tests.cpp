@@ -149,17 +149,17 @@ Obj Api::Invoke(Method method,Obj self,std::initializer_list<void*> args)const{
     fixture::Check(info.argc==static_cast<int>(args.size()),"Managed invocation argument count");
     using namespace fixture;
     const std::vector<void*> values(args);
-    if(info.type=="me"&&info.name=="ony"){
+    if(info.type=="mc"&&info.name=="jbv"){
         Check(!self&&values.size()==5&&*static_cast<int16_t*>(values[1])==63&&
             *static_cast<uint32_t*>(values[2])==0&&*static_cast<uint32_t*>(values[3])==1&&!values[4],
             "Native item factory ABI uses preview position, no inventory UID, one item and no fabricated effects");
-        auto item=Make("me");Get(item).itemId=*static_cast<int*>(values[0]);Get(item).quantity=1;
+        auto item=Make("mc");Get(item).itemId=*static_cast<int*>(values[0]);Get(item).quantity=1;
         auto data=Make("ItemData");Get(data).fields["id"]=Box(Get(item).itemId==unavailableItemId?0:Get(item).itemId);
-        Get(item).fields["nfq"]=data;return item;
+        Get(item).fields["htr"]=data;return item;
     }
-    if(info.type=="pv"&&(info.name=="pht"||info.name=="pis")){
+    if(info.type=="pq"&&(info.name=="jvj"||info.name=="jwh")){
         Check(!self&&values.size()==1&&Get(values[0]).ownedTile,"Only owned item views may release native callbacks");
-        if(info.name=="pht"){
+        if(info.name=="jvj"){
             if(imageCleanupFailures>0){--imageCleanupFailures;throw std::runtime_error("Temporary image cleanup failure");}
             imageTargets.erase(values[0]);
         }else{
@@ -174,7 +174,7 @@ Obj Api::Call(Obj self,const char* name,std::initializer_list<void*> arguments)c
     using namespace fixture;
     auto& o=Get(self);std::string method=name;std::vector<void*> args(arguments);
     if(method=="BindTileData"){
-        Check(self==nativeRecipes&&args.size()==3&&Get(args[0]).klass->name=="me"&&Get(args[1]).ownedTile,
+        Check(self==nativeRecipes&&args.size()==3&&Get(args[0]).klass->name=="mc"&&Get(args[1]).ownedTile,
             "Native job recipe binder receives only the owned preview Tile and item wrapper");
         auto& tile=Get(args[1]);tile.itemId=Get(args[0]).itemId;tile.quantity=*static_cast<int*>(args[2]);
         ++itemBindings;bindingItems.push_back(tile.itemId);imageTargets.insert(args[1]);tooltipTargets.insert(args[1]);tile.fields["onRightClickCallback"]=args[0];
@@ -232,22 +232,22 @@ Obj Api::Call(Obj self,const char* name,std::initializer_list<void*> arguments)c
     }
     if(method=="GetRootElement")return o.fields.at("root");
     if(method.starts_with("get_")&&o.fields.contains(method.substr(4)))return o.fields.at(method.substr(4));
-    if(method=="bcmc")return fixture::job;
-    if(method=="nfq"){Check(o.klass->name=="me","Native item metadata belongs to the wrapper");return o.fields.at("nfq");}
-    if(method=="oio"||method=="oiq"||method=="oim")return o.fields.at(method);
+    if(method=="wqm")return fixture::job;
+    if(method=="htr"){Check(o.klass->name=="mc","Native item metadata belongs to the wrapper");return o.fields.at("htr");}
+    if(method=="iwo"||method=="iwq"||method=="iwm")return o.fields.at(method);
     throw std::runtime_error("Unexpected fake method "+method);
 }
 }
 Module* module=nullptr;
 Module::Module(std::filesystem::path path):folder(std::move(path)){}
 managed::Obj Module::FindService(const char* name)const{
-    fixture::Check(std::string(name)=="fot","Only job service used");return fixture::service;
+    fixture::Check(std::string(name)=="fmr","Only job service used");return fixture::service;
 }
 void Log(const std::string& message){fixture::logs.push_back(message);}
 void AddHook(managed::Method,uintptr_t rva,void*,void** original){
-    if(rva==0x2B5BDE0)*original=reinterpret_cast<void*>(fixture::NativeEnable);
-    else if(rva==0x2B5BCD0)*original=reinterpret_cast<void*>(fixture::NativeDisable);
-    else if(rva==0x2B541F0)*original=reinterpret_cast<void*>(fixture::NativeSwitch);
+    if(rva==0x2B90A50)*original=reinterpret_cast<void*>(fixture::NativeEnable);
+    else if(rva==0x2B90940)*original=reinterpret_cast<void*>(fixture::NativeDisable);
+    else if(rva==0x2B88E60)*original=reinterpret_cast<void*>(fixture::NativeSwitch);
     else throw std::runtime_error("Unexpected hook");
 }
 namespace soul {void SetAuxiliaryPanelAction(bool(*fn)(managed::Obj)){fixture::action=fn;}bool PanelReady(){return true;}}
@@ -269,7 +269,7 @@ int main(){
     try{
         Setup();Module mod({});module=&mod;mod.ready=mod.servicesReady=true;
         mod.cached.reset(Make("Cache"));mod.compositor.reset(Make("Compositor"));
-        service=Make("fcd");job=Make("ln");Get(job).fields["oio"]=Box(50);Get(job).fields["oiq"]=Box<int64_t>(24500);Get(job).fields["oim"]=fixture::String("Paysan");
+        service=Make("faj");job=Make("ll");Get(job).fields["iwo"]=Box(50);Get(job).fields["iwq"]=Box<int64_t>(24500);Get(job).fields["iwm"]=fixture::String("Paysan");
         owner=Make("JobUI");handler=Make("JobCraftAndSkillsHandler");binding=Make("Binding");
         Get(owner).fields["m_jobCraftAndSkillsHandler"]=handler;Get(handler).fields["m_binding"]=binding;Get(handler).fields["m_jobId"]=Box(28);
         nativeRecipes=Make("JobWindowRecipesUI");Get(nativeRecipes).fields["m_currentRecipesFilter"]=Make("NativeRecipesFilter");

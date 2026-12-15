@@ -68,14 +68,14 @@ Obj Invoke(Method m, Obj self, std::initializer_list<void*> args) {
     }
     auto& n = Get(self);
     if (name == ".ctor" && method.type == "TooltipManipulator") {
-        Check(a.size() == 6 && a[0] == services["fqy"] && *static_cast<int*>(a[2]) == 1 && *static_cast<int*>(a[3]) == 7 && *static_cast<int*>(a[4]) == 1 && !*static_cast<bool*>(a[5]), "Native hover caption ABI and placement");
+        Check(a.size() == 6 && a[0] == services["fow"] && *static_cast<int*>(a[2]) == 1 && *static_cast<int*>(a[3]) == 7 && *static_cast<int*>(a[4]) == 1 && !*static_cast<bool*>(a[5]), "Native hover caption ABI and placement");
         n.text = Get(a[1]).text; return nullptr;
     }
     if (name == "HideTooltip") { n.numbers["hidden"]++; return nullptr; }
     if (name == ".ctor" && method.type == "PlayerMenuMaker") {
-        Check(a.size() == 13 && a[1] == services["ftb"] && *static_cast<int64_t*>(a[2]) == 1234567890123, "Fully initialized native action owner");
+        Check(a.size() == 13 && a[1] == services["fra"] && *static_cast<int64_t*>(a[2]) == 1234567890123, "Fully initialized native action owner");
         if (constructFails) throw std::runtime_error("Native constructor unavailable");
-        n.fields["m_bus"] = services["fpd"]; return nullptr;
+        n.fields["m_bus"] = services["fnb"]; return nullptr;
     }
     if (name == "get_member" || name == "get_parentMember") {
         Check(n.type == "BindingPayload", "Party binding must be unboxed before invocation"); return n.fields[name];
@@ -100,12 +100,12 @@ Obj Invoke(Method m, Obj self, std::initializer_list<void*> args) {
         auto parent = n.fields["parent"]; if (parent) { auto& items = Get(parent).items; std::erase(items, self); }
         n.fields["parent"] = n.fields["panel"] = nullptr; return nullptr;
     }
-    if (name == "zux") { Check(n.type == "eue", "Current character location receiver"); return n.fields["location"]; }
+    if (name == "tyb") { Check(n.type == "esj", "Current character location receiver"); return n.fields["location"]; }
     if (name == "get_subArea") return n.fields["area"];
     if (name == "get_worldmapId") return Box(static_cast<int>(n.numbers["world"]));
-    if (name == "bgfj") { Check(n.type == "fxr", "Concrete social receiver"); return n.fields["spouse"]; }
-    if (name == "bgcw") { Check(n.type == "fvn", "Concrete party receiver"); return n.fields["members"]; }
-    if (name == "ogv") return Box(n.numbers["id"]);
+    if (name == "bahr") { Check(n.type == "fvj", "Concrete social receiver"); return n.fields["spouse"]; }
+    if (name == "bafe") { Check(n.type == "ftk", "Concrete party receiver"); return n.fields["members"]; }
+    if (name == "iuv") return Box(n.numbers["id"]);
     if (name == "get_Count") return Box(static_cast<int>(n.items.size()));
     if (name == "get_Item") return n.items.at(*static_cast<int*>(a[0]));
     if (name == "get_panel") return n.fields["panel"];
@@ -154,23 +154,23 @@ struct Fixture {
         owner.cached.reset(Make("Cached")); owner.compositor.reset(Make("Compositor"));
         combat = reenter = appendFails = mapReadFails = detachFails = constructFails = tooltipDetachFails = false; teleports = originalCalls = 0; logs.clear(); maps.clear();
         state.refresh = state.cooldown = 0;
-        services = {{"fqn", Make("fxr")}, {"fpi", Make("fvn")}, {"fpd", Make("Bus")}, {"fpk", Make("eue")}, {"ftb", Make("Dependencies")}};
-        services["fqy"] = Make("TooltipService");
-        auto location = Make("tq"); Get(location).numbers["m_mapId"] = 100;
-        Get(services["fpk"]).fields["location"] = location;
+        services = {{"fok", Make("fvj")}, {"fng", Make("ftk")}, {"fnb", Make("Bus")}, {"fni", Make("esj")}, {"fra", Make("Dependencies")}};
+        services["fow"] = Make("TooltipService");
+        auto location = Make("tk"); Get(location).numbers["m_mapId"] = 100;
+        Get(services["fni"]).fields["location"] = location;
         MapInfo(100, -5, -7); MapInfo(200, 3, -3);
-        // As built by the game's spouse handler (fxq.bhxr, 3.7.12.12): name (dcys),
+        // As built by the game's spouse handler (fvi.bbyo, 3.7.12.12): name (dcys),
         // online flag and map; the Int64 dcyt is never written and stays 0.
-        spouse = Make("iq"); Get(spouse).numbers = {{"dcyt", 0}, {"deoj", 1}, {"deok", 200}};
-        Get(spouse).fields["deod"] = api.string_new("Kaelia");
-        Get(services["fqn"]).fields["spouse"] = spouse;
-        member = Make("li"); Get(member).numbers = {{"id", 1234567890123}, {"dfaf", 1}};
-        Get(member).fields["dfae"] = api.string_new("Kaelia");
-        self = Make("li"); Get(self).numbers = {{"id", 4242}, {"dfaf", 1}}; Get(self).fields["dfae"] = api.string_new("Joueur");
-        members = List({self, member}); Get(services["fpi"]).fields["members"] = members;
+        spouse = Make("io"); Get(spouse).numbers = {{"dcyt", 0}, {"bkqi", 1}, {"bkqj", 200}};
+        Get(spouse).fields["bkqc"] = api.string_new("Kaelia");
+        Get(services["fok"]).fields["spouse"] = spouse;
+        member = Make("lg"); Get(member).numbers = {{"id", 1234567890123}, {"blce", 1}};
+        Get(member).fields["blcd"] = api.string_new("Kaelia");
+        self = Make("lg"); Get(self).numbers = {{"id", 4242}, {"blce", 1}}; Get(self).fields["blcd"] = api.string_new("Joueur");
+        members = List({self, member}); Get(services["fng"]).fields["members"] = members;
         maker = Make("PartyMemberMenuMaker"); Get(maker).numbers["m_playerId"] = 1234567890123;
         Get(maker).fields["m_playerName"] = api.string_new("Kaelia");
-        Get(maker).fields = {{"m_socialService", services["fqn"]}, {"m_partyService", services["fpi"]}, {"m_bus", services["fpd"]}};
+        Get(maker).fields = {{"m_socialService", services["fok"]}, {"m_partyService", services["fng"]}, {"m_bus", services["fnb"]}};
     }
     void Open() { Check(createHook(maker, nullptr) == lastMenu, "Preserve native result"); }
     void Click() { Check(HandleSpousePartyMenuCallback(Callback(), lastView), "Recognize owned callback"); }
@@ -179,12 +179,12 @@ struct Fixture {
 struct WidgetFixture : Fixture {
     Obj hub{}, display{}, slot{}, ownSlot{}, companionSlot{}, root{}, portrait{}, binding{}, button{};
     WidgetFixture() {
-        hub = services["fsy"] = Make("gkr"); display = Make("PartyDisplayUi"); Get(hub).fields["easd"] = display;
+        hub = services["fqx"] = Make("ghy"); display = Make("PartyDisplayUi"); Get(hub).fields["cgjk"] = display;
         slot = Make("PartyMember"); Get(slot).fields["partyMemberWrapper"] = member;
         // The owner's report: 3 filled slots, the player, the spouse and a companion
         // (lf, the game's subclass of lg for party entities) shown last.
         ownSlot = Make("PartyMember"); Get(ownSlot).fields["partyMemberWrapper"] = self;
-        auto companion = Make("lh"); Get(companion).numbers = {{"id", 77}, {"dfaf", 1}}; Get(companion).fields["dfae"] = api.string_new("Kaelia");
+        auto companion = Make("lf"); Get(companion).numbers = {{"id", 77}, {"blce", 1}}; Get(companion).fields["blcd"] = api.string_new("Kaelia");
         companionSlot = Make("PartyMember"); Get(companionSlot).fields["partyMemberWrapper"] = companion;
         Get(display).fields["m_partyMemberSlots"] = List({ownSlot, slot, companionSlot});
         root = Make("Root"); Get(root).fields["panel"] = root;
@@ -260,24 +260,24 @@ void WidgetCases() {
     for (int reason = 0; reason < 13; ++reason) {
       WidgetFixture f; f.Show();
       switch (reason) {
-        case 0: Get(f.spouse).numbers["deoj"] = 0; break;
+        case 0: Get(f.spouse).numbers["bkqi"] = 0; break;
         case 1: combat = true; break;
         case 2: Get(f.members).items.clear(); break;
-        case 3: Get(f.slot).fields["partyMemberWrapper"] = Make("li"); break;
+        case 3: Get(f.slot).fields["partyMemberWrapper"] = Make("lg"); break;
         case 4: Get(f.slot).numbers["m_isWaitingMember"] = 1; break;
         case 5: Get(f.display).numbers["isArenaParty"] = 1; break;
         case 6: Get(f.root).numbers["display"] = 1; break;
         case 7: Get(f.portrait).numbers["visibility"] = 1; break;
         case 8: f.owner.cached.reset(Make("ReplacedCharacter")); break;
-        case 9: services["fsy"] = Make("ReplacedHub"); break;
+        case 9: services["fqx"] = Make("ReplacedHub"); break;
         case 10: Get(f.button).fields["parent"] = Make("ForeignPortrait"); break;
         case 11: f.owner.stopRequested = true; break;
         case 12: constructFails = true; break;
       }
       f.ClickButton(); Check(!teleports, "Stale, hidden, offline, combat, invited, arena and failed-constructor clicks are inert");
     }
-    { WidgetFixture f; Get(f.spouse).numbers["deoj"] = 0; f.Show(); Check(!Get(f.button).numbers["SetEnabled"] && Get(Get(f.button).fields["nativeTooltip"]).text.find("hors ligne") != std::string::npos, "Offline spouse still identified but teleport disabled");
-      Get(f.spouse).numbers["deoj"] = 1; f.Tick(); Check(Get(f.button).numbers["SetEnabled"], "Reconnect enables button"); }
+    { WidgetFixture f; Get(f.spouse).numbers["bkqi"] = 0; f.Show(); Check(!Get(f.button).numbers["SetEnabled"] && Get(Get(f.button).fields["nativeTooltip"]).text.find("hors ligne") != std::string::npos, "Offline spouse still identified but teleport disabled");
+      Get(f.spouse).numbers["bkqi"] = 1; f.Tick(); Check(Get(f.button).numbers["SetEnabled"], "Reconnect enables button"); }
     { WidgetFixture f; combat = true; f.Show(); Check(!Get(f.button).numbers["SetEnabled"], "Combat keeps spouse badge and disables travel"); }
     { WidgetFixture f; f.Show(); Get(f.members).items.clear(); f.Tick(); Check(!f.button && Get(f.portrait).items.size() == 3, "Leaving group removes owned decoration"); }
     { WidgetFixture f; f.Show(); auto old = f.button; tooltipDetachFails = true; RestoreSpousePartyWidget();
@@ -285,27 +285,27 @@ void WidgetCases() {
       tooltipDetachFails = false; RestoreSpousePartyWidget(); Check(!SpousePartyWidgetCleanupPending(), "Tooltip cleanup retries before releasing the button"); }
     { WidgetFixture f; std::string distance; bool online; const char* reason = nullptr;
       Check(ReadPartySpouse(f.member, distance, online, &reason) && std::string(reason) == "ready", "Spouse diagnostic identifies a valid native member");
-      Get(services["fqn"]).fields["spouse"] = nullptr;
+      Get(services["fok"]).fields["spouse"] = nullptr;
       Check(!ReadPartySpouse(f.member, distance, online, &reason) && std::string(reason) == "spouse-data-missing", "Missing social state is reported without player identifiers");
-      Get(services["fqn"]).fields["spouse"] = f.spouse; Get(f.members).items.clear();
+      Get(services["fok"]).fields["spouse"] = f.spouse; Get(f.members).items.clear();
       Check(!ReadPartySpouse(f.member, distance, online, &reason) && std::string(reason) == "spouse-not-in-accepted-party", "Missing party membership has a distinct diagnostic"); }
     { WidgetFixture f; std::string distance; bool online; const char* reason = nullptr;
       auto companion = Get(f.companionSlot).fields["partyMemberWrapper"];
       Check(!ReadPartySpouse(companion, distance, online, &reason) && std::string(reason) == "companion", "A companion carrying the spouse's name is never the spouse");
       Check(!ReadPartySpouse(f.self, distance, online, &reason) && std::string(reason) == "other-member", "The player's own slot is another member");
-      Get(f.spouse).fields["deod"] = api.string_new("");
+      Get(f.spouse).fields["bkqc"] = api.string_new("");
       Check(!ReadPartySpouse(f.member, distance, online, &reason) && std::string(reason) == "spouse-name-unavailable", "Unnamed spouse data fails closed");
-      Get(f.spouse).fields["deod"] = api.string_new("Kaelia"); Get(f.member).numbers["dfaf"] = 0;
+      Get(f.spouse).fields["bkqc"] = api.string_new("Kaelia"); Get(f.member).numbers["blce"] = 0;
       Check(!ReadPartySpouse(f.member, distance, online, &reason) && std::string(reason) == "spouse-not-in-accepted-party", "Invited guest with the spouse's name is not matched"); }
-    { WidgetFixture f; auto twin = Make("li"); Get(twin).numbers = {{"id", 99}, {"dfaf", 1}}; Get(twin).fields["dfae"] = api.string_new("Kaelia");
+    { WidgetFixture f; auto twin = Make("lg"); Get(twin).numbers = {{"id", 99}, {"blce", 1}}; Get(twin).fields["blcd"] = api.string_new("Kaelia");
       Get(f.members).items.push_back(twin); f.Tick(); std::string distance; bool online; const char* reason = nullptr;
       Check(!f.button && !ReadPartySpouse(f.member, distance, online, &reason) && std::string(reason) == "spouse-name-ambiguous", "Two members with the spouse's name fail closed"); }
-    { WidgetFixture f; Get(f.spouse).fields["deod"] = api.string_new("kaelia"); f.Tick(); Check(!f.button, "Name match is exact, as the game's own"); }
+    { WidgetFixture f; Get(f.spouse).fields["bkqc"] = api.string_new("kaelia"); f.Tick(); Check(!f.button, "Name match is exact, as the game's own"); }
     { WidgetFixture f; f.Show(); auto old = f.button; detachFails = true; RestoreSpousePartyWidget();
       Check(SpousePartyWidgetCleanupPending(), "Failed removal retains GC roots for retry"); HandleSpousePartyWidgetToggle(old); Check(!teleports, "Cleanup-pending button disarmed");
       detachFails = false; RestoreSpousePartyWidget(); Check(!SpousePartyWidgetCleanupPending() && Get(f.portrait).items.size() == 3, "Retried removal succeeds without deleting native children"); }
     for (int reason = 0; reason < 4; ++reason) { WidgetFixture f;
-      if (reason == 0) Get(f.spouse).fields["deod"] = api.string_new("Autre");
+      if (reason == 0) Get(f.spouse).fields["bkqc"] = api.string_new("Autre");
       if (reason == 1) Get(f.slot).numbers["m_isWaitingMember"] = 1;
       if (reason == 2) Get(f.display).numbers["isArenaParty"] = 1;
       if (reason == 3) Get(f.root).fields["panel"] = nullptr;
@@ -324,10 +324,10 @@ Obj Api::New(Klass c, std::initializer_list<void*> args) const { auto o = fake::
 Obj Api::Field(Obj self, const char* name) const { return fake::Get(self).fields[name]; }
 void* Api::FieldAddress(Obj self, const char* name) const { return &fake::Get(self).numbers[name]; }
 std::string Api::String(Obj self) const { return self ? fake::Get(self).text : std::string(); }
-// Field layout of the pinned 3.8.4.8 metadata (contracts-new.json); unknown fields fail.
+// Field layout of the pinned 3.8.4.9 metadata (contracts-new.json); unknown fields fail.
 void* Api::FieldInfo(Klass c, const char* name) const {
     static const std::unordered_map<std::string, size_t> layout{
-        {"iq.deod", 0x10}, {"iq.deoj", 0x31}, {"iq.deok", 0x38}, {"li.dfae", 0x18}, {"li.dfaf", 0x20},
+        {"io.bkqc", 0x10}, {"io.bkqi", 0x31}, {"io.bkqj", 0x38}, {"lg.blcd", 0x18}, {"lg.blce", 0x20},
         {"PlayerMenuMaker.m_playerId", 0xB8}};
     auto found = layout.find(*static_cast<std::string*>(c) + "." + name);
     return found == layout.end() ? nullptr : const_cast<size_t*>(&found->second);
@@ -341,7 +341,7 @@ void Log(const std::string& s) { fake::logs.push_back(s); }
 bool SoulWidgetAvailable() { return true; } // the shared Toggle hook (soul-widget.cpp), not linked here
 bool ContextMenuCallbacksAvailable() { return true; } // the rows' click dispatch (context-display.cpp), not linked here
 void AddHook(managed::Method, uintptr_t rva, void* replacement, void** original) {
-    fake::Check(rva == 0x174F020, "Only PlayerMenuMaker.CreateMenu is hooked");
+    fake::Check(rva == 0x1756600, "Only PlayerMenuMaker.CreateMenu is hooked");
     fake::createHook = reinterpret_cast<decltype(fake::createHook)>(replacement); *original = reinterpret_cast<void*>(&fake::OriginalCreate);
 }
 int main() { using namespace fake; try {
@@ -361,34 +361,34 @@ int main() { using namespace fake; try {
     { Fixture f; MapInfo(200, -5, -7, 14); f.Open(); Check(Get(Item()).text.ends_with("autre carte du monde"), "Matching coordinates in another world never display zero distance"); }
     { Fixture f; MapInfo(200, 3, -3, -1); f.Open(); Check(Get(Item()).text.ends_with("distance inconnue"), "Unknown world cannot produce a numeric distance"); }
     { Fixture f; maps.erase(200); f.Open(); Check(Get(Item()).text.ends_with("distance inconnue"), "Missing spouse map is not map zero"); f.Click(); Check(teleports == 1, "Unavailable display data must not change native teleport behavior"); }
-    { Fixture f; Get(f.spouse).numbers["deok"] = 0; f.Open(); Check(Get(Item()).text.ends_with("distance inconnue"), "Unset spouse location is not a distance"); }
+    { Fixture f; Get(f.spouse).numbers["bkqj"] = 0; f.Open(); Check(Get(Item()).text.ends_with("distance inconnue"), "Unset spouse location is not a distance"); }
     { Fixture f; Get(maps.at(200)).fields["area"] = nullptr; f.Open(); Check(Get(Item()).text.ends_with("distance inconnue"), "Missing area does not guess a world"); }
-    { Fixture f; services.erase("fpk"); f.Open(); Check(Get(Item()).text.ends_with("distance inconnue"), "Missing local character position is explicit"); }
+    { Fixture f; services.erase("fni"); f.Open(); Check(Get(Item()).text.ends_with("distance inconnue"), "Missing local character position is explicit"); }
     { Fixture f; mapReadFails = true; f.Open(); Check(Get(Item()).text.ends_with("distance inconnue") && Rows() == 3, "Optional distance errors keep native action available"); }
     { Fixture f; MapInfo(100, -32768, -32768); MapInfo(200, 32767, 32767); f.Open(); Check(Get(Item()).text.ends_with("131070 cases"), "Signed coordinates widen before subtraction"); }
     { Fixture f; f.Open(); MapInfo(200, -4, -7); f.Open(); Check(Get(Item()).text.ends_with("1 case"), "Reopening uses latest spouse map position"); MapInfo(100, -6, -9); f.Open(); Check(Get(Item()).text.ends_with("4 cases"), "Reopening uses latest local position"); }
-    { Fixture f; Get(f.spouse).numbers["deoj"] = 0; f.Open(); Check(Get(Item()).text.ends_with("hors ligne"), "Offline status must not present an old numeric distance"); }
+    { Fixture f; Get(f.spouse).numbers["bkqi"] = 0; f.Open(); Check(Get(Item()).text.ends_with("hors ligne"), "Offline status must not present an old numeric distance"); }
     { Fixture f; Get(f.maker).type = "PlayerMenuMaker"; f.Open(); Check(Rows() == 2, "Other player/chat menus untouched"); }
     { Fixture f; Get(f.maker).numbers["m_playerId"]++; f.Open(); Check(Rows() == 2, "Another group member cannot get spouse action"); }
     { Fixture f; Get(f.maker).numbers["m_playerId"] = 4242; f.Open(); Check(Rows() == 2, "Right-clicking the player's own party slot gets no spouse action"); }
-    { Fixture f; Get(f.spouse).fields["deod"] = api.string_new(""); f.Open(); Check(Rows() == 2, "Unnamed spouse data gets no action"); }
-    { Fixture f; auto twin = Make("li"); Get(twin).numbers = {{"id", 99}, {"dfaf", 1}}; Get(twin).fields["dfae"] = api.string_new("Kaelia");
+    { Fixture f; Get(f.spouse).fields["bkqc"] = api.string_new(""); f.Open(); Check(Rows() == 2, "Unnamed spouse data gets no action"); }
+    { Fixture f; auto twin = Make("lg"); Get(twin).numbers = {{"id", 99}, {"blce", 1}}; Get(twin).fields["blcd"] = api.string_new("Kaelia");
       Get(f.members).items.push_back(twin); f.Open(); Check(Rows() == 2, "Ambiguous spouse name fails closed"); }
-    { Fixture f; f.Open(); Get(f.member).fields["dfae"] = api.string_new("Renomme"); f.Click(); Check(!teleports, "Renamed member after opening rejected"); }
-    { Fixture f; Get(services["fqn"]).fields["spouse"] = nullptr; f.Open(); Check(Rows() == 2, "Unmarried player gets no action"); }
-    { Fixture f; Get(f.member).numbers["dfaf"] = 0; f.Open(); Check(Rows() == 2, "Invited guest is not an actual group member"); }
+    { Fixture f; f.Open(); Get(f.member).fields["blcd"] = api.string_new("Renomme"); f.Click(); Check(!teleports, "Renamed member after opening rejected"); }
+    { Fixture f; Get(services["fok"]).fields["spouse"] = nullptr; f.Open(); Check(Rows() == 2, "Unmarried player gets no action"); }
+    { Fixture f; Get(f.member).numbers["blce"] = 0; f.Open(); Check(Rows() == 2, "Invited guest is not an actual group member"); }
     { Fixture f; Get(f.members).items.clear(); f.Open(); Check(Rows() == 2, "Out-of-group spouse gets no party action"); }
     { Fixture f; combat = true; f.Open(); Check(Rows() == 2, "No teleport entry during combat"); }
-    { Fixture f; Get(f.spouse).numbers["deoj"] = 0; f.Open(); Check(Rows() == 3 && Get(Item()).numbers["disabled"], "Offline spouse has disabled entry"); f.Click(); Check(!teleports, "Offline row never sends action"); }
+    { Fixture f; Get(f.spouse).numbers["bkqi"] = 0; f.Open(); Check(Rows() == 3 && Get(Item()).numbers["disabled"], "Offline spouse has disabled entry"); f.Click(); Check(!teleports, "Offline row never sends action"); }
     { Fixture f; Get(f.spouse).numbers["dcyt"] = 999; f.Open(); f.Click(); Check(teleports == 1, "Spouse identification never depends on the unwritten Int64 dcyt"); }
-    { Fixture f; f.Open(); Get(f.spouse).numbers["deoj"] = 0; f.Click(); Check(!teleports, "Disconnect after opening rejected"); TickSpousePartyMenu(); Check(Rows() == 2, "Stale row removed"); }
+    { Fixture f; f.Open(); Get(f.spouse).numbers["bkqi"] = 0; f.Click(); Check(!teleports, "Disconnect after opening rejected"); TickSpousePartyMenu(); Check(Rows() == 2, "Stale row removed"); }
     { Fixture f; f.Open(); Get(f.members).items.clear(); f.Click(); Check(!teleports, "Leaving party after opening rejected"); }
-    { Fixture f; f.Open(); Get(f.member).numbers["dfaf"] = 0; f.Click(); Check(!teleports, "Member becoming a guest rejected"); }
-    { Fixture f; f.Open(); auto replacement = Make("li"); Get(replacement).numbers = Get(f.member).numbers; Get(replacement).fields = Get(f.member).fields; Get(f.members).items = {replacement}; f.Click(); Check(!teleports, "Leave/rejoin same ID invalidates old row"); }
-    { Fixture f; f.Open(); Get(f.spouse).fields["deod"] = api.string_new("Autre"); f.Click(); Check(!teleports, "Changed marriage invalidates action"); }
+    { Fixture f; f.Open(); Get(f.member).numbers["blce"] = 0; f.Click(); Check(!teleports, "Member becoming a guest rejected"); }
+    { Fixture f; f.Open(); auto replacement = Make("lg"); Get(replacement).numbers = Get(f.member).numbers; Get(replacement).fields = Get(f.member).fields; Get(f.members).items = {replacement}; f.Click(); Check(!teleports, "Leave/rejoin same ID invalidates old row"); }
+    { Fixture f; f.Open(); Get(f.spouse).fields["bkqc"] = api.string_new("Autre"); f.Click(); Check(!teleports, "Changed marriage invalidates action"); }
     { Fixture f; f.Open(); Get(f.maker).numbers["m_playerId"]++; f.Click(); Check(!teleports, "Rebound menu target invalidates action"); }
     { Fixture f; f.Open(); combat = true; f.Click(); Check(!teleports, "Fight beginning before click invalidates action"); }
-    for (auto name : {"fqn", "fpi", "fpd"}) { Fixture f; f.Open(); services[name] = Make("Replacement"); f.Click(); Check(!teleports, "Replaced service invalidates action"); }
+    for (auto name : {"fok", "fng", "fnb"}) { Fixture f; f.Open(); services[name] = Make("Replacement"); f.Click(); Check(!teleports, "Replaced service invalidates action"); }
     { Fixture f; f.Open(); f.owner.cached.reset(Make("OtherCharacter")); f.Click(); Check(!teleports, "Character change invalidates action"); }
     { Fixture f; f.Open(); f.owner.stopRequested = true; f.Click(); Check(!teleports, "Stopped mod cannot send action"); }
     { Fixture f; f.Open(); Get(lastView).fields["panel"] = nullptr; f.Click(); Check(!teleports, "Detached view cannot send action"); }

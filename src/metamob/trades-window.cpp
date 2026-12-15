@@ -155,7 +155,7 @@ Obj Root() {
 }
 bool Current() {
     return Session() && state.window.get() && !state.cleanup && state.cached.get() == module->cached.get() &&
-        state.compositor.get() == module->compositor.get() && state.dependencies.get() == module->FindService("frw") &&
+        state.compositor.get() == module->compositor.get() && state.dependencies.get() == module->FindService("fpv") &&
         api.Call(state.window.get(), "get_parent") == state.root.get() && api.Call(state.window.get(), "get_panel");
 }
 int64_t UnixNow() { return static_cast<int64_t>(std::time(nullptr)); }
@@ -238,12 +238,12 @@ void Retain(const char* field) {
     for (int i = 0; i < count; ++i) state.manipulators.emplace_back(api.Call(list.get(), "get_Item", {&i}));
 }
 void Create(Obj root) {
-    state.root.reset(root); state.dependencies.reset(module->FindService("frw"));
-    if (!state.dependencies.get() || api.object_get_class(state.dependencies.get()) != api.Class("Core.dll", "", "gqy"))
+    state.root.reset(root); state.dependencies.reset(module->FindService("fpv"));
+    if (!state.dependencies.get() || api.object_get_class(state.dependencies.get()) != api.Class("Core.dll", "", "gog"))
         throw std::runtime_error("Trades native dependencies unavailable");
-    state.cached.reset(api.Call(state.dependencies.get(), "bghz")); state.compositor.reset(module->compositor.get());
-    Ref input(api.Call(state.dependencies.get(), "bghv"));
-    if (state.cached.get() != module->cached.get() || !input.get() || api.object_get_class(input.get()) != api.Class("Core.dll", "", "esm"))
+    state.cached.reset(api.Call(state.dependencies.get(), "bakd")); state.compositor.reset(module->compositor.get());
+    Ref input(api.Call(state.dependencies.get(), "bajz"));
+    if (state.cached.get() != module->cached.get() || !input.get() || api.object_get_class(input.get()) != api.Class("Core.dll", "", "eqr"))
         throw std::runtime_error("Trades native session mismatch");
     state.window.reset(api.New(api.Class("Core.dll", Components, "MagneticDragWindow")));
     Obj window = state.window.get();
@@ -262,7 +262,7 @@ void Create(Obj root) {
     Ref draggers(api.Field(window, "m_registeredElementDraggers"));
     state.dragger.reset(api.Call(draggers.get(), "get_Item", {state.header.get()}));
     Retain("m_elementDraggers"); Retain("m_resizerList");
-    const char* getters[] = {"yta", "ytc", "yte", "ytg"};
+    const char* getters[] = {"swo", "swq", "sws", "swu"};
     for (size_t i = 0; i < 4; ++i) state.inputEvents[i].reset(api.Call(input.get(), getters[i]));
     api.Call(window, "Init", {state.dependencies.get()});
     Ref content(toolsUi::ScrollBody(window, root, true));
@@ -291,43 +291,43 @@ void Create(Obj root) {
 // checked by InstallSoulHelper first.
 void Verify() {
     auto button = api.Class("Core.dll", Figma, "DofusButtonCustom");
-    api.FindVerified(button, ".ctor", 0, 0x179A030); api.FindVerified(button, "set_icon", 1, 0x179A9D0); api.FindVerified(button, "set_text", 1, 0x179AFE0);
-    api.FindVerified(button, "set_mainStyle", 1, 0x179AC00); api.FindVerified(button, "set_size", 1, 0x179AD20);
+    api.FindVerified(button, ".ctor", 0, 0x1795810); api.FindVerified(button, "set_icon", 1, 0x17961B0); api.FindVerified(button, "set_text", 1, 0x17967C0);
+    api.FindVerified(button, "set_mainStyle", 1, 0x17963E0); api.FindVerified(button, "set_size", 1, 0x1796500);
     auto divider = api.Class("Core.dll", Figma, "Divider");
-    api.FindVerified(divider, ".ctor", 0, 0x17984D0); api.FindVerified(divider, "set_componentStyle", 1, 0x1798680); api.FindVerified(divider, "set_orientation", 1, 0x1798A20);
-    api.FindVerified(api.Class("Core.dll", Components, "ResizableWindow"), "set_headerShowCloseButton", 1, 0x163F0A0);
+    api.FindVerified(divider, ".ctor", 0, 0x1793CB0); api.FindVerified(divider, "set_componentStyle", 1, 0x1793E60); api.FindVerified(divider, "set_orientation", 1, 0x1794200);
+    api.FindVerified(api.Class("Core.dll", Components, "ResizableWindow"), "set_headerShowCloseButton", 1, 0x1646680);
     auto element = api.Class(Ui, UiSpace, "VisualElement");
-    api.FindVerified(element, ".ctor", 0, 0x50EDA80); api.FindVerified(element, "Add", 1, 0x50D84A0); api.FindVerified(element, "RemoveFromHierarchy", 0, 0x50E05A0);
-    api.FindVerified(element, "BringToFront", 0, 0x50D92B0); api.FindVerified(element, "get_parent", 0, 0x50EFB50); api.FindVerified(element, "get_panel", 0, 0x50EFB40);
-    api.FindVerified(element, "get_style", 0, 0x50EFE70); api.FindVerified(element, "get_resolvedStyle", 0, 0x50EFCB0);
-    api.FindVerified(element, "set_name", 1, 0x50F2040); api.FindVerified(element, "set_tooltip", 1, 0x50F2480);
-    api.FindVerified(api.Class(Ui, UiSpace, "Label"), ".ctor", 0, 0x52220F0);
+    api.FindVerified(element, ".ctor", 0, 0x5111040); api.FindVerified(element, "Add", 1, 0x50FBA60); api.FindVerified(element, "RemoveFromHierarchy", 0, 0x5103B60);
+    api.FindVerified(element, "BringToFront", 0, 0x50FC870); api.FindVerified(element, "get_parent", 0, 0x5113110); api.FindVerified(element, "get_panel", 0, 0x5113100);
+    api.FindVerified(element, "get_style", 0, 0x5113430); api.FindVerified(element, "get_resolvedStyle", 0, 0x5113270);
+    api.FindVerified(element, "set_name", 1, 0x5115600); api.FindVerified(element, "set_tooltip", 1, 0x5115A40);
+    api.FindVerified(api.Class(Ui, UiSpace, "Label"), ".ctor", 0, 0x52456B0);
     auto text = api.Class(Ui, UiSpace, "TextElement");
-    api.FindVerified(text, "set_text", 1, 0x51442F0); api.FindVerified(text, "set_enableRichText", 1, 0x5143D50);
-    api.FindVerified(api.Class(Ui, UiSpace, "ResolvedStyleAccess"), "get_width", 0, 0x50D2E30);
+    api.FindVerified(text, "set_text", 1, 0x51678B0); api.FindVerified(text, "set_enableRichText", 1, 0x5167310);
+    api.FindVerified(api.Class(Ui, UiSpace, "ResolvedStyleAccess"), "get_width", 0, 0x50F63F0);
     // The inline styles written: each property's getter (its current value) and setter.
     auto styleAccess = api.Class(Ui, UiSpace, "InlineStyleAccess");
     const struct { const char* name; int argc; uintptr_t rva; } styles[] = {
-        {"UnityEngine.UIElements.IStyle.get_display", 0, 0x50C9C40}, {"UnityEngine.UIElements.IStyle.set_display", 1, 0x50CC1C0},
-        {"UnityEngine.UIElements.IStyle.get_flexDirection", 0, 0x50C9D90}, {"UnityEngine.UIElements.IStyle.set_flexDirection", 1, 0x50CC450},
-        {"UnityEngine.UIElements.IStyle.get_alignItems", 0, 0x50C9630}, {"UnityEngine.UIElements.IStyle.set_alignItems", 1, 0x50CB240},
-        {"UnityEngine.UIElements.IStyle.get_flexWrap", 0, 0x50C9E40}, {"UnityEngine.UIElements.IStyle.set_flexWrap", 1, 0x50CC620},
-        {"UnityEngine.UIElements.IStyle.get_whiteSpace", 0, 0x50CB080}, {"UnityEngine.UIElements.IStyle.set_whiteSpace", 1, 0x50CED40},
-        {"UnityEngine.UIElements.IStyle.get_position", 0, 0x50CA400}, {"UnityEngine.UIElements.IStyle.set_position", 1, 0x50CD280},
-        {"UnityEngine.UIElements.IStyle.get_flexGrow", 0, 0x50C9E20}, {"UnityEngine.UIElements.IStyle.set_flexGrow", 1, 0x50CC500},
-        {"UnityEngine.UIElements.IStyle.get_flexShrink", 0, 0x50C9E30}, {"UnityEngine.UIElements.IStyle.set_flexShrink", 1, 0x50CC590},
-        {"UnityEngine.UIElements.IStyle.get_fontSize", 0, 0x50C9ED0}, {"UnityEngine.UIElements.IStyle.set_fontSize", 1, 0x50CC6D0},
-        {"UnityEngine.UIElements.IStyle.get_color", 0, 0x50C9BA0}, {"UnityEngine.UIElements.IStyle.set_color", 1, 0x50CBFA0},
-        {"UnityEngine.UIElements.IStyle.get_width", 0, 0x50CB110}, {"UnityEngine.UIElements.IStyle.set_width", 1, 0x50CEDC0},
-        {"UnityEngine.UIElements.IStyle.get_minWidth", 0, 0x50CA220}, {"UnityEngine.UIElements.IStyle.set_minWidth", 1, 0x50CCDE0},
-        {"UnityEngine.UIElements.IStyle.get_minHeight", 0, 0x50CA1E0}, {"UnityEngine.UIElements.IStyle.set_minHeight", 1, 0x50CCD40},
-        {"UnityEngine.UIElements.IStyle.get_paddingLeft", 0, 0x50CA340}, {"UnityEngine.UIElements.IStyle.set_paddingLeft", 1, 0x50CD0A0},
-        {"UnityEngine.UIElements.IStyle.get_paddingRight", 0, 0x50CA380}, {"UnityEngine.UIElements.IStyle.set_paddingRight", 1, 0x50CD140},
-        {"UnityEngine.UIElements.IStyle.get_paddingTop", 0, 0x50CA3C0}, {"UnityEngine.UIElements.IStyle.set_paddingTop", 1, 0x50CD1E0},
-        {"UnityEngine.UIElements.IStyle.get_paddingBottom", 0, 0x50CA300}, {"UnityEngine.UIElements.IStyle.set_paddingBottom", 1, 0x50CD000}};
+        {"UnityEngine.UIElements.IStyle.get_display", 0, 0x50ED200}, {"UnityEngine.UIElements.IStyle.set_display", 1, 0x50EF780},
+        {"UnityEngine.UIElements.IStyle.get_flexDirection", 0, 0x50ED350}, {"UnityEngine.UIElements.IStyle.set_flexDirection", 1, 0x50EFA10},
+        {"UnityEngine.UIElements.IStyle.get_alignItems", 0, 0x50ECBF0}, {"UnityEngine.UIElements.IStyle.set_alignItems", 1, 0x50EE800},
+        {"UnityEngine.UIElements.IStyle.get_flexWrap", 0, 0x50ED400}, {"UnityEngine.UIElements.IStyle.set_flexWrap", 1, 0x50EFBE0},
+        {"UnityEngine.UIElements.IStyle.get_whiteSpace", 0, 0x50EE640}, {"UnityEngine.UIElements.IStyle.set_whiteSpace", 1, 0x50F2300},
+        {"UnityEngine.UIElements.IStyle.get_position", 0, 0x50ED9C0}, {"UnityEngine.UIElements.IStyle.set_position", 1, 0x50F0840},
+        {"UnityEngine.UIElements.IStyle.get_flexGrow", 0, 0x50ED3E0}, {"UnityEngine.UIElements.IStyle.set_flexGrow", 1, 0x50EFAC0},
+        {"UnityEngine.UIElements.IStyle.get_flexShrink", 0, 0x50ED3F0}, {"UnityEngine.UIElements.IStyle.set_flexShrink", 1, 0x50EFB50},
+        {"UnityEngine.UIElements.IStyle.get_fontSize", 0, 0x50ED490}, {"UnityEngine.UIElements.IStyle.set_fontSize", 1, 0x50EFC90},
+        {"UnityEngine.UIElements.IStyle.get_color", 0, 0x50ED160}, {"UnityEngine.UIElements.IStyle.set_color", 1, 0x50EF560},
+        {"UnityEngine.UIElements.IStyle.get_width", 0, 0x50EE6D0}, {"UnityEngine.UIElements.IStyle.set_width", 1, 0x50F2380},
+        {"UnityEngine.UIElements.IStyle.get_minWidth", 0, 0x50ED7E0}, {"UnityEngine.UIElements.IStyle.set_minWidth", 1, 0x50F03A0},
+        {"UnityEngine.UIElements.IStyle.get_minHeight", 0, 0x50ED7A0}, {"UnityEngine.UIElements.IStyle.set_minHeight", 1, 0x50F0300},
+        {"UnityEngine.UIElements.IStyle.get_paddingLeft", 0, 0x50ED900}, {"UnityEngine.UIElements.IStyle.set_paddingLeft", 1, 0x50F0660},
+        {"UnityEngine.UIElements.IStyle.get_paddingRight", 0, 0x50ED940}, {"UnityEngine.UIElements.IStyle.set_paddingRight", 1, 0x50F0700},
+        {"UnityEngine.UIElements.IStyle.get_paddingTop", 0, 0x50ED980}, {"UnityEngine.UIElements.IStyle.set_paddingTop", 1, 0x50F07A0},
+        {"UnityEngine.UIElements.IStyle.get_paddingBottom", 0, 0x50ED8C0}, {"UnityEngine.UIElements.IStyle.set_paddingBottom", 1, 0x50F05C0}};
     for (const auto& style : styles) api.FindVerified(styleAccess, style.name, style.argc, style.rva);
-    unsubscribe = api.FindVerified(api.Class("Core.dll", "Core.Engine.Inputs.Events", "InputCustomEvent"), "UnSubscribe", 1, 0x218E790);
-    openUrl = api.FindVerified(api.Class("UnityEngine.CoreModule.dll", "UnityEngine", "Application"), "OpenURL", 1, 0x4EAC3A0);
+    unsubscribe = api.FindVerified(api.Class("Core.dll", "Core.Engine.Inputs.Events", "InputCustomEvent"), "UnSubscribe", 1, 0x218A810);
+    openUrl = api.FindVerified(api.Class("UnityEngine.CoreModule.dll", "UnityEngine", "Application"), "OpenURL", 1, 0x4ECF780);
 }
 // The option is on, or the window is open: the sync keeps the proposals fresh.
 void Ask() {
@@ -371,7 +371,7 @@ void RestoreTradesWindow() {
             *static_cast<bool*>(api.FieldAddress(state.dragger.get(), "m_active")) = false;
             api.Invoke(api.Find(mouse, "ReleaseMouse", 1), nullptr, {state.header.get()});
             // Only the window that still owns capture may clear the drag flag.
-            reinterpret_cast<void(*)(bool, Method)>(api.NativeAt(0x16BF1F0))(false, nullptr);
+            reinterpret_cast<void(*)(bool, Method)>(api.NativeAt(0x16C67D0))(false, nullptr);
         }
         if (state.dragger.get()) api.Call(state.dragger.get(), "RemoveSnapPreview");
         bool locked = true; int none = 0;

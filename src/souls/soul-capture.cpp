@@ -22,21 +22,21 @@ bool Flag(Obj entity, int flag) {
     return api.Value<bool>(api.Invoke(methods.flagsTest, entity, {&flag}));
 }
 CaptureState ReadCurrent(Obj fight, Obj cached, int64_t* participant = nullptr) {
-    if (!installed || !cached || !Is(fight, "fzl")) return CaptureState::Unknown;
+    if (!installed || !cached || !Is(fight, "fxe")) return CaptureState::Unknown;
     if (!api.Value<bool>(api.Invoke(methods.inCombat, fight))) return CaptureState::Unknown;
     Ref information(api.Invoke(methods.information, fight));
-    if (!Is(information.get(), "fzs") ||
+    if (!Is(information.get(), "fxl") ||
         api.Value<int>(api.Invoke(methods.phase, information.get())) != 2 ||
         (api.Value<uint32_t>(api.Invoke(methods.flags, information.get())) & 8) != 0)
         return CaptureState::Unknown;
 
-    Ref context(Read<Obj>(fight, FieldAt("fzl", "dxwp", 0x18)));
-    if (!Is(context.get(), "gal")) return CaptureState::Unknown;
-    Ref character(Read<Obj>(context.get(), FieldAt("gal", "<dygn>k__BackingField", 0xF0))), entities(Read<Obj>(context.get(), FieldAt("gal", "<dyfu>k__BackingField", 0x58)));
-    Ref stateService(Read<Obj>(context.get(), FieldAt("gal", "<dyfv>k__BackingField", 0x60)));
-    if (!Is(character.get(), "eue") || !Is(entities.get(), "exu") ||
-        !Is(stateService.get(), "edo") || !Read<Obj>(character.get(), FieldAt("eue", "drvh", 0x130)) ||
-        Read<Obj>(stateService.get(), FieldAt("edo", "dnhv", 0x20)) != context.get())
+    Ref context(Read<Obj>(fight, FieldAt("fxe", "cdqc", 0x18)));
+    if (!Is(context.get(), "fyd")) return CaptureState::Unknown;
+    Ref character(Read<Obj>(context.get(), FieldAt("fyd", "<cdzz>k__BackingField", 0xF0))), entities(Read<Obj>(context.get(), FieldAt("fyd", "<cdzg>k__BackingField", 0x58)));
+    Ref stateService(Read<Obj>(context.get(), FieldAt("fyd", "<cdzh>k__BackingField", 0x60)));
+    if (!Is(character.get(), "esj") || !Is(entities.get(), "evy") ||
+        !Is(stateService.get(), "ebu") || !Read<Obj>(character.get(), FieldAt("esj", "bxps", 0x130)) ||
+        Read<Obj>(stateService.get(), FieldAt("ebu", "btcp", 0x20)) != context.get())
         return CaptureState::Unknown;
 
     int64_t localId = api.Value<int64_t>(api.Invoke(methods.localId, character.get()));
@@ -68,18 +68,18 @@ CaptureState ReadCurrent(Obj fight, Obj cached, int64_t* participant = nullptr) 
 
 void InstallCapture() {
     if (installed) return;
-    methods.inCombat = Verified("", "fzl", "bgqu", 0, 0x719C80);
-    methods.information = Verified("", "fzl", "bgqx", 0, 0x11F0890);
-    methods.phase = Verified("", "fzs", "bipx", 0, 0x937720);
-    methods.flags = Verified("", "fzs", "bipv", 0, 0x937700);
-    methods.localId = Verified("", "eue", "zta", 0, 0x1929C10);
-    methods.findEntity = Verified("", "exu", "bbcq", 2, 0x19D0680);
+    methods.inCombat = Verified("", "fxe", "bass", 0, 0x719EA0);
+    methods.information = Verified("", "fxe", "basv", 0, 0x11F7790);
+    methods.phase = Verified("", "fxl", "bcqs", 0, 0x93ECD0);
+    methods.flags = Verified("", "fxl", "bcqq", 0, 0x93ECB0);
+    methods.localId = Verified("", "esj", "twj", 0, 0x192F940);
+    methods.findEntity = Verified("", "evy", "vgd", 2, 0x19C25E0);
     constexpr const char* entityNs = "Core.Services.Entities.EntityInformationServices";
-    methods.flagsTest = Verified(entityNs, "EntityInfo", "bazw", 1, 0x19CBB00);
-    methods.boolGet = Verified(entityNs, "EntityInfo", "bbai", 1, 0x19CBFC0);
-    methods.teamTryGet = Verified(entityNs, "EntityInfo", "bbac", 2, 0x19CBD70);
-    methods.currentState = Verified("", "edo", "wcj", 0, 0x27B6680);
-    methods.hasState = Verified("Core.Features.Fight.FightStates.State", "FightState", "wib", 2, 0x27BC4C0);
+    methods.flagsTest = Verified(entityNs, "EntityInfo", "vdj", 1, 0x19B3250);
+    methods.boolGet = Verified(entityNs, "EntityInfo", "vdv", 1, 0x19B1970);
+    methods.teamTryGet = Verified(entityNs, "EntityInfo", "vdp", 2, 0x19B33E0);
+    methods.currentState = Verified("", "ebu", "qin", 0, 0x2806BF0);
+    methods.hasState = Verified("Core.Features.Fight.FightStates.State", "FightState", "qnm", 2, 0x27F5660);
     installed = true;
 }
 

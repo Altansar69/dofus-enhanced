@@ -9,12 +9,12 @@
 
 // « Statistiques » of the played character's travels, all from the game's own
 // state, each counted once for that character and only while counting is on:
-// - Module::Pump polls (every 200 ms) the played-character service (eue,
-//   "fpk") and the map service (erf, "frq"): time played, maps, dimensions,
+// - Module::Pump polls (every 200 ms) the played-character service (esj,
+//   "fni") and the map service (epi, "fpo"): time played, maps, dimensions,
 //   Havre-Sac entries, experience and levels;
 // - the walk's next cell (animations/movement.cpp NextHook calls
-//   StatsWalkStep), the teleport request (fdw.bdbr) and the item use
-//   (fgn.bejf); a request counts only once its arrival is seen;
+//   StatsWalkStep), the teleport request (fbt.xee) and the item use
+//   (fek.yll); a request counts only once its arrival is seen;
 // - the mod's own journeys (travel/chat-travel.cpp calls StatsModTrip).
 // Every session (the mod's start, another character, a return after more than
 // a minute away) starts from baselines: nothing gained before it is counted.
@@ -150,7 +150,7 @@ template<class Key, class Value> void Remember(std::unordered_map<Key, Value>& c
 // ===================================================================== reads
 Look Observe() {
     Look now;
-    now.character = module->FindService("fpk");
+    now.character = module->FindService("fni");
     if (!Is(now.character, contract.character)) return now;  // loading, character selection
     now.info = Read<Obj>(now.character, contract.infoField);
     now.sheet = Read<Obj>(now.character, contract.sheetField);
@@ -161,7 +161,7 @@ Look Observe() {
     now.id = Read<int64_t>(now.info, contract.idField);
     // In the world: a character, and a map the map service holds (its
     // disabling clears it; esg.Reset keeps the character and its last map).
-    now.scene = module->FindService("frq");
+    now.scene = module->FindService("fpo");
     if (!Is(now.scene, contract.scene)) now.scene = nullptr;
     now.present = now.id > 0 && now.scene && Read<Obj>(now.scene, contract.sceneDataField);
     return now;
@@ -178,7 +178,7 @@ int64_t AcceptedMap(const Look& look) {
     const auto data = Read<Obj>(look.scene, contract.sceneDataField);
     return Is(data, contract.sceneData) && Read<int32_t>(data, contract.sceneId) == map ? map : 0;
 }
-// The game's own test (ewy.baut uses it for each map's complementary information).
+// The game's own test (evc.uxz uses it for each map's complementary information).
 Bag Havenbag(int64_t map) {
     if (!contract.places) return Bag::Unknown;
     if (const auto found = bags.find(map); found != bags.end()) return found->second;
@@ -220,7 +220,7 @@ int Subarea(int64_t map) {
 // The saved zaap (fbq.<dspb>, the respawn map the game was told); 0 unknown.
 int64_t SavedZaap() {
     try {
-        const auto zaaps = module->FindService("frj");
+        const auto zaaps = module->FindService("fph");
         return Is(zaaps, contract.zaaps) ? Read<int64_t>(zaaps, contract.savedZaap) : 0;
     } catch (...) { return 0; }
 }
@@ -242,7 +242,7 @@ bool RecallItem(Obj item) {
 // ===================================================================== counting
 void Count(Counter counter, int64_t amount = 1) { stats::Add(session.id, counter, amount); }
 Counter Teleporter(int source) {
-    // The teleporter taken (diq.dkho, the list's own ela): 0 zaap, 1 zaapi,
+    // The teleporter taken (dhe.bqfh, the list's own ela): 0 zaap, 1 zaapi,
     // 2 prism, 3 the Havre-Sac's zaap, 4 anomaly, 5 a zaap chosen on the world
     // map (the mod's direct trips use it too). Whatever the destination (dipk),
     // an anomaly included: a trip from a zaap is a zaap's.
@@ -288,7 +288,7 @@ void Play(uint64_t step) {
     Count(Counter::PlayMs, static_cast<int64_t>(step));
     stats::Raise(session.id, stats::Record::LongestSessionMs, session.played);
 }
-// Experience (gb.ddyi) and level (z.ddgl): increases only; a decrease is a new baseline.
+// Experience (gb.bkat) and level (z.bjiz): increases only; a decrease is a new baseline.
 void Progression(const Look& look) {
     if (!look.sheet || stale.sheet.get()) return;  // no sheet yet, or still the previous one's
     const auto experience = Read<int64_t>(look.sheet, contract.experienceField);
@@ -411,9 +411,9 @@ void Tick() noexcept {
 }
 
 // ===================================================================== hooks
-// xy.rto's state at entry: the target cell (dhjz) is reached when the progress
+// xs.mcx's state at entry: the target cell (dhjz) is reached when the progress
 // (dhjy) is 1 (xq.Update and the mod's instant drain call it then). A new walk
-// (xy.rtn: target -1) first turns towards its route's start cell, which its
+// (xs.mcw: target -1) first turns towards its route's start cell, which its
 // first segment targets again: that cell is the baseline, never a step.
 void WalkStep(void* state) noexcept {
     try {
@@ -435,7 +435,7 @@ void WalkStep(void* state) noexcept {
 void ModTrip() noexcept {
     try { if (session.active && Active()) Count(Counter::ModTrips); } catch (...) {}
 }
-// fdw.bdbr, the TeleportRequest action of every zaap, zaapi, prism and
+// fbt.xee, the TeleportRequest action of every zaap, zaapi, prism and
 // Havre-Sac zaap list, the world map's zaaps and the mod's own requests.
 // A request only counts after its corresponding arrival is observed.
 Pending Requested(Obj request) noexcept {
@@ -451,7 +451,7 @@ bool TeleportHook(Obj service, Obj request, Method method) {
     if (pending.waiting) teleport = pending;
     return result;
 }
-// fgn.bejf sends every confirmed item use. Only the item is kept here; the
+// fek.yll sends every confirmed item use. Only the item is kept here; the
 // next tick tells whether it is a recall potion.
 void RememberUse(Obj item) noexcept {
     try {
@@ -471,23 +471,23 @@ void Install() {
     Contract next;
     const char* stage = "character";
     try {
-        // Pinned 3.8.4.8 layouts (work/r135-analysis/contracts-new.json), each checked by name.
-        next.character = api.Class("Core.dll", "", "eue");
-        next.infoField = RequireField(next.character, "drvh", 0x130);
-        next.sheetField = RequireField(next.character, "<drvk>k__BackingField", 0x138);
-        next.mapField = RequireField(next.character, "drwc", 0x1B8);
+        // Pinned 3.8.4.9 layouts (work/r136-analysis/contracts-new.json), each checked by name.
+        next.character = api.Class("Core.dll", "", "esj");
+        next.infoField = RequireField(next.character, "bxps", 0x130);
+        next.sheetField = RequireField(next.character, "<bxpv>k__BackingField", 0x138);
+        next.mapField = RequireField(next.character, "bxqk", 0x1B8);
         next.info = api.Class("Core.dll", "", "z");
-        next.idField = RequireField(next.info, "ddgj", 0x10);
-        next.nameField = RequireField(next.info, "ddgk", 0x18);
-        next.levelField = RequireField(next.info, "ddgl", 0x20);
+        next.idField = RequireField(next.info, "bjix", 0x10);
+        next.nameField = RequireField(next.info, "bjiy", 0x18);
+        next.levelField = RequireField(next.info, "bjiz", 0x20);
         next.sheet = api.Class("Core.dll", "", "gb");
-        next.experienceField = RequireField(next.sheet, "ddyi", 0x10);
+        next.experienceField = RequireField(next.sheet, "bkat", 0x10);
         next.point = api.Class(DataCenter, WorldNs, "WorldPoint");
         next.pointMap = RequireField(next.point, "m_mapId", 0x10);
         stage = "map";
-        next.scene = api.Class("Core.dll", "", "erf");
-        next.sceneDataField = RequireField(next.scene, "<dqly>k__BackingField", 0x118);
-        next.sceneReady = api.FindVerified(next.scene, "xzx", 0, 0x18CE1A0);
+        next.scene = api.Class("Core.dll", "", "epi");
+        next.sceneDataField = RequireField(next.scene, "<bwgm>k__BackingField", 0x118);
+        next.sceneReady = api.FindVerified(next.scene, "sdp", 0, 0x18CA300);
         next.sceneData = api.Class("AleCore.dll", "AleCore.Data.UnityClient", "ClientMapData");
         next.sceneId = RequireField(next.sceneData, "id", 0x18);
         next.core = true;
@@ -502,51 +502,51 @@ void Install() {
     };
     next.places = part("places", [&] {
         next.mapInfo = api.Class(DataCenter, WorldNs, "MapInformationData");
-        next.mapInfoById = api.FindVerified(next.mapInfo, "GetMapInformationById", 1, 0x7A5A40);
-        next.mapSubArea = api.FindVerified(next.mapInfo, "get_subArea", 0, 0x7A5CF0);
+        next.mapInfoById = api.FindVerified(next.mapInfo, "GetMapInformationById", 1, 0x7ACDA0);
+        next.mapSubArea = api.FindVerified(next.mapInfo, "get_subArea", 0, 0x7AD050);
         next.subArea = api.Class(DataCenter, WorldNs, "SubAreaData");
-        next.subAreaWorld = api.FindVerified(next.subArea, "get_worldmapId", 0, 0x7B2620);
+        next.subAreaWorld = api.FindVerified(next.subArea, "get_worldmapId", 0, 0x7B9980);
         next.subAreaId = RequireField(next.subArea, "id", 0x10);
         next.dataCenter = api.Class(DataCenter, "Core.DataCenter", "DataCenterModule");
-        next.havenbagRoot = api.FindVerified(next.dataCenter, "get_havenBagThemesDataRoot", 0, 0x79F640);
+        next.havenbagRoot = api.FindVerified(next.dataCenter, "get_havenBagThemesDataRoot", 0, 0x7A69A0);
         next.havenbags = api.Class(DataCenter, "Core.DataCenter.Metadata.House", "HavenbagThemesDataRoot");
-        next.inHavenbag = api.FindVerified(next.havenbags, "IsMapIdInHavenbag", 1, 0x7C5070);
+        next.inHavenbag = api.FindVerified(next.havenbags, "IsMapIdInHavenbag", 1, 0x7CC510);
     });
     next.walk = part("walk", [&] {
-        next.walkState = api.NestedClass(api.Class("Core.dll", "", "xy"), "xv");
-        next.walkEntity = RequireField(next.walkState, "djbh", 0x28);
-        next.walkProgress = RequireField(next.walkState, "djbi", 0x30);
-        next.walkNext = RequireField(next.walkState, "djbj", 0x34);
-        next.walkRoute = RequireField(next.walkState, "djbl", 0x40);
-        next.route = api.Class("Core.dll", "", "epw");
-        next.routeStart = RequireField(next.route, "<dpyz>k__BackingField", 0x10);
+        next.walkState = api.NestedClass(api.Class("Core.dll", "", "xs"), "xo");
+        next.walkEntity = RequireField(next.walkState, "bozx", 0x28);
+        next.walkProgress = RequireField(next.walkState, "bozy", 0x30);
+        next.walkNext = RequireField(next.walkState, "bozz", 0x34);
+        next.walkRoute = RequireField(next.walkState, "bpab", 0x40);
+        next.route = api.Class("Core.dll", "", "enz");
+        next.routeStart = RequireField(next.route, "<bvtr>k__BackingField", 0x10);
         next.cellPoint = api.Class("Core.dll", "Core.PathFinding.WorldData", "MapPoint");
-        next.pointCell = RequireField(next.cellPoint, "dpys", 0x18);
+        next.pointCell = RequireField(next.cellPoint, "bvtk", 0x18);
         next.animated = api.Class("Ankama.Dofus.Core.Characters.dll", "CoreAnimated", "Animated");
-        next.entityId = RequireField(next.animated, "fkje", 0x210);
+        next.entityId = RequireField(next.animated, "cjir", 0x210);
     });
     next.teleports = part("teleports", [&] {
-        next.request = api.Class("Core.dll", "", "diq");
-        next.requestMap = RequireField(next.request, "dkhn", 0x10);
-        next.requestSource = RequireField(next.request, "dkho", 0x18);
-        next.requestDestination = RequireField(next.request, "dkhp", 0x1C);
-        next.teleporter = api.Class("Core.dll", "", "fdw");
-        AddHook(api.FindVerified(next.teleporter, "bdbr", 1, 0x1ADD890), 0x1ADD890,
+        next.request = api.Class("Core.dll", "", "dhe");
+        next.requestMap = RequireField(next.request, "bqfg", 0x10);
+        next.requestSource = RequireField(next.request, "bqfh", 0x18);
+        next.requestDestination = RequireField(next.request, "bqfi", 0x1C);
+        next.teleporter = api.Class("Core.dll", "", "fbt");
+        AddHook(api.FindVerified(next.teleporter, "xee", 1, 0x1AD8710), 0x1AD8710,
             reinterpret_cast<void*>(&TeleportHook), reinterpret_cast<void**>(&originalTeleport));
     });
     // A recall potion counts at its arrival on the saved zaap.
     next.recall = part("recall", [&] {
-        next.zaaps = api.Class("Core.dll", "", "fdw");
-        next.savedZaap = RequireField(next.zaaps, "<dulh>k__BackingField", 0x30);
-        next.item = api.Class("Core.dll", "", "me");
-        next.itemId = api.FindVerified(next.item, "nfg", 0, 0xF29740);
-        next.itemDataOf = api.FindVerified(next.item, "nfq", 0, 0x29A4A80);
+        next.zaaps = api.Class("Core.dll", "", "fbt");
+        next.savedZaap = RequireField(next.zaaps, "<cafm>k__BackingField", 0x30);
+        next.item = api.Class("Core.dll", "", "mc");
+        next.itemId = api.FindVerified(next.item, "hth", 0, 0xF30640);
+        next.itemDataOf = api.FindVerified(next.item, "htr", 0, 0x2B0BE20);
         next.itemData = api.Class(DataCenter, "Core.DataCenter.Metadata.Item", "ItemData");
         next.itemEffects = RequireField(next.itemData, "possibleEffects", 0x68);
         next.effect = api.Class(DataCenter, "Core.DataCenter.Metadata.Effect", "EffectInstanceData");
         next.effectAction = RequireField(next.effect, "actionId", 0x1A);
-        next.inventory = api.Class("Core.dll", "", "fgn");
-        AddHook(api.FindVerified(next.inventory, "bejf", 2, 0x1BC1D00), 0x1BC1D00,
+        next.inventory = api.Class("Core.dll", "", "fek");
+        AddHook(api.FindVerified(next.inventory, "yll", 2, 0x1BD2C90), 0x1BD2C90,
             reinterpret_cast<void*>(&UseHook), reinterpret_cast<void**>(&originalUse));
     });
     contract = next;

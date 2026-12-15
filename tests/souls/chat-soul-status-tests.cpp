@@ -26,27 +26,27 @@ Obj Make(std::string name) { auto n=std::make_unique<Node>();n->type=TypeOf(name
 Obj Box(int64_t n) { auto o=Make("Box");Get(o).scalar=n;return o; }
 void Set(Obj o,const char* field,int64_t n) { Get(o).fields[field]=Box(n); }
 Obj Item(int id,int type=327,int quantity=1,int position=63) {
-    auto item=Make("me"),mask=Make("ItemMasks");Get(mask).fields["item"]=item;
-    Set(item,"nfg",id);Set(item,"nfu",type);Set(item,"nfh",quantity);Set(item,"ngz",position);
-    auto data=Make("ItemData");Get(data).fields["possibleEffects"]=Make("List");Get(item).fields["nfq"]=data;return mask;
+    auto item=Make("mc"),mask=Make("ItemMasks");Get(mask).fields["item"]=item;
+    Set(item,"hth",id);Set(item,"htv",type);Set(item,"hti",quantity);Set(item,"hva",position);
+    auto data=Make("ItemData");Get(data).fields["possibleEffects"]=Make("List");Get(item).fields["htr"]=data;return mask;
 }
 Obj SoulEffect(int action,int monster) { auto effect=Make("EffectInstanceDice");Set(effect,"actionId",action);Set(effect,"value",monster);return effect; }
 // A dungeon-room soul: its ItemData lists every boss of the room (effects 4058).
 Obj RoomSoul(int id,std::vector<int> monsters,int quantity=1,int position=63) {
     auto mask=Item(id,327,quantity,position);auto item=Get(mask).fields["item"];
-    auto& effects=Get(Get(Get(item).fields["nfq"]).fields["possibleEffects"]).items;
+    auto& effects=Get(Get(Get(item).fields["htr"]).fields["possibleEffects"]).items;
     for(int monster:monsters)effects.push_back(SoulEffect(4058,monster));
     return mask;
 }
-Node& DataOf(Obj mask) { return Get(Get(Get(mask).fields["item"]).fields["nfq"]); }
+Node& DataOf(Obj mask) { return Get(Get(Get(mask).fields["item"]).fields["htr"]); }
 Obj FullStone(int monster) {
     auto mask=Item(7010,85);auto item=Get(mask).fields["item"],effects=Make("List"),effect=Make("EffectInstanceDice");
-    Set(effect,"actionId",623);Set(effect,"value",monster);Get(effects).items={effect};Get(item).fields["nfm"]=effects;return mask;
+    Set(effect,"actionId",623);Set(effect,"value",monster);Get(effects).items={effect};Get(item).fields["htn"]=effects;return mask;
 }
 // Eliocalypse items share type 220 with heroic stones and carry other effects.
 Obj OtherEffectItem() {
     auto mask=Item(21983,220);auto item=Get(mask).fields["item"],effects=Make("List"),effect=Make("EffectInstanceDice");
-    Set(effect,"actionId",1);Set(effect,"value",5);Get(effects).items={effect};Get(item).fields["nfm"]=effects;return mask;
+    Set(effect,"actionId",1);Set(effect,"value",5);Get(effects).items={effect};Get(item).fields["htn"]=effects;return mask;
 }
 void Items(std::vector<Obj> items) { Get(content).items=std::move(items);Get(Get(content).fields["_version"]).scalar++; }
 // The two clients of the shared readers, as chat-tp-links and archi-zones call them.
@@ -123,12 +123,12 @@ void Setup() {
     api.object_get_class=[](Obj o)->Klass{return Get(o).type;};
     api.class_is_assignable_from=[](Klass a,Klass b){return a==b || (static_cast<Type*>(a)->name=="EffectInstanceInteger"&&static_cast<Type*>(b)->name=="EffectInstanceDice");};
     api.object_unbox=[](Obj o)->void*{return &Get(o).scalar;};
-    service=Make("fgn");inventory=Make("Inventory");content=Make("Content");Set(content,"_version",1);
-    Get(service).fields["befn"]=inventory;Get(inventory).fields["get_content"]=content;
-    quests=Make("ffo");finished=Make("Finished");active=Make("Active");progress=Make("fff");objectives=Make("Objectives");
+    service=Make("fek");inventory=Make("Inventory");content=Make("Content");Set(content,"_version",1);
+    Get(service).fields["yhu"]=inventory;Get(inventory).fields["get_content"]=content;
+    quests=Make("fdl");finished=Make("Finished");active=Make("Active");progress=Make("fdc");objectives=Make("Objectives");
     Set(finished,"_version",0);
-    Get(quests).fields={{"bdqk",finished},{"bdqg",active}};Get(active).objects[439]=progress;
-    Set(progress,"duxz",439);Set(progress,"duya",863);Get(progress).fields["duyb"]=objectives;
+    Get(quests).fields={{"xso",finished},{"xsk",active}};Get(active).objects[439]=progress;
+    Set(progress,"case",439);Set(progress,"casf",863);Get(progress).fields["casg"]=objectives;
     Get(objectives).flags={{2266,true},{2267,false}};
 }
 }
@@ -159,7 +159,7 @@ Obj Api::Call(Obj o,const char* name,std::initializer_list<void*> arguments)cons
 }
 Module* module=nullptr;
 Module::Module(std::filesystem::path path):folder(std::move(path)){}
-managed::Obj Module::FindService(const char* name)const {return std::string(name)=="fos"?fake::service:std::string(name)=="fpu"?fake::quests:nullptr;}
+managed::Obj Module::FindService(const char* name)const {return std::string(name)=="fmq"?fake::service:std::string(name)=="fnr"?fake::quests:nullptr;}
 void Log(const std::string& value){fake::logs.push_back(value);}
 int main() {
     using namespace fake;
@@ -187,7 +187,7 @@ int main() {
             "Hidden bag status must stop the inventory scan while the Ocre status is still read");
         Get(objectives).flags[2267]=false;chat_souls::state.nextQuest=0;ChatTick(false,true);
         Check(Has(147,"Ocre à faire"),"The Ocre status keeps following fresh quest reads while the bag is hidden");
-        fail="bdqk";chat_souls::state.nextScan=0;chat_souls::state.nextQuest=0;ChatTick(true,false);fail.clear();
+        fail="xso";chat_souls::state.nextScan=0;chat_souls::state.nextQuest=0;ChatTick(true,false);fail.clear();
         Check(moves>0&&!chat_souls::state.quests.get()&&chat_souls::state.questReason!="read-failed"&&Has(147,"Ocre : ?"),
             "Hidden Ocre status must not read the quest while the bag is scanned");
         for(int i=0;i<100&&chat_souls::state.iterator.get();++i)ChatTick(true,false);
@@ -238,9 +238,9 @@ int main() {
         Check(CombinedCaption(147,true).find("<color=#F18C8C>Pas en sac</color>")!=std::string::npos&&
             CombinedCaption(928,true).find("<color=#8DDB91>Âme en sac</color>")!=std::string::npos,
             "Possession color must follow removal and acquisition in fresh inventory snapshots");
-        Set(progress,"duya",864);PumpFresh();FinishScan();
+        Set(progress,"casf",864);PumpFresh();FinishScan();
         Check(Has(147,"Ocre validé"),"Earlier steps must stay validated after leaving their objective list");
-        Set(progress,"duya",863);Get(objectives).flags[2267]=true;PumpFresh();FinishScan();
+        Set(progress,"casf",863);Get(objectives).flags[2267]=true;PumpFresh();FinishScan();
         Check(Has(147,"Ocre validé"),"Current objective server confirmation must refresh");
         Check(ChatSoulDetail(147,ChatSoulPart::Ocre).find("déjà été validé")!=std::string::npos&&
             ChatSoulDetail(147,ChatSoulPart::Ocre).find("<color=")==std::string::npos,"Validated quest tooltip must describe only the current state in plain text");
@@ -255,7 +255,7 @@ int main() {
         const auto logsBefore=logs.size();PumpFresh();FinishScan();Check(logs.size()==logsBefore,"Unchanged quest reason must not spam the log");
         Get(active).objects[439]=progress;Get(objectives).flags[2267]=false;PumpFresh();FinishScan();
         Check(Has(147,"Ocre à faire"),"Accepting the quest must replace not-started state using current native progress");
-        Set(progress,"duya",0);PumpFresh();FinishScan();
+        Set(progress,"casf",0);PumpFresh();FinishScan();
         Check(Has(147,"Ocre : ?"),"Known active quest without its step data must never be labelled not-started");
         Get(active).objects.clear();Set(finished,"_version",0);PumpFresh();FinishScan();
         Check(Has(147,"Ocre : ?"),"New empty snapshot must clear a previously known not-started state");

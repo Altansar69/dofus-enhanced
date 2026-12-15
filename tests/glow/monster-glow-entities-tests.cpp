@@ -73,10 +73,10 @@ Api api{};
 Klass Api::Class(const char*,const char*,const char* name) const { return fake::Type(name); }
 Method Api::FindVerified(Klass,const char* name,int argc,uintptr_t rva) const {
     static const std::map<std::string,uintptr_t> expected={
-        {"bbcp",0x19D05F0},{"bbcq",0x19D0680},{"bazl",0x19CB650},{"bazw",0x19CBB00},
-        {"bbaw",0x19CC540},{"bbah",0x19CBF60},{"bbac",0x19CBD70},{"vxf",0x27A66E0},{"bapz",0x1981B90},
-        {"qnz",0x16B9980},{"rqk",0x26530F0},{"dcku",0x73E820},{"op_Implicit",0x4F37B20},
-        {"get_enabled",0x4EF1170},{"get_gameObject",0x4F28670},{"get_activeInHierarchy",0x4F30B00}};
+        {"vgc",0x19C2550},{"vgd",0x19C25E0},{"vcy",0x19B2DA0},{"vdj",0x19B3250},
+        {"vej",0x19B3820},{"vdu",0x19B34F0},{"vdp",0x19B33E0},{"qdr",0x27E6980},{"utc",0x19847F0},
+        {"kzy",0x16C0F60},{"lzg",0x26A4B30},{"biqf",0x75CAA0},{"op_Implicit",0x4F5B0D0},
+        {"get_enabled",0x4F14550},{"get_gameObject",0x4F4BC20},{"get_activeInHierarchy",0x4F540B0}};
     fake::Check(expected.at(name)==rva,"Unexpected glow method RVA");
     auto value=std::make_unique<fake::MethodInfo>(fake::MethodInfo{name,argc});
     auto result=value.get(); fake::methods.push_back(std::move(value)); return result;
@@ -105,30 +105,30 @@ Obj Api::Invoke(Method method,Obj self,std::initializer_list<void*> args) const 
     fake::Check(static_cast<int>(p.size())==m.argc,"Glow method arity mismatch");
     if(m.name=="op_Implicit") return fake::Box(p[0] && fake::Get(p[0]).exists);
     auto& object=fake::Get(self);
-    if(m.name=="bbcp") { if(fake::failList) throw std::runtime_error("Roster failed"); return self; }
-    if(m.name=="bazl") return fake::Box(object.value);
-    if(m.name=="bazw") { int flag=*static_cast<int*>(p[0]); ++object.flagTests; return fake::Box((object.flags&flag)==flag); }
-    if(m.name=="bbah") {
+    if(m.name=="vgc") { if(fake::failList) throw std::runtime_error("Roster failed"); return self; }
+    if(m.name=="vcy") return fake::Box(object.value);
+    if(m.name=="vdj") { int flag=*static_cast<int*>(p[0]); ++object.flagTests; return fake::Box((object.flags&flag)==flag); }
+    if(m.name=="vdu") {
         fake::Check(*static_cast<int*>(p[0])==3,"Unexpected alive key");
         *static_cast<bool*>(p[1])=object.alive; return fake::Box(object.aliveKnown);
     }
-    if(m.name=="bbac") {
+    if(m.name=="vdp") {
         fake::Check(*static_cast<int*>(p[0])==2,"Unexpected visibility key");
         *static_cast<int8_t*>(p[1])=object.visibility; return fake::Box(object.visibilityKnown);
     }
-    if(m.name=="bbaw") {
+    if(m.name=="vej") {
         fake::Check(*static_cast<int*>(p[0])==15,"NPC identification must use native NPC data key");
         *static_cast<int*>(p[1])=object.npcId; return fake::Box(object.npcId!=0);
     }
-    if(m.name=="bbcq" || m.name=="bapz" || m.name=="vxf") {
+    if(m.name=="vgd" || m.name=="utc" || m.name=="qdr") {
         auto found=object.byId.find(*static_cast<int64_t*>(p[0]));
         Obj result=found==object.byId.end()?nullptr:found->second;
-        if(m.name=="vxf") return result;
+        if(m.name=="qdr") return result;
         *static_cast<Obj*>(p[1])=result; return fake::Box(result!=nullptr);
     }
-    if(m.name=="qnz") return fake::Box(Read<bool>(self,0x3F2));
-    if(m.name=="rqk") return fake::Box(Read<float>(self,0x3F4));
-    if(m.name=="dcku") return self;
+    if(m.name=="kzy") return fake::Box(Read<bool>(self,0x3F2));
+    if(m.name=="lzg") return fake::Box(Read<float>(self,0x3F4));
+    if(m.name=="biqf") return self;
     if(m.name=="get_enabled") return fake::Box(object.enabled);
     if(m.name=="get_activeInHierarchy") return fake::Box(object.active);
     if(m.name=="get_gameObject") return object.gameObject;
@@ -145,7 +145,7 @@ Features::RoleplayIdentity Features::ReadRoleplayIdentity() const {
 }
 bool Module::InCombat() const { return servicesReady && fight.get() && managed::Read<bool>(fight.get(),0xB0); }
 managed::Obj Module::FindService(const char* name) const {
-    return std::string(name)=="fus"?fake::currentInfo:fake::currentWorld;
+    return std::string(name)=="fsq"?fake::currentInfo:fake::currentWorld;
 }
 void Log(const std::string& text) { fake::logs.push_back(text); }
 
@@ -157,8 +157,8 @@ struct Fixture {
     explicit Fixture(bool combat=true) {
         module=&state; state.servicesReady=true; onItem={}; failList=false; logs.clear(); enumerators=disposed=0;
         state.features=std::make_unique<Features>(); identity={}; identityThrows=false; identityReads=0;
-        state.compositor.reset(Make("Compositor")); state.creatures.reset(Make("eze")); state.fight.reset(Make("fzl"));
-        services=Make("fsm"); context=Make("gal"); rendered=Make("gaf"); info=Make("exu"); world=Make(combat?"edh":"ewm");
+        state.compositor.reset(Make("Compositor")); state.creatures.reset(Make("exi")); state.fight.reset(Make("fxe"));
+        services=Make("fql"); context=Make("fyd"); rendered=Make("fxy"); info=Make("evy"); world=Make(combat?"ebo":"euq");
         Put(state.creatures.get(),0x10,services); Put(state.fight.get(),0xB0,combat); Put(state.fight.get(),0x18,context);
         Put(context,0x58,info); Put(context,0x68,rendered); Put(rendered,0x150,world); Put(rendered,0x20,services);
         Put(world,0x20,services); currentInfo=info; currentWorld=world;
@@ -180,7 +180,7 @@ struct Fixture {
         auto entity=Part(); Put(entity,0x210,id); Get(world).byId[id]=entity; return entity;
     }
     Object& Data(int64_t id) { return Get(Get(info).byId.at(id)); }
-    // A roleplay player character: 2 | 4 (gzq.bnim), 0x40 (gzq.bnjx) and the player flag 0x80 (gzn.bnim).
+    // A roleplay player character: 2 | 4 (gwt.bhfg), 0x40 (gwt.bhgr) and the player flag 0x80 (gwq.bhfg).
     Obj AddPlayer(int64_t id, int flags=0xC6) { auto entity=Add(id); Data(id).flags=flags; return entity; }
 };
 using monsterGlow::GlowCategory;

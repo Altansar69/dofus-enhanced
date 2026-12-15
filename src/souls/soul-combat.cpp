@@ -54,7 +54,7 @@ void PhaseHook(Obj information, Method method) {
     // bhyl writes this verified int field before publishing the native phase event.
     // Observing every transition also invalidates a click if leave/rejoin occurs
     // entirely between two UI refreshes. No managed call is made from this hook.
-    Observe(information, Read<int>(information, FieldAt("fzs", "<dxzm>k__BackingField", 0x64)));
+    Observe(information, Read<int>(information, FieldAt("fxl", "<cdsz>k__BackingField", 0x64)));
 }
 bool Is(Obj object, const char* name) {
     return object && std::string(api.class_get_name(api.object_get_class(object))) == name;
@@ -87,27 +87,27 @@ CombatSnapshot Snapshot(CombatState status, int level = 0) {
 
 void InstallCombat() {
     if (state.installed) return;
-    methods.inCombat = Verified("Core.dll", "", "fzl", "bgqu", 0, 0x719C80);
-    methods.information = Verified("Core.dll", "", "fzl", "bgqx", 0, 0x11F0890);
-    methods.phase = Verified("Core.dll", "", "fzs", "bipx", 0, 0x937720);
-    methods.flags = Verified("Core.dll", "", "fzs", "bipv", 0, 0x937700);
-    methods.fightType = Verified("Core.dll", "", "fzs", "bipz", 0, 0x72F210);
-    methods.localId = Verified("Core.dll", "", "eue", "zta", 0, 0x1929C10);
-    methods.findEntity = Verified("Core.dll", "", "exu", "bbcq", 2, 0x19D0680);
-    methods.entities = Verified("Core.dll", "", "exu", "bbcp", 0, 0x19D05F0);
+    methods.inCombat = Verified("Core.dll", "", "fxe", "bass", 0, 0x719EA0);
+    methods.information = Verified("Core.dll", "", "fxe", "basv", 0, 0x11F7790);
+    methods.phase = Verified("Core.dll", "", "fxl", "bcqs", 0, 0x93ECD0);
+    methods.flags = Verified("Core.dll", "", "fxl", "bcqq", 0, 0x93ECB0);
+    methods.fightType = Verified("Core.dll", "", "fxl", "bcqu", 0, 0x72F430);
+    methods.localId = Verified("Core.dll", "", "esj", "twj", 0, 0x192F940);
+    methods.findEntity = Verified("Core.dll", "", "evy", "vgd", 2, 0x19C25E0);
+    methods.entities = Verified("Core.dll", "", "evy", "vgc", 0, 0x19C2550);
     constexpr const char* ns = "Core.Services.Entities.EntityInformationServices";
-    methods.flagsTest = Verified("Core.dll", ns, "EntityInfo", "bazw", 1, 0x19CBB00);
-    methods.teamTryGet = Verified("Core.dll", ns, "EntityInfo", "bbac", 2, 0x19CBD70);
-    methods.boolGet = Verified("Core.dll", ns, "EntityInfo", "bbai", 1, 0x19CBFC0);
-    methods.intTryGet = Verified("Core.dll", ns, "EntityInfo", "bbaw", 2, 0x19CC540);
+    methods.flagsTest = Verified("Core.dll", ns, "EntityInfo", "vdj", 1, 0x19B3250);
+    methods.teamTryGet = Verified("Core.dll", ns, "EntityInfo", "vdp", 2, 0x19B33E0);
+    methods.boolGet = Verified("Core.dll", ns, "EntityInfo", "vdv", 1, 0x19B1970);
+    methods.intTryGet = Verified("Core.dll", ns, "EntityInfo", "vej", 2, 0x19B3820);
     constexpr const char* data = "Ankama.Dofus.Core.DataCenter.dll";
     methods.monsters.Install();
-    methods.currentMap = Verified("Core.dll", "", "eue", "zux", 0, 0x73E870);
+    methods.currentMap = Verified("Core.dll", "", "esj", "tyb", 0, 0x75CAF0);
     constexpr const char* worldNs = "Core.DataCenter.Metadata.World";
     methods.mapId = Verified(data, worldNs, "WorldPoint", "get_mapId", 0, 0x6702A0);
-    methods.mapById = Verified(data, worldNs, "MapInformationData", "GetMapInformationById", 1, 0x7A5A40);
-    methods.mapCaptureAllowed = Verified(data, worldNs, "MapInformationData", "get_allowSoulCapture", 0, 0x7A5BA0);
-    AddHook(api.Find(api.Class("Core.dll", "", "fzs"), "biql", 0), 0x1EA2AA0,
+    methods.mapById = Verified(data, worldNs, "MapInformationData", "GetMapInformationById", 1, 0x7ACDA0);
+    methods.mapCaptureAllowed = Verified(data, worldNs, "MapInformationData", "get_allowSoulCapture", 0, 0x7ACF00);
+    AddHook(api.Find(api.Class("Core.dll", "", "fxl"), "bcrg", 0), 0x1EA1860,
         reinterpret_cast<void*>(PhaseHook), reinterpret_cast<void**>(&originalPhase));
     state.installed = true;
 }
@@ -136,13 +136,13 @@ CombatSnapshot ReadCombat(Obj fight, Obj cached) {
         ClearClassification();
         Advance();
     }
-    if (!state.installed || !cached || !Is(fight, "fzl")) return Snapshot(CombatState::Hidden);
+    if (!state.installed || !cached || !Is(fight, "fxe")) return Snapshot(CombatState::Hidden);
     if (!api.Value<bool>(api.Invoke(methods.inCombat, fight))) {
         Observe(nullptr, 0);
         return Snapshot(CombatState::Hidden);
     }
     Ref information(api.Invoke(methods.information, fight));
-    if (!Is(information.get(), "fzs")) return Snapshot(CombatState::Hidden);
+    if (!Is(information.get(), "fxl")) return Snapshot(CombatState::Hidden);
     const int phase = api.Value<int>(api.Invoke(methods.phase, information.get()));
     Observe(information.get(), phase);
     if (phase != 1 && phase != 2) return Snapshot(CombatState::Hidden);
@@ -153,7 +153,7 @@ CombatSnapshot ReadCombat(Obj fight, Obj cached) {
     // are obfuscated. Never guess PvP/PvM from numeric values alone.
     if (fightType < 0 || fightType > 10) return Snapshot(CombatState::Hidden);
 
-    Ref context(Read<Obj>(fight, FieldAt("fzl", "dxwp", 0x18)));
+    Ref context(Read<Obj>(fight, FieldAt("fxe", "cdqc", 0x18)));
     if (state.observedContext != context.get()) {
         state.observedContext = context.get();
         ClearClassification();
@@ -161,14 +161,14 @@ CombatSnapshot ReadCombat(Obj fight, Obj cached) {
         Advance();
     }
     const auto unavailable = [&] { return Snapshot(CombatState::Hidden); };
-    if (!Is(context.get(), "gal")) return unavailable();
-    Ref character(Read<Obj>(context.get(), FieldAt("gal", "<dygn>k__BackingField", 0xF0))), entities(Read<Obj>(context.get(), FieldAt("gal", "<dyfu>k__BackingField", 0x58)));
-    if (!Is(character.get(), "eue") || !Is(entities.get(), "exu") || !Read<Obj>(character.get(), FieldAt("eue", "drvh", 0x130)))
+    if (!Is(context.get(), "fyd")) return unavailable();
+    Ref character(Read<Obj>(context.get(), FieldAt("fyd", "<cdzz>k__BackingField", 0xF0))), entities(Read<Obj>(context.get(), FieldAt("fyd", "<cdzg>k__BackingField", 0x58)));
+    if (!Is(character.get(), "esj") || !Is(entities.get(), "evy") || !Read<Obj>(character.get(), FieldAt("esj", "bxps", 0x130)))
         return unavailable();
     // This is the participant's current map, not a chat/world-map selection.
     // Re-read the native capability even after a previously eligible roster.
     Ref location(api.Invoke(methods.currentMap, character.get()));
-    int64_t mapId = Is(location.get(), "tq") ? api.Value<int64_t>(api.Invoke(methods.mapId, location.get())) : 0;
+    int64_t mapId = Is(location.get(), "tk") ? api.Value<int64_t>(api.Invoke(methods.mapId, location.get())) : 0;
     if (state.observedMap != mapId) {
         state.observedMap = mapId;
         ClearClassification();

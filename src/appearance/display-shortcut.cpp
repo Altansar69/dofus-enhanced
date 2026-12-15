@@ -111,7 +111,7 @@ void RefreshFaceTheme(uint64_t nowMs) {
         Ref custom(api.Call(scope.get(), "get_customStyle"));
         if (custom.get()) {
             if (!state.readThemeColor)
-                state.readThemeColor = api.FindVerified(api.object_get_class(custom.get()), "TryGetValue", 2, 0x50F5680);
+                state.readThemeColor = api.FindVerified(api.object_get_class(custom.get()), "TryGetValue", 2, 0x5118C40);
             std::array<float, 4> candidate{};
             if (api.Value<bool>(api.Invoke(state.readThemeColor, custom.get(), {&property, &candidate})) &&
                 std::all_of(candidate.begin(), candidate.end(), [](float f) { return std::isfinite(f) && f >= 0 && f <= 1; })) {
@@ -194,7 +194,7 @@ Obj Hierarchy(Obj element) {
 }
 Obj BindingElement(Obj owner, const char* getter) {
     auto klass = api.Class("Core.dll", "Core.UILogic.Bindings", "MapInfoBinding");
-    return api.Invoke(api.Find(klass, getter, 0), api.FieldAddress(owner, "ebxm"));
+    return api.Invoke(api.Find(klass, getter, 0), api.FieldAddress(owner, "chot"));
 }
 Obj CreatureButton(Obj owner) { return BindingElement(owner, "get_tg_creature"); }
 void ReserveReadableCell(Obj owner, Obj root) {
@@ -226,7 +226,7 @@ void ReserveReadableCell(Obj owner, Obj root) {
 }
 bool MatchesSession(Obj owner) {
     return owner && module && module->servicesReady && module->cached.get() &&
-        api.Call(owner, "bmlz") == module->cached.get();
+        api.Call(owner, "bgjq") == module->cached.get();
 }
 void RestoreBoolean(Obj root) {
     bool enabled = ActiveDisplayMode(module->settings, module->InCombat()) != 0;
@@ -306,11 +306,11 @@ void DiscoverExisting(uint64_t nowMs) {
         api.Call(state.root.get(), "get_panel") && api.Call(state.dropdown.get(), "get_panel")) return;
     if (nowMs < state.nextDiscovery) return;
     state.nextDiscovery = nowMs + 250;
-    Ref hub(module->FindService("fsz"));
+    Ref hub(module->FindService("fqy"));
     if (!hub.get() || api.object_get_class(hub.get()) != state.hubClass) return;
     int mapInfo = 4; // fqw.PersistentWindows.MapInfo in the pinned metadata.
     Obj found = nullptr;
-    // gkx.bgjm only looks up an existing window; it does not open/reload one.
+    // gie.balp only looks up an existing window; it does not open/reload one.
     if (!api.Value<bool>(api.Invoke(state.findExisting, hub.get(), {&mapInfo, &found})) ||
         !found || api.object_get_class(found) != state.mapClass) return;
     Ref owner(found);
@@ -515,36 +515,36 @@ void InstallDisplayShortcut() {
     using namespace display_shortcut_detail;
     auto map = api.Class("Core.dll", "Core.UILogic.GameUICore", "MapInfoUI");
     state.mapClass = map;
-    state.hubClass = api.Class("Core.dll", "", "gkx");
-    state.findExisting = api.Find(state.hubClass, "bgjm", 2);
-    api.Native(state.findExisting, 0x2048630);
+    state.hubClass = api.Class("Core.dll", "", "gie");
+    state.findExisting = api.Find(state.hubClass, "balp", 2);
+    api.Native(state.findExisting, 0x20410C0);
     auto dropdown = api.Class("Core.dll", FigmaNamespace, "Dropdown");
     auto binding = api.Class("Core.dll", "Core.UILogic.Bindings", "MapInfoBinding");
     auto toggle = api.Class("Core.dll", FigmaNamespace, "DofusToggleButtonCustom");
-    api.Native(api.Find(binding, "get_tg_creature", 0), 0x151D5F0);
-    api.Native(api.Find(binding, "get_ctr_buttonsToHide", 0), 0x151C420);
-    api.Native(api.Find(binding, "get_ctr_buttons", 0), 0x151C4D0);
-    api.Native(api.Find(binding, "get_MapInfoScreenContainer", 0), 0x151B720);
-    api.Native(api.Find(map, "bmlz", 0), 0x370B120);
-    api.Native(api.Find(toggle, "SetValueWithoutNotify", 1), 0x17A1A70);
-    api.Native(api.Find(dropdown, ".ctor", 0), 0x17AD1A0);
-    api.Native(api.Find(dropdown, "AddListElementBasic", 6), 0x17A9720);
-    api.Native(api.Find(dropdown, "SelectItemWithoutNotify", 1), 0x17AB530);
-    api.Native(api.Find(dropdown, "set_activated", 1), 0x17AD1E0);
-    api.Native(api.Find(dropdown, "set_captionText", 1), 0x17AD350);
-    api.Native(api.Find(dropdown, "set_choiceText", 1), 0x17AD430);
-    api.Native(api.Find(dropdown, "set_dropdownSize", 1), 0x17AD500);
-    api.Native(api.Find(api.Class(UiImage, UiNamespace, "VisualElement"), "set_tooltip", 1), 0x50F2480);
-    api.Native(api.Find(dropdown, "set_dropdownType", 1), 0x17AD610);
-    api.Native(api.Find(api.Class(UiImage, UiNamespace, "Length"), ".ctor", 2), 0x5115DA0);
-    api.Native(api.Find(api.Class(UiImage, UiNamespace, "ResolvedStyleAccess"), "get_display", 0), 0x50D2260);
-    api.Native(api.Find(api.Class(UiImage, UiNamespace, "VisualElement"), "get_customStyle", 0), 0x50EE600);
-    api.Native(api.Find(api.Class("Core.dll", FigmaNamespace, "DofusVisualElement"), "set_hasShadow", 1), 0x17A7AF0);
-    AddHook(api.Find(dropdown, "Show", 0), 0x17AB930, reinterpret_cast<void*>(ShowHook), reinterpret_cast<void**>(&originalShow));
-    AddHook(api.Find(map, "OnEnable", 0), 0x2CE1E20, reinterpret_cast<void*>(EnableHook), reinterpret_cast<void**>(&originalEnable));
-    AddHook(api.Find(map, "OnContextChanged", 1), 0x2CE1AD0, reinterpret_cast<void*>(ContextHook), reinterpret_cast<void**>(&originalContext));
-    AddHook(api.Find(map, "OnRefreshCreatureMode", 1), 0x2CE3A00, reinterpret_cast<void*>(RefreshHook), reinterpret_cast<void**>(&originalRefresh));
-    AddHook(api.Find(map, "OnClickedBtnCreature", 0), 0x2CE1800, reinterpret_cast<void*>(ClickHook), reinterpret_cast<void**>(&originalClick));
+    api.Native(api.Find(binding, "get_tg_creature", 0), 0x1524320);
+    api.Native(api.Find(binding, "get_ctr_buttonsToHide", 0), 0x1523150);
+    api.Native(api.Find(binding, "get_ctr_buttons", 0), 0x1523200);
+    api.Native(api.Find(binding, "get_MapInfoScreenContainer", 0), 0x1522450);
+    api.Native(api.Find(map, "bgjq", 0), 0x3731970);
+    api.Native(api.Find(toggle, "SetValueWithoutNotify", 1), 0x179D250);
+    api.Native(api.Find(dropdown, ".ctor", 0), 0x17A8980);
+    api.Native(api.Find(dropdown, "AddListElementBasic", 6), 0x17A4F00);
+    api.Native(api.Find(dropdown, "SelectItemWithoutNotify", 1), 0x17A6D10);
+    api.Native(api.Find(dropdown, "set_activated", 1), 0x17A89C0);
+    api.Native(api.Find(dropdown, "set_captionText", 1), 0x17A8B30);
+    api.Native(api.Find(dropdown, "set_choiceText", 1), 0x17A8C10);
+    api.Native(api.Find(dropdown, "set_dropdownSize", 1), 0x17A8CE0);
+    api.Native(api.Find(api.Class(UiImage, UiNamespace, "VisualElement"), "set_tooltip", 1), 0x5115A40);
+    api.Native(api.Find(dropdown, "set_dropdownType", 1), 0x17A8DF0);
+    api.Native(api.Find(api.Class(UiImage, UiNamespace, "Length"), ".ctor", 2), 0x5139360);
+    api.Native(api.Find(api.Class(UiImage, UiNamespace, "ResolvedStyleAccess"), "get_display", 0), 0x50F5820);
+    api.Native(api.Find(api.Class(UiImage, UiNamespace, "VisualElement"), "get_customStyle", 0), 0x5111BC0);
+    api.Native(api.Find(api.Class("Core.dll", FigmaNamespace, "DofusVisualElement"), "set_hasShadow", 1), 0x17A32D0);
+    AddHook(api.Find(dropdown, "Show", 0), 0x17A7110, reinterpret_cast<void*>(ShowHook), reinterpret_cast<void**>(&originalShow));
+    AddHook(api.Find(map, "OnEnable", 0), 0x2D193B0, reinterpret_cast<void*>(EnableHook), reinterpret_cast<void**>(&originalEnable));
+    AddHook(api.Find(map, "OnContextChanged", 1), 0x2D19060, reinterpret_cast<void*>(ContextHook), reinterpret_cast<void**>(&originalContext));
+    AddHook(api.Find(map, "OnRefreshCreatureMode", 1), 0x2D1AF90, reinterpret_cast<void*>(RefreshHook), reinterpret_cast<void**>(&originalRefresh));
+    AddHook(api.Find(map, "OnClickedBtnCreature", 0), 0x2D18D90, reinterpret_cast<void*>(ClickHook), reinterpret_cast<void**>(&originalClick));
     state.failed = false;
     state.nextDiscovery = 0;
     state.installed = true;

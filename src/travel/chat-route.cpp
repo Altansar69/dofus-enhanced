@@ -18,7 +18,7 @@ constexpr const char* Space="Core.PathFinding.WorldPathfinding";
 // first tick.
 std::chrono::microseconds tickBudget{6000};
 
-// IL2CPP layouts of the supported client (3.8.4.8). Fields are checked against
+// IL2CPP layouts of the supported client (3.8.4.9). Fields are checked against
 // the metadata (Install, and the first List`1 of each kind); dictionary entries,
 // a generic layout the metadata does not give, against the game's own lookups
 // before any value is used. Objects: fields from 0x10. Arrays: length at 0x18,
@@ -125,15 +125,15 @@ Items ItemsOf(Obj list,Klass listClass,int limit) {
 }
 Obj ItemAt(const Items& items,int index) {return At<Obj>(items.first+static_cast<size_t>(index)*sizeof(Obj),0);}
 
-// The game's graph as plain data, kept while fbd.bcdd returns the same object
+// The game's graph as plain data, kept while ezf.wgs returns the same object
 // and its dictionaries stay the same, unchanged.
 struct Snapshot {
     Ref graph;  // keeps the copied graph alive: its address names it, its edges stay valid
     route_graph::Graph data;
     std::vector<Obj> edges;     // the managed Edge of each data edge
     std::vector<Ref> held;      // what only the game's own calls gave (kept alive)
-    std::vector<uint8_t> areas; // eps.xlf per edge, for the graph's lifetime (see GameAllows)
-    Ref filter;                 // the private eps answering eps.xlf
+    std::vector<uint8_t> areas; // env.roy per edge, for the graph's lifetime (see GameAllows)
+    Ref filter;                 // the private env answering env.roy
     bool ready=false;
     // Reading, a slice at a time.
     route_graph::Builder builder;
@@ -152,7 +152,7 @@ enum Answer : uint8_t { Unasked, Accepted, Refused };
 std::vector<chat_travel::Destination> choices;
 std::vector<Shortcut> shortcuts,searchShortcuts;
 route_graph::Search search;
-std::vector<uint8_t> criteria;  // eps.xle per edge, for this search only
+std::vector<uint8_t> criteria;  // env.rox per edge, for this search only
 Ref graph,loader,pathService,dependencies;
 int64_t target=0,current=0;
 int currentZone=-1;
@@ -164,7 +164,7 @@ Clock::duration searchSpent{};
 
 bool Session() {
     return module&&module->servicesReady&&!module->stopped&&!module->stopRequested&&
-        module->FindService("fpj")==pathService.get()&&module->FindService("fmu")==dependencies.get();
+        module->FindService("fnh")==pathService.get()&&module->FindService("fks")==dependencies.get();
 }
 // Anything the direct reading does not take (another class, damaged counts) is
 // read through the calls r111 made, and its failure kept for when the search
@@ -202,7 +202,7 @@ void ReadMap(int64_t map,Obj zones) {
         builder.ZoneVertex(At<uint64_t>(vertex,VertexUid),At<int64_t>(vertex,VertexMap),At<int32_t>(vertex,VertexZone));
     }
 }
-// eps.xle returns true at once when the first transition's criterion is empty,
+// env.rox returns true at once when the first transition's criterion is empty,
 // before any character check (verified in the 3.7.12.12 binary): only the other
 // edges need the game's answer.
 bool EmptyCriterion(Obj transition) {
@@ -223,7 +223,7 @@ void ReadEdge(Obj edge) {
     if(!snapshot.transitionLists&&ListClass(list))snapshot.transitionLists=api.object_get_class(list);
     const auto items=ItemsOf(list,snapshot.transitionLists,route_graph::TransitionsLimit);
     if(items.readable) {builder.EdgeTo(uid,map,items.count,!items.first||!EmptyCriterion(ItemAt(items,0)));return;}
-    // r111 counted any other list through get_Count; eps.xle then decides.
+    // r111 counted any other list through get_Count; env.rox then decides.
     ++snapshot.managed;
     try {builder.EdgeTo(uid,map,api.Value<int>(api.Call(list,"get_Count")),true);}
     catch(const std::exception& e) {builder.EdgeTo(uid,map,1,true);builder.TransitionsError(e.what());}
@@ -330,8 +330,8 @@ bool ReadSnapshot(Clock::time_point deadline) {
         " malformed="+std::to_string(malformed)+" buildMs="+Ms(s.spent)+" slices="+std::to_string(s.slices));
     return true;
 }
-// The game's own filters, as eps.xlc applies them: character criteria (eps.xle),
-// then the areas excluded from automatic travel (eps.xlf). No UI/network action.
+// The game's own filters, as env.rov applies them: character criteria (env.rox),
+// then the areas excluded from automatic travel (env.roy). No UI/network action.
 bool GameAllows(uint32_t edge) {
     const auto object=snapshot.edges[edge];
     if(snapshot.data.edges[edge].criteria) {
@@ -340,9 +340,9 @@ bool GameAllows(uint32_t edge) {
         if(known==Unasked) {++criteriaCalls;known=api.Value<bool>(api.Invoke(edgeAllowed,nullptr,{object}))?Accepted:Refused;}
         if(known==Refused)return false;
     }
-    // eps.xlf depends on static game data only (verified in the 3.7.12.12 binary):
+    // env.roy depends on static game data only (verified in the 3.7.12.12 binary):
     // the maps of the edge's ends (MapsInformationDataRoot.GetMapInformationById,
-    // subAreaId) and the subareas excluded from automatic travel (eps.xla lists
+    // subAreaId) and the subareas excluded from automatic travel (env.rot lists
     // SubAreaData.mountAutoTripAllowed == false). Kept for the graph's lifetime.
     auto& area=snapshot.areas[edge];
     if(area==Unasked) {
@@ -375,18 +375,18 @@ void LogEnd(const char* what,Clock::time_point now,int shortcut) {
 }
 }
 void Install() {
-    loaderClass=api.Class("Core.dll","","fbd");filterClass=api.Class("Core.dll","","eps");serviceClass=api.Class("Core.dll","","fbb");
+    loaderClass=api.Class("Core.dll","","ezf");filterClass=api.Class("Core.dll","","env");serviceClass=api.Class("Core.dll","","ezd");
     graphClass=api.Class("Core.dll",Space,"PathFindingData");vertexClass=api.Class("Core.dll",Space,"Vertex");edgeClass=api.Class("Core.dll",Space,"Edge");
     wrapperClass=api.Class("Core.dll",Space,"EdgeListWrapper");transitionClass=api.Class("Core.dll",Space,"Transition");
     verticesClass=api.Class("Core.dll",Space,"DictionaryMapIdVertices");zonesClass=api.Class("Core.dll",Space,"DictionaryZoneVertex");
     outgoingClass=api.Class("Core.dll",Space,"DictionaryUlongEdgeList");stringClass=api.Class("mscorlib.dll","System","String");
-    getGraph=api.FindVerified(loaderClass,"bcdd",0,0x1A4E220);
-    init=api.FindVerified(loaderClass,"bcdc",0,0x1A4E190);
-    api.FindVerified(loaderClass,".ctor",0,0x1A4E0D0);
-    api.FindVerified(filterClass,".ctor",0,0x185AAD0);
-    initFilter=api.FindVerified(filterClass,"xla",0,0x185D5B0);
-    edgeAllowed=api.FindVerified(filterClass,"xle",1,0x185E260);
-    areaAllowed=api.FindVerified(filterClass,"xlf",1,0x185E470);
+    getGraph=api.FindVerified(loaderClass,"wgs",0,0x1A49430);
+    init=api.FindVerified(loaderClass,"wgr",0,0x1A493A0);
+    api.FindVerified(loaderClass,".ctor",0,0x1A489D0);
+    api.FindVerified(filterClass,".ctor",0,0x1855B90);
+    initFilter=api.FindVerified(filterClass,"rot",0,0x1858760);
+    edgeAllowed=api.FindVerified(filterClass,"rox",1,0x1859410);
+    areaAllowed=api.FindVerified(filterClass,"roy",1,0x1859620);
     RequireField(graphClass,"m_vertices",GraphVertices);RequireField(graphClass,"m_outgoingEdges",GraphOutgoing);
     RequireField(vertexClass,"m_mapId",VertexMap);RequireField(vertexClass,"m_zoneId",VertexZone);RequireField(vertexClass,"m_uid",VertexUid);
     RequireField(edgeClass,"m_to",EdgeDestination);RequireField(edgeClass,"m_transitions",EdgeTransitions);
@@ -413,7 +413,7 @@ void Clear() {
 }
 void Begin(std::vector<chat_travel::Destination> candidates,int64_t destination,int64_t source,int sourceZone,bool roublardTemple) {
     Clear();target=destination;current=source;currentZone=sourceZone;templeAllowed=roublardTemple;searchStarted=Clock::now();
-    pathService.reset(module->FindService("fpj"));dependencies.reset(module->FindService("fmu"));
+    pathService.reset(module->FindService("fnh"));dependencies.reset(module->FindService("fks"));
     if(!Exact(pathService.get(),serviceClass)||!dependencies.get())throw std::runtime_error("Native route conditions unavailable");
     for(auto value:candidates)if(value.map>0&&value.known&&value.type==0&&value.cost>=0)choices.push_back(value);
     // An equal route from the current map beats a teleport: no kamas, no loading.
