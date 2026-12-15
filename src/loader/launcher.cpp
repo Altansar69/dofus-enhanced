@@ -2,6 +2,7 @@
 #include "loader/autoload.hpp"
 #include "loader/autoload-policy.hpp"
 #include "core/version.hpp"
+#include "core/early-start.hpp"
 #include "loader/update-launch.hpp"
 #include <tlhelp32.h>
 #include <iostream>
@@ -9,6 +10,7 @@
 #include <algorithm>
 #include <fstream>
 #include <functional>
+#include <map>
 #ifdef DOFUS_AUTOLOADER
 #include <shellapi.h>
 #endif
@@ -186,8 +188,11 @@ static int Watch(const std::filesystem::path& folder, const std::filesystem::pat
         struct Release { HANDLE value; ~Release() { ReleaseMutex(value); } } release{singleton.value};
         FILETIME started{}; GetSystemTimeAsFileTime(&started);
         AutoLoadPolicy policy(FileTimeValue(started));
-        LogEvent(log, "WATCH_STARTED pre-existing clients ignored; 25s grace; one attempt per new process");
+        LogEvent(log, "WATCH_STARTED pre-existing clients ignored; 5s grace (25s for a release older than r139); one attempt per new process");
         const auto enabled = [&] { return AutoLoadEnabled(folder, clientExe); };
+        // Per new process: the updates are checked while the game starts, and the
+        // release then found decides how early it may be loaded.
+        std::map<std::pair<DWORD, uint64_t>, uint64_t> graces;
         while (enabled()) {
             Handle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
             if (!snapshot) throw std::runtime_error("Cannot list processes");
@@ -210,15 +215,24 @@ static int Watch(const std::filesystem::path& folder, const std::filesystem::pat
                 if (decision == AutoLoadPolicy::Decision::Disabled) break;
                 if (decision == AutoLoadPolicy::Decision::Expired) { LogEvent(log, "SKIPPED startup deadline", pid); continue; }
                 if (decision != AutoLoadPolicy::Decision::Wait) continue;
+                const std::pair identity(pid, creation);
+                if (!graces.count(identity)) {
+                    graces[identity] = AutoLoadPolicy::GraceMs;
+                    CheckGithubUpdates(folder, clientExe, log, enabled);
+                    try {
+                        if (LatestReleaseForClient(folder, clientExe).revision >= EarlyStart::SinceRevision)
+                            graces[identity] = AutoLoadPolicy::ShortGraceMs;
+                    } catch (const std::exception&) { /* Reported by the attempt below. */ }
+                    continue; // The check took time: look at the process again.
+                }
                 bool ready = false;
                 try {
                     ready = RemoteModule(pid, L"GameAssembly.dll") && RemoteModule(pid, L"UnityPlayer.dll") &&
                         WaitForInputIdle(process.value, 0) == 0;
                 } catch (...) { /* Module snapshots may fail transiently during startup. */ }
-                decision = policy.Observe(pid, creation, now, alive, ready, enabled());
+                decision = policy.Observe(pid, creation, now, alive, ready, enabled(), graces[identity]);
                 if (decision != AutoLoadPolicy::Decision::Attempt) continue;
                 try {
-                    CheckGithubUpdates(folder, clientExe, log, enabled);
                     if (!enabled() || WaitForSingleObject(process.value, 0) != WAIT_TIMEOUT) continue;
                     const auto selectedRelease = LatestReleaseForClient(folder, clientExe);
                     const auto pathText = selectedRelease.folder.u8string();

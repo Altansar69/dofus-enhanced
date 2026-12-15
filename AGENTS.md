@@ -69,6 +69,10 @@
     `adaptive-start.state` counts the starts on another client the game did
     not survive a minute (`src/core/adaptive-guard.hpp`): three in a row and
     nothing installs there.
+- From r139 the watcher loads the module 5 s after the game opens; the module
+  then waits by itself (`src/core/early-start.hpp`) with its compositor hook
+  alone, reading only, until the character stands on a loaded map or the game
+  is 25 s old. An older release is never loaded before 25 s.
 - A new game build still deserves a native port: the adaptive mode keeps what
   resolves working meanwhile, it validates nothing the declarations do not
   state (a method whose behaviour changed under the same signature, a method

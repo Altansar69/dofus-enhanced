@@ -8,9 +8,12 @@ class AutoLoadPolicy {
 public:
     enum class Decision { Ignore, Wait, Attempt, Expired, Disabled };
     static constexpr uint64_t GraceMs = 25000;
+    // For a release that waits for the game by itself (core/early-start.hpp).
+    static constexpr uint64_t ShortGraceMs = 5000;
     static constexpr uint64_t DeadlineMs = 180000;
     explicit AutoLoadPolicy(uint64_t watcherCreationTime) : cutoff(watcherCreationTime) {}
-    Decision Observe(uint32_t pid, uint64_t creationTime, uint64_t nowMs, bool alive, bool ready, bool enabled) {
+    Decision Observe(uint32_t pid, uint64_t creationTime, uint64_t nowMs, bool alive, bool ready, bool enabled,
+        uint64_t graceMs = GraceMs) {
         if (!enabled) return Decision::Disabled;
         // The time cutoff also ignores pre-existing clients that could not be
         // inspected in the first snapshot. PID reuse is a distinct identity.
@@ -20,7 +23,7 @@ public:
         if (state.finished) return Decision::Ignore;
         const auto elapsed = nowMs - state.firstSeen;
         if (elapsed >= DeadlineMs) { state.finished = true; return Decision::Expired; }
-        if (elapsed < GraceMs || !ready) return Decision::Wait;
+        if (elapsed < graceMs || !ready) return Decision::Wait;
         state.finished = true; // Reserve the only attempt before any load operation.
         return Decision::Attempt;
     }

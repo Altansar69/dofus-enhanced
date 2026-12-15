@@ -10,7 +10,17 @@ all game rights belong to Ankama. I do not know whether using this mod is
 allowed by Ankama's terms: a ban cannot be completely ruled out. Use it at
 your own risk; the software is provided "as is", without any warranty.
 
-DOFUS ENHANCED — Dofus Unity 3.8.4.9 — VERSION 1.25.3
+DOFUS ENHANCED — Dofus Unity 3.8.4.9 — VERSION 1.25.4
+
+VERSION 1.25.4 : CHARGEMENT PLUS RAPIDE AU LANCEMENT
+- Le mod attendait 25 secondes après l’ouverture du jeu, puis vérifiait
+  les mises à jour. La vérification se fait maintenant pendant que le jeu
+  démarre, et le mod s’active dès que ton personnage est sur une carte
+  chargée (au plus tard au même moment qu’avant).
+- Pour en profiter : lance le jeu une fois avec cette version, puis
+  redémarre Windows. Le programme de chargement n’est remplacé qu’à
+  l’ouverture de la session suivante.
+- Aucun réglage modifié.
 
 VERSION 1.25.3 : TRAJETS QUI NE PARTAIENT PAS
 - « Recherche d’un trajet accessible... » puis plus rien : cela arrivait

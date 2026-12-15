@@ -105,9 +105,13 @@ inline bool Compatible(const Candidate& candidate, std::string_view gameHash, st
 // The startup entry of an installation names the watcher of one release, which
 // chooses what is loaded. One registered by a release with pinned addresses
 // alone only ever chooses a release made for the exact game: a release that
-// adapts takes over the entry, once.
+// adapts takes over the entry, once. So does, once more, the first release
+// whose watcher prepares the load while the game starts (QuickWatcherRevision).
+constexpr int QuickWatcherRevision = 139;
 inline bool AdoptsWatcher(int registeredRevision, int ownRevision) {
-    return registeredRevision >= 1 && registeredRevision < AdaptiveRevision && ownRevision >= AdaptiveRevision;
+    if (registeredRevision < 1) return false;
+    return (registeredRevision < AdaptiveRevision && ownRevision >= AdaptiveRevision) ||
+        (registeredRevision < QuickWatcherRevision && ownRevision >= QuickWatcherRevision);
 }
 // A complete release for a client its manifest does not name: its own files
 // verified, and recent enough to read that client by declaration.

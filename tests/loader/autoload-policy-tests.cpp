@@ -1,4 +1,5 @@
 #include "loader/autoload-policy.hpp"
+#include "core/early-start.hpp"
 #include <iostream>
 #include <stdexcept>
 
@@ -21,6 +22,17 @@ int main() {
         check(policy.Observe(6, 103, 0, true, false, true) == D::Wait, "Pending process should wait");
         check(policy.Observe(6, 103, 180000, true, true, true) == D::Expired, "Deadline must prevent late load");
         check(policy.Observe(6, 103, 181000, true, true, true) == D::Ignore, "Expired process must not retry");
+        constexpr auto Short = AutoLoadPolicy::ShortGraceMs;
+        check(policy.Observe(7, 105, 200000, true, false, true) == D::Wait, "A new process is first prepared");
+        check(policy.Observe(7, 105, 204999, true, true, true, Short) == D::Wait, "The short grace is a grace");
+        check(policy.Observe(7, 105, 205000, true, false, true, Short) == D::Wait, "It needs the game's modules too");
+        check(policy.Observe(7, 105, 205000, true, true, true, Short) == D::Attempt, "Then loads, early");
+        check(policy.Observe(7, 105, 225000, true, true, true) == D::Ignore, "And never again at the long grace");
+        check(!EarlyStart::MustWait(25000, false) && EarlyStart::MustWait(24999, false), "A game as old as before never waits");
+        check(!EarlyStart::MustWait(6000, true) && EarlyStart::MustWait(0, false), "A young one waits for its world");
+        check(EarlyStart::PumpErrorLimit(true, false) == 50 && EarlyStart::PumpErrorLimit(true, true) == 3 &&
+            EarlyStart::PumpErrorLimit(false, false) == 3, "Only an early start not yet confirmed is given time");
+        check(EarlyStart::SettledMs == AutoLoadPolicy::GraceMs, "Never later than the releases before it");
         check(policy.Observe(0, 104, 0, true, true, true) == D::Ignore, "Invalid identity must not load");
         std::cout << "PASS: baseline, grace, readiness, disable, exit, PID reuse, deadline, one attempt\n";
         return 0;
