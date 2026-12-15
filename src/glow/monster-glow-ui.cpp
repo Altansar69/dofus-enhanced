@@ -15,13 +15,18 @@ constexpr const char* UiSpace = "UnityEngine.UIElements";
 constexpr const char* EngineAssembly = "UnityEngine.CoreModule.dll";
 constexpr size_t MaxNodes = 4096, MaxPaintRects = 512, MaxTargets = 32, MaxFragments = 8;
 constexpr float AlphaThreshold = 0.02f, PaddingPixels = 14.0f;
+// The HUD is read again after ScanMs; each reading that finds it unchanged
+// doubles the wait, up to ScanStillMs, and a change brings ScanMs back.
+constexpr uint64_t ScanMs = 100, ScanStillMs = 400;
 struct Vec2 { float x, y; };
 struct Vec3 { float x, y, z; };
 struct Bounds { Vec3 center, extents; };
 struct Color { float r, g, b, a; };
 struct Background { Obj texture, sprite, renderTexture, vectorImage; };
 static_assert(sizeof(Bounds) == 24 && sizeof(Background) == 32 && sizeof(UiRect) == 16);
-struct Fragment { Ref clip, image; };
+// clipRect, imageRect and shown are what was last written: an unchanged style is
+// not written again (garbage for the collector, and a new layout of the HUD).
+struct Fragment { Ref clip, image; UiRect clipRect{}, imageRect{}; bool shown = false; };
 struct Entry { int64_t id = 0; bool used = false, interactive = false; Ref texture; std::vector<Fragment> fragments; };
 struct State {
     Ref document, root, panel, camera, cameraService, layerService, layers, compositor, overlay;
@@ -30,7 +35,7 @@ struct State {
     UiRect viewport{};
     ScreenRect screenViewport{};
     Vec2 overlayOrigin{};
-    uint64_t generation = 0, serial = 0, scanTime = 0;
+    uint64_t generation = 0, serial = 0, scanTime = 0, scanWait = ScanMs;
     bool installed = false, scanned = false, open = false, reported = false, cleanupPending = false;
     Klass imageClass = nullptr, cameraServiceClass = nullptr, layerServiceClass = nullptr, layerRootClass = nullptr, widgetClass = nullptr;
     Method rootGetter = nullptr, cameraGetter = nullptr, screenWidth = nullptr, screenHeight = nullptr;
@@ -96,6 +101,15 @@ void Position(Obj element, UiRect rect) {
     Pixels(element,"left",rect.x); Pixels(element,"top",rect.y);
     Pixels(element,"width",rect.width); Pixels(element,"height",rect.height);
 }
+void Place(Obj element, UiRect& written, UiRect rect) {
+    if (Same(written,rect)) return;
+    written = {}; // Unknown until every property is written.
+    Position(element,rect); written = rect;
+}
+void Display(Fragment& fragment, bool shown) {
+    if (fragment.shown == shown) return;
+    EnumStyle(fragment.clip.get(),"display",shown ? 0 : 1); fragment.shown = shown;
+}
 Obj NewElement(bool image) {
     Ref element(api.New(image ? state.imageClass : api.Class(UiAssembly,UiSpace,"VisualElement")));
     int ignore = 1; bool no = false;
@@ -110,8 +124,8 @@ Obj NewElement(bool image) {
 void HideEntry(Entry& entry) {
     entry.used = false;
     for (auto& fragment : entry.fragments) {
-        EnumStyle(fragment.clip.get(),"display",1);
-        api.Call(fragment.image.get(),"set_image",{nullptr});
+        Display(fragment,false);
+        if (api.Call(fragment.image.get(),"get_image")) api.Call(fragment.image.get(),"set_image",{nullptr});
     }
     entry.texture.reset();
 }
@@ -308,7 +322,7 @@ void InstallGlowUi() {
     state.widgetClass = api.Class("Core.dll","Core.UILogic.Components","MagneticDragWindow");
     state.installed = true;
 }
-UiFrame BeginGlowUi(uint64_t nowMs) {
+UiFrame BeginGlowUi(uint64_t nowMs, bool needPaint) {
     UiFrame frame;
     try {
         frame.reason = "session";
@@ -355,15 +369,21 @@ UiFrame BeginGlowUi(uint64_t nowMs) {
             state.camera.reset(camera.get()); state.cameraService.reset(cameraService.get()); state.compositor.reset(module->compositor.get());
             state.viewport = viewport; state.screenViewport = screenViewport;
         }
-        if (!state.scanned || nowMs < state.scanTime || nowMs-state.scanTime >= 100) {
+        if (!needPaint) {
+            state.scanned = false; state.paint.clear(); state.visitedNodes = 0; state.scanLimited = false;
+        } else if (!state.scanned || nowMs < state.scanTime || nowMs-state.scanTime >= state.scanWait) {
+            const bool known = state.scanned;
+            const auto before = std::move(state.paint);
             ScanPaint(root.get()); state.scanTime = nowMs; state.scanned = true;
+            const bool still = known && std::equal(before.begin(),before.end(),state.paint.begin(),state.paint.end(),Same);
+            state.scanWait = still ? std::min(ScanStillMs,state.scanWait*2) : ScanMs;
         }
         for (auto& entry : state.entries) entry.used = false;
         ++state.serial; state.open = true;
         frame.camera.reset(camera.get()); frame.panel.reset(panel.get()); frame.root.reset(root.get());
         frame.generation = state.generation; frame.serial = state.serial; frame.panelViewport = viewport;
         frame.screenViewport = screenViewport; frame.valid = true;
-        frame.reason = state.paint.empty() ? "no-painted-ui" : "ready";
+        frame.reason = needPaint && state.paint.empty() ? "no-painted-ui" : "ready";
         frame.paintCount = state.paint.size(); frame.visitedNodes = state.visitedNodes; frame.scanLimited = state.scanLimited;
     } catch (const std::exception& error) { Report("begin",error); ResetGlowUi(); }
     return frame;
@@ -434,8 +454,8 @@ bool ShowGlowUi(const UiFrame& frame, int64_t id, const UiProjection& projection
         }
         auto& entry = *found;
         // Mark used only after every fragment has a valid binding and geometry.
+        // A target refused below stays unused: EndGlowUi hides it this frame.
         entry.used = false;
-        for (auto& fragment : entry.fragments) EnumStyle(fragment.clip.get(),"display",1);
         const auto imageRect = LocalRect(frame.root.get(),projection.panelRect);
         if (!Finite(imageRect)) return false;
         std::vector<UiRect> localClips;
@@ -458,12 +478,13 @@ bool ShowGlowUi(const UiFrame& frame, int64_t id, const UiProjection& projection
         for (size_t i = 0; i < localClips.size(); ++i) {
             const auto clip = localClips[i];
             auto& fragment = entry.fragments[i];
-            Position(fragment.clip.get(),{clip.x-state.overlayOrigin.x,clip.y-state.overlayOrigin.y,clip.width,clip.height});
-            Position(fragment.image.get(),{imageRect.x-clip.x,imageRect.y-clip.y,imageRect.width,imageRect.height});
+            Place(fragment.clip.get(),fragment.clipRect,{clip.x-state.overlayOrigin.x,clip.y-state.overlayOrigin.y,clip.width,clip.height});
+            Place(fragment.image.get(),fragment.imageRect,{imageRect.x-clip.x,imageRect.y-clip.y,imageRect.width,imageRect.height});
             if (entry.texture.get() != texture || api.Call(fragment.image.get(),"get_image") != texture)
                 api.Call(fragment.image.get(),"set_image",{texture});
-            EnumStyle(fragment.clip.get(),"display",0);
+            Display(fragment,true);
         }
+        for (size_t i = localClips.size(); i < entry.fragments.size(); ++i) Display(entry.fragments[i],false);
         entry.texture.reset(texture); entry.used = true; state.reported = false; return true;
     } catch (const std::exception& error) { Report("show",error); ResetGlowUi(); return false; }
 }
@@ -473,7 +494,7 @@ void EndGlowUi() {
     catch (const std::exception& error) { Report("end",error); ResetGlowUi(); }
 }
 void ResetGlowUi() {
-    state.open = false; ++state.generation; state.scanned = false; state.paint.clear(); state.cleanupPending = true;
+    state.open = false; ++state.generation; state.scanned = false; state.scanWait = ScanMs; state.paint.clear(); state.cleanupPending = true;
     // A failed detach retains the owned branch for a later cleanup retry. Hide
     // first so a transient hierarchy exception cannot leave a visible texture.
     if (state.overlay.get()) {

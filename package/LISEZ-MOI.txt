@@ -10,7 +10,17 @@ all game rights belong to Ankama. I do not know whether using this mod is
 allowed by Ankama's terms: a ban cannot be completely ruled out. Use it at
 your own risk; the software is provided "as is", without any warranty.
 
-DOFUS ENHANCED — Dofus Unity 3.8.4.9 — VERSION 1.25.1
+DOFUS ENHANCED — Dofus Unity 3.8.4.9 — VERSION 1.25.2
+
+VERSION 1.25.2 : MOINS D’À-COUPS
+- La surbrillance (contours lumineux) remplissait la mémoire du jeu en
+  continu, et le jeu se figeait environ un dixième de seconde chaque fois
+  qu’il la nettoyait. En niveau « Tout le temps », l’interface du jeu n’est
+  plus parcourue du tout ; aux deux autres niveaux, elle l’est moins
+  souvent quand rien n’y bouge.
+- La surbrillance ne s’éteint plus pour toute la session quand un élément
+  de la carte n’a pas encore sa texture : il est ignoré sur cette image.
+- Aucun réglage modifié.
 
 VERSION 1.25.1 : DOFUS 3.8.4.9
 - Adaptation au client 3.8.4.9 (correctif du jeu du 15 décembre 2026).

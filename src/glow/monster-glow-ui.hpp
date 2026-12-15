@@ -25,7 +25,10 @@ struct UiProjection {
     const char* reason = "unavailable";
 };
 void InstallGlowUi();
-UiFrame BeginGlowUi(uint64_t nowMs = GetTickCount64());
+// needPaint: whether this frame asks what the HUD covers (ProjectGlowRenderers
+// without everywhere). Without it the HUD is not read at all: a thousand elements,
+// each read leaving a boxed value to the game's collector, ten times a second.
+UiFrame BeginGlowUi(uint64_t nowMs = GetTickCount64(), bool needPaint = true);
 UiProjection ProjectGlowRenderers(const UiFrame& frame, const std::vector<managed::Obj>& renderers, bool everywhere = false);
 bool ShowGlowUi(const UiFrame& frame, int64_t id, const UiProjection& projection, managed::Obj texture, bool interactive = false);
 void EndGlowUi();

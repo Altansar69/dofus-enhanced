@@ -635,6 +635,16 @@ void CoverageBoundsAndBudgets() {
     sourceDraws = 0;
     for (const auto& command : executions.back()) if (command.name == "source") ++sourceDraws;
     Check(sourceDraws == 1 + 8 * 32, "Walls are recorded up to the bounded draw budget");
+    // A material not set (yet): that part only is left out, whether of a decor or of the actor.
+    Get(badWall).items = {f.material, nullptr, f.material};
+    badMaterials.renderers = {badWall}; executions.clear();
+    Check(f.Render(0,{0,0,64,64},&badMaterials) && executions.size() == 1, "A missing material must not fail the frame");
+    sourceDraws = 0; int lastSubmesh = -1;
+    for (const auto& command : executions.back()) if (command.name == "source") { ++sourceDraws; lastSubmesh = command.submesh; }
+    Check(sourceDraws == 3 && lastSubmesh == 2, "The other materials keep their own submesh");
+    const auto noMaterial = Make("SpriteRenderer"); Get(noMaterial).items = {nullptr};
+    Check(monsterGlow::RenderGlow(0, f.camera, {noMaterial}, {0,0,64,64}, GetTickCount64(), nullptr) == nullptr && f.Render(),
+        "An actor whose only material is missing is skipped for the frame, and the next one is drawn");
     const auto monsterOnly = Make("SpriteRenderer");
     Get(monsterOnly).items = {};
     bool skipped = false;

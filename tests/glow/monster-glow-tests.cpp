@@ -89,7 +89,8 @@ Snapshot ReadEntities() {
     }
     return result;
 }
-UiFrame BeginGlowUi(uint64_t) {
+UiFrame BeginGlowUi(uint64_t, bool needPaint) {
+    fake::Check(needPaint == (module->settings.monsterGlowMode != 3),"Only the Always level may skip reading the HUD");
     UiFrame result;
     result.valid = fake::uiValid;
     result.reason = fake::uiValid ? "ready" : "camera-target-texture";

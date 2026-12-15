@@ -45,7 +45,7 @@ std::map<std::string,uintptr_t> guards;
 GCHandle nextHandle=0xDCB000000000ULL;
 Obj document=nullptr,panel=nullptr,tree=nullptr,camera=nullptr,service=nullptr;
 Obj layerService=nullptr,layers=nullptr,hud=nullptr,widget=nullptr,windows=nullptr,menus=nullptr;
-int screenWidth=1000,screenHeight=800,scans=0,writesToNative=0,detachFailures=0,bindFailures=0,styleFailures=0;
+int screenWidth=1000,screenHeight=800,styleWrites=0,scans=0,writesToNative=0,detachFailures=0,bindFailures=0,styleFailures=0;
 float panelScale=1,localOffsetX=0,localOffsetY=0;
 std::vector<std::string> logs;
 void Check(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
@@ -113,6 +113,7 @@ Obj Invoke(Method method,Obj self,std::initializer_list<void*> arguments){
  if(m.name=="set_value"){std::memcpy(object.data.data(),args[0],4);return nullptr;}
  if(m.name.find("UnityEngine.UIElements.IStyle.set_")==0){
   if(!object.owned)++writesToNative;
+  ++styleWrites;
   if(styleFailures>0){--styleFailures;throw std::runtime_error("style write failed");}
   const auto property=m.name.substr(std::string("UnityEngine.UIElements.IStyle.set_").size());
   if(property=="display"||property=="overflow"||property=="position"){
@@ -343,6 +344,35 @@ void OnlyDisplayModulesOcclude(){
  Get(widget).type=Class("DerivedWidget");Painted({450,350,100,100});
  frame=monsterGlow::BeginGlowUi(1300);Check(monsterGlow::ProjectGlowRenderers(frame,{renderer}).valid,"Native derived display widgets remain supported");
 }
+void QuietWork(){
+ Fixture f;auto panelRect=Painted({450,350,100,100});auto renderer=Renderer();scans=0;
+ // Always: the HUD is never read.
+ for(uint64_t now=1000;now<3000;now+=31){
+  auto frame=monsterGlow::BeginGlowUi(now,false);auto projection=monsterGlow::ProjectGlowRenderers(frame,{renderer},true);
+  Check(frame.valid&&std::string(frame.reason)=="ready"&&frame.paintCount==0&&projection.valid,"Always scope works without the HUD");
+  Check(!monsterGlow::ProjectGlowRenderers(frame,{renderer}).valid,"Unread HUD never counts as covering");monsterGlow::EndGlowUi();
+ }
+ Check(scans==0,"Always scope must not read a single HUD element");
+ // Back to a HUD level: read at once, then less often while nothing changes.
+ auto frame=monsterGlow::BeginGlowUi(3000);Check(scans>0&&monsterGlow::ProjectGlowRenderers(frame,{renderer}).valid,"HUD read again at once");monsterGlow::EndGlowUi();
+ std::vector<uint64_t> readings;
+ for(uint64_t now=3001;now<=5000;++now){const auto before=scans;monsterGlow::BeginGlowUi(now);monsterGlow::EndGlowUi();if(scans!=before)readings.push_back(now);}
+ Check(readings==std::vector<uint64_t>{3100,3300,3700,4100,4500,4900},"Still HUD read after 100, 200, then every 400 ms");
+ Get(panelRect).display=1;frame=monsterGlow::BeginGlowUi(5300);Check(!monsterGlow::ProjectGlowRenderers(frame,{renderer}).valid,"A hidden panel is seen at the next reading");monsterGlow::EndGlowUi();
+ Get(panelRect).display=0;frame=monsterGlow::BeginGlowUi(5400);auto projection=monsterGlow::ProjectGlowRenderers(frame,{renderer});Check(projection.valid,"A change brings the 100 ms reading back");
+ // An unchanged contour writes no style; a moved one does.
+ auto texture=Make("RenderTexture");Check(monsterGlow::ShowGlowUi(frame,1,projection,texture),"Contour shown");monsterGlow::EndGlowUi();
+ const auto written=styleWrites;
+ frame=monsterGlow::BeginGlowUi(5401);projection=monsterGlow::ProjectGlowRenderers(frame,{renderer});
+ Check(monsterGlow::ShowGlowUi(frame,1,projection,texture)&&VisibleImages().size()==1,"Contour kept");monsterGlow::EndGlowUi();
+ Check(styleWrites==written,"An unchanged contour writes no style");
+ frame=monsterGlow::BeginGlowUi(5402);projection=monsterGlow::ProjectGlowRenderers(frame,{Renderer(510,400)});
+ Check(monsterGlow::ShowGlowUi(frame,1,projection,texture)&&styleWrites>written,"A moved contour is placed again");monsterGlow::EndGlowUi();
+ monsterGlow::BeginGlowUi(5403);monsterGlow::EndGlowUi();Check(VisibleImages().empty(),"Gone contour hidden");
+ const auto hidden=styleWrites;monsterGlow::BeginGlowUi(5404);monsterGlow::EndGlowUi();Check(styleWrites==hidden,"A hidden contour is not hidden again");
+ frame=monsterGlow::BeginGlowUi(5405);projection=monsterGlow::ProjectGlowRenderers(frame,{renderer});
+ Check(monsterGlow::ShowGlowUi(frame,1,projection,texture)&&VisibleImages().size()==1,"Contour shown again after hiding");monsterGlow::EndGlowUi();
+}
 void AlwaysScopeUsesViewport(){
  Fixture f;auto frame=monsterGlow::BeginGlowUi(1000);auto renderer=Renderer();
  Check(frame.valid&&frame.paintCount==0,"No HUD paint in always fixture");
@@ -413,7 +443,7 @@ void MissingOrChangedHudFailsClosed(){
 }
 int main(){try{
  fake::Initialize();
- for(auto test:{fake::ActorAndObjectIdsAreSeparate,fake::OnlyDisplayModulesOcclude,fake::AlwaysScopeUsesViewport,fake::WindowsStayAboveGlow,fake::MissingOrChangedHudFailsClosed,fake::ResolvedOverlayDiagnostics,fake::FullPanelAfterSmallDecorations,fake::UnrepresentableClipDoesNotClearOtherGlows,fake::NativeContractsAndProjection,fake::TransparentAndHiddenUi,fake::BoundedDisjointClips,fake::BordersClippingAndUnbounded,fake::ScaleOffsetResizeAndCache,fake::LifecycleIdentityFailures,fake::InvalidGeometryAndBudgets,fake::ScanBudgetAndOwnOverlayExclusion}){
+ for(auto test:{fake::QuietWork,fake::ActorAndObjectIdsAreSeparate,fake::OnlyDisplayModulesOcclude,fake::AlwaysScopeUsesViewport,fake::WindowsStayAboveGlow,fake::MissingOrChangedHudFailsClosed,fake::ResolvedOverlayDiagnostics,fake::FullPanelAfterSmallDecorations,fake::UnrepresentableClipDoesNotClearOtherGlows,fake::NativeContractsAndProjection,fake::TransparentAndHiddenUi,fake::BoundedDisjointClips,fake::BordersClippingAndUnbounded,fake::ScaleOffsetResizeAndCache,fake::LifecycleIdentityFailures,fake::InvalidGeometryAndBudgets,fake::ScanBudgetAndOwnOverlayExclusion}){
   test();fake::Check(fake::handles.empty(),"Managed UI references leaked");
  }
  std::cout<<"PASS: glow projection, native scale, painted UI occlusion, clipping, empty roots, bounds, ownership, target budgets, identity and cleanup recovery\n";return 0;

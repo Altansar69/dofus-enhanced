@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <memory>
 #include <sstream>
 
@@ -30,6 +31,9 @@ struct Slot {
 struct Resources {
     Ref maskMaterial, blurMaterial, mixMaterial, buffer, materialList, fullscreen, white;
     std::array<Slot, MaxSlots> slots;
+    // The shader property names, created once: a managed string per property,
+    // slot and capture would be garbage for the game's collector 30 times a second.
+    std::map<std::string, Ref> names;
 };
 std::unique_ptr<Resources> resources;
 bool installed = false;
@@ -59,24 +63,30 @@ Matrix Multiply(const Matrix& a, const Matrix& b) {
                 result.v[column*4+row] += a.v[k*4+row] * b.v[column*4+k];
     return result;
 }
+// A shader property name, kept until ResetGlowRender. Only while resources exist.
+Obj Name(const char* text) {
+    auto& name = resources->names[text];
+    if (!name.get()) name.reset(api.string_new(text));
+    return name.get();
+}
 // URP shaders read explicit globals; SetViewProjectionMatrices alone only
 // supplies the legacy camera state (the UI blur also uses that legacy state).
 // Record both paths and restore the exact globals, even if another UI renderer
 // supplied them rather than the world camera.
 struct ShaderMatrices {
     static constexpr std::array<const char*,3> Names{"unity_MatrixV", "glstate_matrix_projection", "unity_MatrixVP"};
-    std::array<Ref,3> names;
+    std::array<Obj,3> names{}; // Held by resources.
     std::array<Matrix,3> saved;
     ShaderMatrices() {
         for (size_t i = 0; i < names.size(); ++i) {
-            names[i].reset(api.string_new(Names[i]));
-            saved[i] = api.Value<Matrix>(api.Invoke(methods.getGlobalMatrix, nullptr, {names[i].get()}));
+            names[i] = Name(Names[i]);
+            saved[i] = api.Value<Matrix>(api.Invoke(methods.getGlobalMatrix, nullptr, {names[i]}));
         }
     }
     void Write(Obj buffer, const std::array<Matrix,3>& values) const {
         for (size_t i = 0; i < names.size(); ++i) {
             auto value = values[i];
-            api.Invoke(methods.setGlobalMatrix, buffer, {names[i].get(), &value});
+            api.Invoke(methods.setGlobalMatrix, buffer, {names[i], &value});
         }
     }
     void Set(Obj buffer, Matrix view, Matrix projection) const {
@@ -153,13 +163,13 @@ Ref Material(const char* shaderName) {
     return NewObject(methods.materialClass, methods.materialCtor, {shader.get()});
 }
 void Float(Obj properties, const char* name, float value) {
-    Ref key(api.string_new(name)); api.Invoke(methods.setFloat, properties, {key.get(), &value});
+    api.Invoke(methods.setFloat, properties, {Name(name), &value});
 }
 void Vector(Obj properties, const char* name, Vector4 value) {
-    Ref key(api.string_new(name)); api.Invoke(methods.setVector, properties, {key.get(), &value});
+    api.Invoke(methods.setVector, properties, {Name(name), &value});
 }
 void Sampler(Obj properties, const char* name, Obj texture) {
-    Ref key(api.string_new(name)); api.Invoke(methods.setTexture, properties, {key.get(), texture});
+    api.Invoke(methods.setTexture, properties, {Name(name), texture});
 }
 void EnsureResources() {
     if (resources) return;
@@ -278,7 +288,10 @@ std::vector<Draw> Collect(const std::vector<Obj>& renderers) {
         if (draws.size() + static_cast<size_t>(count) > MaxDraws) break;
         for (int i = 0; i < count; ++i) {
             Ref material(api.Call(resources->materialList.get(), "get_Item", {&i}));
-            if (!material.get()) throw std::runtime_error("Glow material unavailable");
+            // A slot whose material the game has not set yet, or has just
+            // released: that part is left out of this frame, like a renderer
+            // without materials. It used to disable the glow for the session.
+            if (!material.get()) continue;
             const int queue = api.Value<int>(api.Invoke(methods.queue, material.get()));
             draws.push_back({Ref(renderer), std::move(material), i, queue});
         }

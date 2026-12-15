@@ -505,11 +505,17 @@ void Module::Stop() {
     try { WriteStartupStatus(folder, GetCurrentProcessId(), "STOPPED"); }
     catch (const std::exception& e) { Log(std::string("STATUS_ERROR ") + e.what()); }
 }
+// The glow, with the managed memory it takes (FRAME_SPIKES glowMb).
+static void MeasuredGlowTick() {
+    const auto heap = FrameSpikesHeap();
+    TickMonsterGlow();
+    FrameSpikesGlow(heap);
+}
 static void RepaintPanelsHook(bool onlyOffscreen, Method method) {
     if (RunGlowFrame(onlyOffscreen, inGlowFrame) && module && module->ready.load() && !module->stopped) {
         inGlowFrame = true;
         lastGlowFrame = GetTickCount64();
-        try { TickMonsterGlow(); }
+        try { MeasuredGlowTick(); }
         catch (...) { if (!glowFrameError) Log("GLOW_FRAME_ERROR"); glowFrameError = true; }
         inGlowFrame = false;
     }
@@ -575,7 +581,7 @@ static void UpdateHook(Obj self, Method method) {
     if (module->servicesReady) TickMapPreload();
     if (module->servicesReady) TickChatTravelPlanning();
     if (module->servicesReady) { MapInfoFrame(now); PerfOverlayFrame(now); FrameSpikesFrame(now); VerticalGaugesFrame(now); }
-    if (module->servicesReady && now < nextPump) { if (CompositorGlowTick(now)) TickMonsterGlow(); resourceMap::PumpRender(now); return; }
+    if (module->servicesReady && now < nextPump) { if (CompositorGlowTick(now)) MeasuredGlowTick(); resourceMap::PumpRender(now); return; }
     nextPump = now + 200;
     // Three failed pumps in a row stop the module; one that succeeds starts the count again.
     try { module->Pump(self); module->pumpErrors = 0; }
@@ -583,7 +589,7 @@ static void UpdateHook(Obj self, Method method) {
         Log(std::string("PUMP_ERROR ") + error.what());
         if (++module->pumpErrors >= 3) module->Stop();
     }
-    if (CompositorGlowTick(now)) TickMonsterGlow();
+    if (CompositorGlowTick(now)) MeasuredGlowTick();
 }
 static DWORD WINAPI Worker(void*) {
     logPath = ModulePath(selfModule).parent_path() / L"module.log";

@@ -42,10 +42,11 @@ int main() {
         Require(Line(logged, 6.94).find(" running=? ") != std::string::npos, "An unknown share is written as unknown");
 
         Tally tally; tally.frames = 9000; tally.usual = 6.9;
-        Require(tally.Summary(5) == "FRAME_SPIKES minutes=5.0 frames=9000 usualMs=6.9 spikes=0", "A period without spikes");
+        Require(tally.Summary(5) == "FRAME_SPIKES minutes=5.0 frames=9000 usualMs=6.9 allocMb=0.0 glowMb=0.0 spikes=0", "A period without spikes");
+        tally.allocated = 25ll << 20; tally.glow = 3 << 19;
         tally.Add(logged);
         Frame wait; wait.ms = 60; wait.running = 0.1; tally.Add(wait); wait.ms = 90; tally.Add(wait);
-        Require(tally.Spikes() == 3 && tally.Summary(5) == "FRAME_SPIKES minutes=5.0 frames=9000 usualMs=6.9 spikes=3 collector=1(132ms,max132) waiting=2(150ms,max90)",
+        Require(tally.Spikes() == 3 && tally.Summary(5) == "FRAME_SPIKES minutes=5.0 frames=9000 usualMs=6.9 allocMb=25.0 glowMb=1.5 spikes=3 collector=1(132ms,max132) waiting=2(150ms,max90)",
                 "A period counts its spikes per cause, with their total and longest");
         std::cout << "PASS: a long frame is a spike only when much longer than usual; it is put down to the collector, a map change, loading, waiting or the game, in that order.\n";
         return 0;

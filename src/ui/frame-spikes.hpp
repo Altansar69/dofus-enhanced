@@ -61,9 +61,12 @@ inline std::string Line(const Frame& frame, double usual) {
         " readMb=" + Number(static_cast<double>(frame.read) / (1 << 20), 1) + " map=" + (frame.map ? "1" : "0") +
         " combat=" + (frame.combat ? "1" : "0");
 }
-// The spikes of a period, per cause.
+// The spikes of a period, per cause, and the managed memory it took: what the
+// heap grew by (a collection's drop left out), of which during the glow's own
+// work. The more is taken, the more often the collector stops the game.
 struct Tally {
     uint64_t frames = 0;
+    int64_t allocated = 0, glow = 0;
     double usual = 0;
     std::array<unsigned, static_cast<size_t>(Cause::Count)> count{};
     std::array<double, static_cast<size_t>(Cause::Count)> ms{}, worst{};
@@ -74,7 +77,8 @@ struct Tally {
     unsigned Spikes() const { unsigned total = 0; for (auto n : count) total += n; return total; }
     std::string Summary(double minutes) const {
         std::string text = "FRAME_SPIKES minutes=" + Number(minutes, 1) + " frames=" + std::to_string(frames) + " usualMs=" + Number(usual, 1) +
-            " spikes=" + std::to_string(Spikes());
+            " allocMb=" + Number(static_cast<double>(allocated) / (1 << 20), 1) +
+            " glowMb=" + Number(static_cast<double>(glow) / (1 << 20), 1) + " spikes=" + std::to_string(Spikes());
         for (size_t i = 0; i < count.size(); ++i)
             if (count[i]) text += std::string(" ") + Names[i] + "=" + std::to_string(count[i]) + "(" + Number(ms[i], 0) + "ms,max" + Number(worst[i], 0) + ")";
         return text;
@@ -83,3 +87,5 @@ struct Tally {
 }
 void InstallFrameSpikes();                       // worker thread, before the hooks
 void FrameSpikesFrame(unsigned long long now);   // every frame of the main compositor, main thread
+int64_t FrameSpikesHeap();                       // managed heap in use while frames are measured, else 0
+void FrameSpikesGlow(int64_t heapBefore);        // after a glow tick, with FrameSpikesHeap() read before it

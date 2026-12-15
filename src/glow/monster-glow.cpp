@@ -178,7 +178,8 @@ void TickMonsterGlow() {
             Clear();
             if (cleanupPending) return;
         }
-        auto frame = BeginGlowUi();
+        // « Tout le temps » (3) never asks what the HUD covers.
+        auto frame = BeginGlowUi(now, mode != 3);
         hadResources = true;
         if (!frame.valid) { Trace(now,"ui",entities,&frame); Clear(); return; }
         if (previousCamera.get() && (frame.camera.get() != previousCamera.get() ||

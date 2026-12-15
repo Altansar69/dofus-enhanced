@@ -50,6 +50,11 @@ void InstallFrameSpikes() {
         " sliceMs=" + (slice ? Number(static_cast<double>(slice()) / 1e6, 1) : std::string("?")) + " heap=" + (heapUsed ? "1" : "0"));
     installed = true;
 }
+int64_t FrameSpikesHeap() { return installed && timing && heapUsed ? heapUsed() : 0; }
+void FrameSpikesGlow(int64_t heapBefore) {
+    if (!heapBefore) return;
+    if (const auto grown = FrameSpikesHeap() - heapBefore; grown > 0) tally.glow += grown;
+}
 void FrameSpikesFrame(unsigned long long now) {
     if (!installed || !module) return;
     // Only what is shown is measured: with the frame rate unticked, nothing is read.
@@ -68,6 +73,7 @@ void FrameSpikesFrame(unsigned long long now) {
     frame.map = loading || now < mapUntil;
     last = reading;
     ++tally.frames;
+    if (frame.heap > 0) tally.allocated += frame.heap;
     const bool spike = frame.ms > 0 && Spike(frame.ms, usual);
     if (spike) {
         try { frame.combat = module->InCombat(); } catch (const std::exception&) {}
