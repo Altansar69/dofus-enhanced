@@ -185,8 +185,10 @@ Obj Invoke(Method method,Obj self,std::initializer_list<void*> args) {
     if (name=="get_subArea") return n.fields["area"];
     if (name=="get_worldmapId") return Box(static_cast<int>(n.numbers["world"]));
     if (name=="xee") {++teleported;teleportMap=Get(a[0]).numbers["map"];teleportSource=static_cast<int>(Get(a[0]).numbers["source"]);return Box(true);}
-    // faz.mij: the game's own autopilot request handler, toward an exact map.
-    if (name=="mij") {Check(self==services["fju"]&&*static_cast<bool*>(a[1]),"Explicit TP must resume native autopilot without confirmation");++walked;
+    // faz.baxv: the game's own autopilot request, toward an exact map. It keeps the
+    // destination at once (its last step, faz.mij, keeps none: 1.25.0 to 1.25.2).
+    if (name=="baxv") {Check(self==services["fju"]&&a.size()==4&&*static_cast<bool*>(a[1]),"Explicit TP must resume native autopilot without confirmation");++walked;
+        Check(!*static_cast<bool*>(a[2])&&!*static_cast<bool*>(a[3]),"No second zaap shortcut by the game: the mod compared the zaaps");
         walkedMap=*static_cast<int64_t*>(a[0]);
         if(acceptRoute){auto d=Make("MapInformationData");Get(d).fields["id"]=Box<uint32_t>(static_cast<uint32_t>(walkedMap));Get(services["fju"]).fields["caad"]=d;routeRunning=true;}
         return nullptr;}
@@ -1126,5 +1128,40 @@ int main(){using namespace fake;try{
       Get(currentMap).numbers["m_mapId"]=104;TickChatTravel();TickChatTravel();
       auto d=Make("MapInformationData");Get(d).fields["id"]=Box<uint32_t>(999);Get(services["fju"]).fields["caad"]=d;
       routePendingNative=true;TickChatTravel();Sleep(1050);TickChatTravel();Check(walked==1,"Never replace a different native destination");}
+    // The character changes map while the trip is prepared (an earlier autopilot
+    // still walking): the trip starts again from the new map instead of waiting.
+    const auto logged=[](const std::string& text){return std::any_of(logs.begin(),logs.end(),[&](const std::string& l){return l.find(text)!=std::string::npos;});};
+    {Fixture f;Info(10,0,0,1);Info(11,0,1,1);plannedDeparture=10;StartChatTravel({10,10,1});
+      const auto said=notices.size();
+      Get(currentMap).numbers["m_mapId"]=11;plannedDeparture=11;sceneReady=false;TickChatTravel();TickChatTravel();
+      Check(!walked&&plannedSource==10,"The new map must be loaded first");
+      sceneReady=true;TickChatTravel();Check(plannedSource==11&&logged("CHAT_TRAVEL_DEPARTURE_CHANGED from=10 to=11 count=1"),"Compared again from the new map");
+      TickChatTravel();TickChatTravel();Check(walked==1&&walkedMap==123&&teleported==0,"Then one onward request, without a new click");
+      TickChatTravel();Check(logged("CHAT_TRAVEL_ONWARD_ACTIVE target=123"),"Confirmed on the new departure");
+      Check(notices.size()==said+1,"The search is announced once");}
+    {Fixture f;Info(10,0,0,1);plannedDeparture=10;StartChatTravel({10,10,1});Get(currentMap).numbers["m_mapId"]=123;TickChatTravel();
+      Check(!walked&&notices.back().find("destination atteinte")!=std::string::npos,"Carried onto the destination itself");}
+    {Fixture f;StartChatTravel({10,10,1});Get(currentMap).numbers["m_mapId"]=11;TickChatTravel();
+      Check(teleported==0&&preparedDirect==2,"A prepared zaap is prepared again from the new map");TickChatTravel();Check(teleported==1&&teleportMap==104,"Then requested once");}
+    {Fixture f;routePending=true;StartChatTravel({10,10,1});Get(currentMap).numbers["m_mapId"]=11;routePending=false;TickChatTravel();
+      Check(plannedSource==11&&preparedDirect==1,"A change during the search compares from the new map");}
+    {Fixture f;for(int map=10;map<20;++map)Info(map,0,map,1);plannedDeparture=10;StartChatTravel({10,10,1});
+      for(int map=11;map<=15;++map){plannedDeparture=map;Get(currentMap).numbers["m_mapId"]=map;TickChatTravel();Check(plannedSource==map,"Followed");}
+      Get(currentMap).numbers["m_mapId"]=16;TickChatTravel();Check(plannedSource==15&&!walked&&notices.back().find("change de carte trop souvent")!=std::string::npos,"Bounded, and said");}
+    // The onward request dropped by a map change already under way.
+    {Fixture f;Info(10,0,0,1);Info(11,0,1,1);plannedDeparture=10;acceptRoute=false;StartChatTravel({10,10,1});TickChatTravel();TickChatTravel();Check(walked==1,"Requested");
+      Get(currentMap).numbers["m_mapId"]=11;plannedDeparture=11;acceptRoute=true;TickChatTravel();Check(plannedSource==11,"Compared again after the drop");
+      TickChatTravel();TickChatTravel();TickChatTravel();Check(walked==2&&logged("CHAT_TRAVEL_ONWARD_ACTIVE target=123"),"Requested again from the new map");}
+    // An earlier destination still held by the game is replaced by the request.
+    {Fixture f;auto old=Make("MapInformationData");Get(old).fields["id"]=Box<uint32_t>(999);Get(services["fju"]).fields["caad"]=old;routeRunning=true;
+      Info(10,0,0,1);plannedDeparture=10;StartChatTravel({10,10,1});TickChatTravel();TickChatTravel();TickChatTravel();
+      Check(walked==1&&logged("CHAT_TRAVEL_ONWARD_ACTIVE target=123")&&!logged("onward replaced"),"Our own trip is never taken for another one");}
+    // The same destination again: ignored at first, then starts a stuck wait over.
+    {Fixture f;StartChatTravel({10,10,1});TickChatTravel();Check(teleported==1,"Teleport requested");
+      StartChatTravel({10,10,1});Check(preparedDirect==1&&notices.back().find("déjà en cours")!=std::string::npos,"An impatient click changes nothing");
+      Sleep(3050);StartChatTravel({10,10,1});Check(preparedDirect==2&&logged("asked again while waiting"),"A waiting trip starts over");
+      TickChatTravel();Check(teleported==2,"And is requested again");}
+    {Fixture f;routePending=true;StartChatTravel({10,10,1});Sleep(3050);StartChatTravel({10,10,1});
+      Check(notices.back().find("déjà en cours")!=std::string::npos&&!logged("asked again"),"A running search is never restarted");}
     std::cout<<"PASS: production TP orchestration, optional replacement of the game's map autopilot, already there on the game's destination map, the Havre-Sac start, the player's own zone, the Roublard temple option, confirmed arrival then native onward travel to the game's map, stale/cancel guards, each map's settings in its right-click menu (checkboxes, dimension sub-menu, option, sync, stale guards), native group equip and selfcast click validation\n";return 0;
 }catch(const std::exception& e){std::cerr<<"FAIL: "<<e.what()<<'\n';return 1;}}

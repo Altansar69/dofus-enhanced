@@ -46,6 +46,11 @@ int64_t passageMap=0;
 bool passageOff=false;
 std::vector<int> plannedLinks;
 uint64_t nextObservation=0;
+// The click that started this preparation, and how often it began again because
+// the character left its departure map meanwhile (an earlier trip still walking).
+uint64_t askedAt=0;
+int departures=0;
+constexpr uint64_t AskAgainMs=3000; constexpr int MaxDepartures=5;
 Method resolve{}, currentMap{}, inBag{}, eligible{}, travel{}, interactives{}, interact{}, interactCtor{};
 Method teleport{}, teleportCtor{}, mapInfo{}, subarea{}, world{};
 Method isKnown{};
@@ -197,6 +202,7 @@ int HereZone() {
     } catch (const std::exception& e) { return unknown(e.what()); }
 }
 void CompletePlan();
+void FollowDeparture();
 void Plan(std::vector<chat_travel::Destination> choices,bool direct) {
     chat_travel::Destination here;here.map=journey.sourceMap;here.known=true;
     int zone=-1;
@@ -214,7 +220,7 @@ void Plan(std::vector<chat_travel::Destination> choices,bool direct) {
     chat_route::Begin(std::move(choices),targetMap,journey.sourceMap,zone,module->settings.travelRoublardTemple);
     journey.phase=Phase::Planning;
     Log("CHAT_TRAVEL comparing native traversable routes (map changes, teleport penalty 1)");
-    Notice("recherche d'un trajet accessible...");
+    if(!departures)Notice("recherche d'un trajet accessible...");
     CompletePlan();
 }
 void BeginDirect() {
@@ -310,7 +316,11 @@ void Choose() {
     Plan(std::move(choices),false);
 }
 void CompletePlan() {
-    if(Map()!=journey.sourceMap) {Cancel("departure changed during route comparison");return;}
+    if(Map()!=journey.sourceMap) {
+        if(directPlan)FollowDeparture();
+        else Cancel("departure changed during route comparison");
+        return;
+    }
     if(!directPlan&&api.Field(teleports.get(),"cafn")!=freshList.get()) {Cancel("destination list changed during planning");return;}
     const auto result=chat_route::Tick();
     if(result.status==chat_route::Status::Pending)return;
@@ -353,11 +363,14 @@ void RequestOnward() {
     auto map=Goal();
     journey.Walk(GetTickCount64()); // Commit before the native action can reenter.
     // esj.ubl resolves the coordinates again and sends their last map in the
-    // game's autopilot request, which faw.bcdl hands to faz.mij. The same native
+    // game's autopilot request, which faz.wwp hands to faz.baxv. The same native
     // call, with the map resolved at the start: zid ranks the maps from the
     // current one, so after a teleport it could pick another layer.
-    bool immediate=true;
-    api.Invoke(travel,routeService.get(),{&map,&immediate});
+    // baxv(map, immediate, the game's own zaap shortcut, quiet): it drops the trip
+    // under way and keeps the destination before its search. faz.mij, its last
+    // step, keeps none. The mod already compared the zaaps: no second shortcut.
+    bool immediate=true,nativeZaap=false,quiet=false;
+    api.Invoke(travel,routeService.get(),{&map,&immediate,&nativeZaap,&quiet});
     journey.onwardAccepted=api.Value<bool>(api.Invoke(routeActive,routeService.get())) ||
         api.Value<bool>(api.Field(routeService.get(),"bzzo"));
     Log("CHAT_TRAVEL_ONWARD_REQUEST attempt="+std::to_string(journey.onwardAttempts)+" target="+std::to_string(map));
@@ -385,9 +398,15 @@ void ContinueOnward() {
         return;
     }
     if (Map()==targetMap) { StatsModTrip(); RestoreChatTravel(); Notice("destination atteinte."); return; }
-    if (Map()!=journey.arrivalMap) { Cancel("left arrival before onward confirmation"); return; }
+    // The game keeps its request while the character finishes changing map.
     if (pending) { journey.onwardAccepted=true; return; }
     const auto elapsed=GetTickCount64()-journey.onwardAt;
+    if (Map()!=journey.arrivalMap) {
+        // A trip from the map itself, dropped by a map change already under way.
+        if (journey.arrivalMap==journey.sourceMap && elapsed<=3000) FollowDeparture();
+        else Cancel("left arrival before onward confirmation");
+        return;
+    }
     if (elapsed<1000) return;
     // One bounded retry. A route the game accepted and then dropped within a
     // few seconds of the arrival (the player still settling on the zaap map)
@@ -420,6 +439,25 @@ void Replan(const std::string& reason) {
     const auto target=journey.target;
     journey.Clear(); journey.Begin(target,map,GetTickCount64());
     freshList.reset(); freshSource=-1; quotedMap=0; directPlan=false; havenbagDeparture=false;
+    BeginDirect();
+}
+// The character left the departure map while the trip was being prepared, most
+// often carried by an earlier autopilot: the same trip again from where it is
+// now, once that map is loaded. Until then the phase keeps its own deadline.
+void FollowDeparture() {
+    const auto map=Map();
+    if (!map || api.Value<bool>(api.Invoke(inBag,character.get())) || !SceneReady(map) ||
+        !api.Value<bool>(api.Invoke(eligible,character.get()))) return;
+    if (map==targetMap) { RestoreChatTravel(); Notice("destination atteinte."); return; }
+    if (departures>=MaxDepartures) {
+        Cancel("departure changed too often","ton personnage change de carte trop souvent pour préparer le trajet. Relance-le une fois à l'arrêt."); return;
+    }
+    ++departures;
+    Log("CHAT_TRAVEL_DEPARTURE_CHANGED from="+std::to_string(journey.sourceMap)+" to="+std::to_string(map)+" count="+std::to_string(departures));
+    const auto target=journey.target;
+    chat_route::Clear();
+    journey.Clear(); journey.Begin(target,map,GetTickCount64());
+    passageLink=-1; passageMap=0; quotedMap=0; directPlan=false;
     BeginDirect();
 }
 void BeginPassage() {
@@ -497,8 +535,15 @@ void StartChatTravel(ChatTpTarget target) {
     if (!installed) throw std::runtime_error("Trajet du mod indisponible avec cette version du jeu.");
     if (dispatching || !Available()) return;
     if (journey.phase!=Phase::Idle) {
-        if(!teleportOnly && journey.target==target){Notice("trajet déjà en cours de préparation.");return;}
-        Log("CHAT_TRAVEL replaced by a different TP destination");RestoreChatTravel();
+        if(!teleportOnly && journey.target==target){
+            // The same destination again: an impatient click changes nothing, but a
+            // preparation that still waits after a moment starts over from here. The
+            // search itself always ends, and the passage has its own limits.
+            const bool waiting=journey.phase!=Phase::Planning&&journey.phase!=Phase::PassageWalk&&journey.phase!=Phase::Passage;
+            if(!waiting||GetTickCount64()-askedAt<AskAgainMs){Notice("trajet déjà en cours de préparation.");return;}
+            Log("CHAT_TRAVEL asked again while waiting phase="+std::to_string(static_cast<int>(journey.phase))+" source="+std::to_string(journey.sourceMap));
+        } else Log("CHAT_TRAVEL replaced by a different TP destination");
+        RestoreChatTravel();
     }
     dispatching=true; struct Guard { ~Guard(){dispatching=false;} } guard;
     try {
@@ -526,6 +571,7 @@ void StartChatTravel(ChatTpTarget target) {
             EndJourney(); Notice("tu es déjà sur ["+std::to_string(target.x)+","+std::to_string(target.y)+"]."); return;
         }
         journey.Begin(target,map,GetTickCount64());
+        askedAt=GetTickCount64();
         havenbagDeparture=bag;
         if (havenbagDeparture) { UseZaap(); return; }
         BeginDirect();
@@ -583,7 +629,7 @@ void TickChatTravel() {
         } else if (journey.phase==Phase::Planning) {
             CompletePlan();
         } else if (journey.phase==Phase::DirectQuote) {
-            if (Map()!=journey.sourceMap) { Cancel("left direct departure map"); return; }
+            if (Map()!=journey.sourceMap) { FollowDeparture(); return; }
             CompleteDirect();
         } else if (journey.phase==Phase::Destinations) {
             if (Map()!=journey.sourceMap) { Cancel("left interaction map"); return; }
@@ -596,6 +642,8 @@ void TickChatTravel() {
                 }
                 return;
             }
+            // No teleport was needed, yet the character is no longer on that map.
+            if (journey.arrivalMap==journey.sourceMap && Map()!=journey.sourceMap) { FollowDeparture(); return; }
             if (journey.CanWalk(Map()) && Map()==targetMap) { StatsModTrip(); RestoreChatTravel(); Notice("destination atteinte."); return; }
             // Departure on Bad Aboum's own map: no autopilot before the passage.
             if (passageLink>=0 && journey.CanWalk(Map()) && Map()==passageMap) { journey.WalkToPassage(passageMap,GetTickCount64()); return; }
@@ -615,7 +663,7 @@ void TickChatTravelPlanning() {
     // their existing cadence. The shared slice gate prevents double pumping.
     if(journey.phase==Phase::Planning)TickChatTravel();
 }
-void EndJourney() { chat_route::Clear(); journey.Clear(); freshList.reset(); freshSource=-1; character.reset(); teleports.reset(); cached.reset(); compositor.reset(); cartography.reset(); routeService.reset(); quotedMap=targetMap=0;directPlan=false;teleportOnly=havenbagDeparture=false;nextPlanningSlice=0;
+void EndJourney() { chat_route::Clear(); journey.Clear(); freshList.reset(); freshSource=-1; character.reset(); teleports.reset(); cached.reset(); compositor.reset(); cartography.reset(); routeService.reset(); quotedMap=targetMap=0;askedAt=0;departures=0;directPlan=false;teleportOnly=havenbagDeparture=false;nextPlanningSlice=0;
     roublard_passage::Stop(); passageLink=-1; passageMap=0; passageOff=false; plannedLinks.clear(); }
 void RestoreChatTravel() { EndJourney(); watch=Watch{}; roublard_passage::Restore(); }
 void PostChatNotice(const std::string& text) { PostNotice(text); }
@@ -635,9 +683,9 @@ void InstallChatTravel() {
     routeActive=verify("faz","wwm",0,0x7C9F70);
     currentMap=verify("esj","tyb",0,0x75CAF0); inBag=verify("esj","tze",0,0x1930200);
     eligible=verify("esj","ubk",0,0x1931D40);
-    // The game's autopilot request handler (faw.bcdl and faw.bcdm call it):
-    // travel to an exact map. esj.ubl is zhx, then zid's last map to this call.
-    travel=verify("faz","mij",2,0x1AACB50);
+    // The game's autopilot request (its message handlers faz.wwp and faz.wwq call
+    // it): travel to an exact map. Since 3.8, faz.mij is only its last step.
+    travel=verify("faz","baxv",4,0x1AA3EB0);
     // Party follow state of the character (esj <dpzc>, set by the game's
     // follow messages): the only native source of trips after a cancel.
     following=verify("esj","tvx",0,0x192F660);

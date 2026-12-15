@@ -1,6 +1,6 @@
 # Guide détaillé (français)
 
-Mod expérimental pour **Dofus Unity 3.8.4.9**, version **1.25.2**.
+Mod expérimental pour **Dofus Unity 3.8.4.9**, version **1.25.3**.
 
 Miniatures au choix, animations à la carte, surbrillance, curseurs dans le style
 de Dofus, jauges à la verticale, aide à la capture d’âmes, trajets rapides
@@ -678,6 +678,9 @@ du mod : zaaps, directs ou par le Havre-Sac, puis l’autopilote du jeu. Ctrl +
 double-clic, le menu d’un point de repère et `/travel` gardent l’autopilote du jeu.
 **Options → Dofus Enhanced → Déplacements → Remplacer l’autopilote du jeu**,
 décoché, rend le double-clic et cette entrée à l’autopilote du jeu.
+Si ton personnage change de carte pendant la préparation, le trajet est
+recalculé depuis la nouvelle carte. Redemander la même destination relance un
+trajet resté en attente plus de trois secondes.
 
 Dans le groupe, **Bouton de trajet sur les membres du groupe** (Déplacements,
 coché par défaut) ajoute un petit bouton zaap en haut de la vignette de chaque

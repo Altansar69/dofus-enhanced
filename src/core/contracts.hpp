@@ -281,7 +281,7 @@ inline constexpr MethodContract MethodContracts[] = {
     {0x1A73F30, "Core.dll", "", "faj", "wqm", 1, "ll(Int32)", false, false, 0x103},
     {0x1A7ED40, "Core.dll", "", "fam", "wtr", 7, "Void(eip,Int64,Int64,Int32,Int32,Int32,Int32)", false, false, 0x157},
     {0x1A9A7D0, "Core.dll", "", "uxl", "byyf", 1, "Boolean(csoy)", false, false, 0x782},
-    {0x1AACB50, "Core.dll", "", "faz", "mij", 2, "Void(Int64,Boolean)", false, false, 0xDC},
+    {0x1AA3EB0, "Core.dll", "", "faz", "baxv", 4, "Void(Int64,Boolean,Boolean,Boolean)", false, false, 0x115},
     {0x1AD8710, "Core.dll", "", "fbt", "xee", 1, "Boolean(dhe)", false, false, 0xAC},
     {0x1AD8A10, "Core.dll", "", "fbt", "xeh", 1, "Boolean(chmr)", false, false, 0x951},
     {0x1B32D90, "Core.dll", "", "fcs", "xmu", 3, "Boolean(Int32,Int32,Int32)", false, false, 0x2BB},

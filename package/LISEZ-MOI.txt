@@ -10,7 +10,20 @@ all game rights belong to Ankama. I do not know whether using this mod is
 allowed by Ankama's terms: a ban cannot be completely ruled out. Use it at
 your own risk; the software is provided "as is", without any warranty.
 
-DOFUS ENHANCED — Dofus Unity 3.8.4.9 — VERSION 1.25.2
+DOFUS ENHANCED — Dofus Unity 3.8.4.9 — VERSION 1.25.3
+
+VERSION 1.25.3 : TRAJETS QUI NE PARTAIENT PAS
+- « Recherche d’un trajet accessible... » puis plus rien : cela arrivait
+  quand le personnage changeait de carte au moment de la demande, par
+  exemple pendant un autre autopilote. Le trajet est maintenant recalculé
+  depuis la nouvelle carte.
+- Redemander la même destination relance un trajet resté en attente plus
+  de trois secondes.
+- Le message « un autre trajet est actif » ne s’affiche plus à tort
+  (depuis la 1.25.0). Les trajets comptent de nouveau dans les
+  statistiques, et le passage secret des Roublards peut de nouveau
+  être emprunté.
+- Aucun réglage modifié.
 
 VERSION 1.25.2 : MOINS D’À-COUPS
 - La surbrillance (contours lumineux) remplissait la mémoire du jeu en
