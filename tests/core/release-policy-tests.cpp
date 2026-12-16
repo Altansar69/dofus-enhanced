@@ -226,7 +226,7 @@ void AdaptivePolicyTests() {
     Check(!LatestFor(candidates, std::string(64, 'e'), metadata), "Releases with pinned addresses alone serve no other client");
     candidates[1].regularFiles = false;
     Check(!Adaptable(candidates[1]), "A reparse point is no release");
-    Check(AdoptsWatcher(75, 133) && AdoptsWatcher(132, 140) && AdoptsWatcher(133, 139) && AdoptsWatcher(138, 140) && !AdoptsWatcher(133, 138) && !AdoptsWatcher(139, 140) && !AdoptsWatcher(75, 132) && !AdoptsWatcher(0, 133),
+    Check(AdoptsWatcher(75, 133) && AdoptsWatcher(132, 140) && AdoptsWatcher(133, 140) && AdoptsWatcher(139, 141) && !AdoptsWatcher(133, 139) && !AdoptsWatcher(140, 141) && !AdoptsWatcher(75, 132) && !AdoptsWatcher(0, 133),
         "Only the watcher of a release with pinned addresses alone is replaced, by a release that adapts");
 }
 }

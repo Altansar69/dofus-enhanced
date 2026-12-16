@@ -1,9 +1,33 @@
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <utility>
+#include <vector>
 
 // Pure policy: no registry, process enumeration, Windows API, or game code.
+// Where the watcher looks for the game. Listing every process of the PC costs
+// what the other programs make it cost (each of their threads is listed): the
+// game's window is asked for every second, the list only now and then, for a
+// client whose window is not found. What a list found is looked at until the next.
+class ClientSight {
+public:
+    static constexpr uint64_t ListMs = 10000;
+    bool ListDue(uint64_t now) const { return !listedOnce || now - listedAt >= ListMs; }
+    void Listed(uint64_t now, std::vector<uint32_t> pids) { listedOnce = true; listedAt = now; listed = std::move(pids); }
+    // Each process once, those with a window first.
+    std::vector<uint32_t> Clients(std::vector<uint32_t> windows) const {
+        windows.insert(windows.end(), listed.begin(), listed.end());
+        std::vector<uint32_t> result;
+        for (const auto pid : windows)
+            if (std::find(result.begin(), result.end(), pid) == result.end()) result.push_back(pid);
+        return result;
+    }
+private:
+    bool listedOnce = false;
+    uint64_t listedAt = 0;
+    std::vector<uint32_t> listed;
+};
 class AutoLoadPolicy {
 public:
     enum class Decision { Ignore, Wait, Attempt, Expired, Disabled };

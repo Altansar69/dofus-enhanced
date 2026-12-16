@@ -106,8 +106,9 @@ inline bool Compatible(const Candidate& candidate, std::string_view gameHash, st
 // chooses what is loaded. One registered by a release with pinned addresses
 // alone only ever chooses a release made for the exact game: a release that
 // adapts takes over the entry, once. So does, once more, the first release
-// whose watcher prepares the load while the game starts (QuickWatcherRevision).
-constexpr int QuickWatcherRevision = 139;
+// whose watcher prepares the load while the game starts (r139) and looks for its
+// window rather than list every process each second.
+constexpr int QuickWatcherRevision = 140;
 inline bool AdoptsWatcher(int registeredRevision, int ownRevision) {
     if (registeredRevision < 1) return false;
     return (registeredRevision < AdaptiveRevision && ownRevision >= AdaptiveRevision) ||

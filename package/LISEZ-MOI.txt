@@ -10,7 +10,16 @@ all game rights belong to Ankama. I do not know whether using this mod is
 allowed by Ankama's terms: a ban cannot be completely ruled out. Use it at
 your own risk; the software is provided "as is", without any warranty.
 
-DOFUS ENHANCED — Dofus Unity 3.8.4.9 — VERSION 1.25.4
+DOFUS ENHANCED — Dofus Unity 3.8.4.9 — VERSION 1.25.5
+
+VERSION 1.25.5 : CHARGEUR AUTOMATIQUE PLUS LÉGER
+- Le petit programme qui attend l’ouverture du jeu parcourait chaque
+  seconde la liste de tous les programmes du PC. Il cherche maintenant
+  directement la fenêtre du jeu, et ne parcourt la liste que toutes les
+  10 secondes, en secours.
+- Comme pour la 1.25.4 : lance le jeu une fois, puis redémarre Windows
+  (ou décoche « Chargement automatique », attends 5 secondes, recoche).
+- Aucun réglage modifié.
 
 VERSION 1.25.4 : CHARGEMENT PLUS RAPIDE AU LANCEMENT
 - Le mod attendait 25 secondes après l’ouverture du jeu, puis vérifiait

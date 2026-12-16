@@ -33,6 +33,14 @@ int main() {
         check(EarlyStart::PumpErrorLimit(true, false) == 50 && EarlyStart::PumpErrorLimit(true, true) == 3 &&
             EarlyStart::PumpErrorLimit(false, false) == 3, "Only an early start not yet confirmed is given time");
         check(EarlyStart::SettledMs == AutoLoadPolicy::GraceMs, "Never later than the releases before it");
+        ClientSight sight;
+        using Pids = std::vector<uint32_t>;
+        check(sight.ListDue(0) && sight.Clients({}).empty(), "The first look lists the processes");
+        sight.Listed(1000, {7, 8});
+        check(!sight.ListDue(10999) && sight.ListDue(11000), "Then one list every ten seconds");
+        check(sight.Clients({9, 8, 9}) == Pids{9, 8, 7}, "Windows are seen at once, each process once, listed ones kept");
+        sight.Listed(11000, {});
+        check(sight.Clients({}).empty() && sight.Clients({9}) == Pids{9}, "A new list replaces the former");
         check(policy.Observe(0, 104, 0, true, true, true) == D::Ignore, "Invalid identity must not load");
         std::cout << "PASS: baseline, grace, readiness, disable, exit, PID reuse, deadline, one attempt\n";
         return 0;

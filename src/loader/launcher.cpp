@@ -175,6 +175,26 @@ static void LogEvent(std::ostream& log, const char* event, DWORD pid = 0) {
     if (pid) log << " pid=" << pid;
     log << '\n'; log.flush();
 }
+// The processes behind the windows of Unity games; the caller checks the program.
+static std::vector<uint32_t> UnityWindows() {
+    std::vector<uint32_t> result;
+    HWND window = nullptr;
+    while (result.size() < 256 && (window = FindWindowExW(nullptr, window, L"UnityWndClass", nullptr)) != nullptr) {
+        DWORD pid = 0;
+        if (GetWindowThreadProcessId(window, &pid) && pid) result.push_back(pid);
+    }
+    return result;
+}
+static std::vector<uint32_t> ListedClients() {
+    Handle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
+    if (!snapshot) throw std::runtime_error("Cannot list processes");
+    std::vector<uint32_t> result;
+    PROCESSENTRY32W entry{}; entry.dwSize = sizeof(entry);
+    if (Process32FirstW(snapshot.value, &entry)) do {
+        if (_wcsicmp(entry.szExeFile, L"Dofus.exe") == 0) result.push_back(entry.th32ProcessID);
+    } while (Process32NextW(snapshot.value, &entry));
+    return result;
+}
 static int Watch(const std::filesystem::path& folder, const std::filesystem::path& clientExe) {
     std::ofstream log(folder / L"autoload.log", std::ios::app);
     if (!log) throw std::runtime_error("Cannot open autoload.log");
@@ -193,13 +213,10 @@ static int Watch(const std::filesystem::path& folder, const std::filesystem::pat
         // Per new process: the updates are checked while the game starts, and the
         // release then found decides how early it may be loaded.
         std::map<std::pair<DWORD, uint64_t>, uint64_t> graces;
+        ClientSight sight;
         while (enabled()) {
-            Handle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
-            if (!snapshot) throw std::runtime_error("Cannot list processes");
-            PROCESSENTRY32W entry{}; entry.dwSize = sizeof(entry);
-            if (Process32FirstW(snapshot.value, &entry)) do {
-                if (_wcsicmp(entry.szExeFile, L"Dofus.exe") != 0) continue;
-                const auto pid = entry.th32ProcessID;
+            if (const auto now = GetTickCount64(); sight.ListDue(now)) sight.Listed(now, ListedClients());
+            for (const DWORD pid : sight.Clients(UnityWindows())) {
                 Handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, pid));
                 if (!process) continue;
                 uint64_t creation = 0;
@@ -246,7 +263,7 @@ static int Watch(const std::filesystem::path& folder, const std::filesystem::pat
                     LogEvent(log, "LOAD_NOT_CONFIRMED no retry for this process", pid);
                     log << error.what() << '\n'; log.flush();
                 }
-            } while (Process32NextW(snapshot.value, &entry));
+            }
             Sleep(1000);
         }
         LogEvent(log, "WATCH_STOPPED startup option disabled or another installation selected");
